@@ -3,7 +3,7 @@ import type { CSSProperties, Ref } from 'vue'
 import type { SizeInfo, Tab, TabNavListProps } from '../interface'
 import ResizeObserver from '@v-c/resize-observer'
 import RenderComponent from '@v-c/util/dist/RenderComponent'
-import { computed, Fragment, h, nextTick, onUnmounted, ref, shallowRef, toRefs, useSlots, watch } from 'vue'
+import { computed, Fragment, h, nextTick, onMounted, onUnmounted, ref, shallowRef, toRefs, useSlots, watch } from 'vue'
 import useIndicator from '../hooks/useIndicator'
 import useOffsets from '../hooks/useOffsets'
 import useTouchMove from '../hooks/useTouchMove'
@@ -560,6 +560,8 @@ function onListHolderResize() {
   updateTabSizes()
 }
 
+onMounted(updateTabSizes)
+
 watch(() => tabs.value.map(t => t.key).join('_'), () => {
   nextTick(() => {
     updateTabSizes()
@@ -641,7 +643,7 @@ watch(rtl, () => {
                   `${prefixCls}-ink-bar`,
                   tabsClassNames?.indicator,
                   { [`${prefixCls}-ink-bar-animated`]: animated?.inkBar },
-                ]" :style="{ ...(styles?.indicator || {}), ...inkStyle }"
+                ]" :style="{ ...inkStyle, ...styles?.indicator }"
               />
             </div>
           </ResizeObserver>
