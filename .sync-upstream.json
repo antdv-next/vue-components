@@ -101,11 +101,11 @@
           "description": "@rc-component/dialog -> @v-c/dialog"
         }
       ],
-      "last_synced_commit": "e2b50c38b3e0fa95b4b3f50e1a7d812cadad4b99",
-      "last_synced_commit_short": "e2b50c38b3",
-      "last_synced_at": "2026-11-20T13:32:16Z",
+      "last_synced_commit": "a414ab9ea03bd231369deac5d36739f35038c164",
+      "last_synced_commit_short": "a414ab9ea0",
+      "last_synced_at": "2026-12-01T12:44:31Z",
       "last_synced_tag": "@rc-component/dialog@1.10.0",
-      "sync_count": 6
+      "sync_count": 7
     },
     {
       "name": "@rc-component/drawer",
