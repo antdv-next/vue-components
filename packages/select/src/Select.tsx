@@ -324,15 +324,16 @@ const Select = defineComponent<SelectProps>({
     }
 
     // =========================== Values ===========================
-    const internalValue = shallowRef<any>(props?.value ?? props.defaultValue)
+    const innerValue = shallowRef<any>(props.defaultValue)
+    const internalValue = computed(() => props.value !== undefined ? props.value : innerValue.value)
     watch(() => props.value, (val) => {
-      if (val !== internalValue.value) {
-        internalValue.value = val
-      }
+      innerValue.value = val
     })
 
     const setInternalValue = (val: any) => {
-      internalValue.value = val
+      if (props.value === undefined) {
+        innerValue.value = val
+      }
     }
 
     // Merged value with LabelValueType
