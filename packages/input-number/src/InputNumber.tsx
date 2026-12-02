@@ -378,7 +378,8 @@ const InputNumber = defineComponent<InputNumberProps>(
 
     // ============================= Step =============================
     const onInternalStep = (up: boolean, emitter: 'handler' | 'keyboard' | 'wheel') => {
-      if ((up && upDisabled.value) || (!up && downDisabled.value)) {
+      // Ignore step since out of range, or the value can not be changed by user
+      if (props.readOnly || props.disabled || (up && upDisabled.value) || (!up && downDisabled.value)) {
         return
       }
 
