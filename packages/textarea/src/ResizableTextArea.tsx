@@ -31,10 +31,17 @@ const ResizableTextArea = defineComponent<
     )
     const mergedValue = computed(() => internalValue.value ?? '')
 
-    const onInternalChange = (e: any) => {
+    const onInternalInput = (e: any) => {
       if (props.value === undefined) {
         internalValue.value = e.target.value
       }
+      props?.onInput?.(e)
+      if (!props.valueModifiers?.lazy) {
+        props?.onChange?.(e)
+      }
+    }
+
+    const onInternalChange = (e: any) => {
       props?.onChange?.(e)
     }
 
@@ -186,7 +193,9 @@ const ResizableTextArea = defineComponent<
             'onClear',
             'maxLength',
             'onResize',
+            'onInput',
             'onChange',
+            'valueModifiers',
           ]) as any}
           readonly={restAttrs?.readonly ?? readOnly}
           ref={textareaRef}
@@ -200,7 +209,8 @@ const ResizableTextArea = defineComponent<
           )}
           disabled={disabled}
           value={mergedValue.value as string}
-          onInput={onInternalChange}
+          onInput={onInternalInput}
+          onChange={props.valueModifiers?.lazy ? onInternalChange : undefined}
         />
       )
     }

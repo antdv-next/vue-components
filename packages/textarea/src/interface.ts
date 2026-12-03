@@ -34,6 +34,7 @@ export interface TextAreaProps {
   showCount?: InputProps['showCount']
   count?: InputProps['count']
   onClear?: InputProps['onClear']
+  onInput?: ChangeEventHandler
   onChange?: ChangeEventHandler
   maxLength?: number
   hidden?: boolean
@@ -44,6 +45,8 @@ export interface TextAreaProps {
   onKeyup?: (e: KeyboardEvent) => void
   onFocus?: (e: FocusEvent) => void
   onBlur?: (e: FocusEvent) => void
+  /** Vue v-model modifiers passed through from the component consumer. */
+  valueModifiers?: InputProps['valueModifiers']
   /**
    * Whether to trigger onChange during IME composition.
    * When false (default), onChange only fires after compositionEnd with the final value.

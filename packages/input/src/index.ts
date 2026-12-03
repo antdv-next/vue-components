@@ -9,6 +9,7 @@ export type {
   InputProps,
   InputRef,
   ShowCountFormatter,
+  ValueModifiers,
 } from './interface'
 
 export { BaseInput }

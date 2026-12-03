@@ -29,6 +29,10 @@ const Input = defineComponent<
     const onChange = (e: Event) => {
       props?.onChange?.(e as any)
     }
+    const valueModifiers = computed(() => (
+      props.valueModifiers ?? (attrs as Record<string, any>).valueModifiers
+    ))
+    const isLazy = computed(() => !!valueModifiers.value?.lazy)
 
     const inputRef = shallowRef<HTMLInputElement>()
     const holderRef = shallowRef<HolderRef>()
@@ -100,24 +104,7 @@ const Input = defineComponent<
       },
     )
 
-    const triggerChange = (
-      e: Event | CompositionEvent,
-      currentValue: string,
-    ) => {
-      // Skip during IME composition to avoid emitting intermediate values
-      if (compositionRef.value && !props.changeOnComposing) {
-        return
-      }
-
-      // Dedup: Firefox fires input event(s) AFTER compositionend with the same value.
-      // Keep blocking until a genuinely different value arrives.
-      if (compositionEndValueRef.value !== null) {
-        if (currentValue === compositionEndValueRef.value) {
-          return
-        }
-        compositionEndValueRef.value = null
-      }
-
+    const resolveChangeValue = (currentValue: string) => {
       let cutValue = currentValue
       const config = countConfig.value
 
@@ -138,6 +125,37 @@ const Input = defineComponent<
           ]
         }
       }
+      return cutValue
+    }
+
+    const updateDraftValue = (currentValue: string) => {
+      const cutValue = resolveChangeValue(currentValue)
+      value.value = cutValue
+
+      if (inputRef.value && inputRef.value.value !== cutValue) {
+        inputRef.value.value = cutValue
+      }
+    }
+
+    const triggerChange = (
+      e: Event | CompositionEvent,
+      currentValue: string,
+    ) => {
+      // Skip during IME composition to avoid emitting intermediate values
+      if (compositionRef.value && !props.changeOnComposing) {
+        return
+      }
+
+      // Dedup: Firefox fires input event(s) AFTER compositionend with the same value.
+      // Keep blocking until a genuinely different value arrives.
+      if (compositionEndValueRef.value !== null) {
+        if (currentValue === compositionEndValueRef.value) {
+          return
+        }
+        compositionEndValueRef.value = null
+      }
+
+      const cutValue = resolveChangeValue(currentValue)
 
       if (props.value === undefined) {
         value.value = cutValue
@@ -146,6 +164,14 @@ const Input = defineComponent<
       if (inputRef.value) {
         resolveOnChange(inputRef.value, e, onChange, cutValue)
       }
+    }
+
+    const onInternalInput = (e: Event) => {
+      if (isLazy.value) {
+        updateDraftValue((e.target as HTMLInputElement).value)
+        return
+      }
+      triggerChange(e, (e.target as HTMLInputElement).value)
     }
 
     const onInternalChange = (e: Event) => {
@@ -168,11 +194,16 @@ const Input = defineComponent<
       // trigger here as Chrome/Safari fire input BEFORE compositionend.
       // Also skip if value hasn't changed (e.g. composition cancelled via Esc).
       if (!props.changeOnComposing && currentValue !== formatValue.value) {
-        triggerChange(e, currentValue)
+        if (isLazy.value) {
+          updateDraftValue(currentValue)
+        }
+        else {
+          triggerChange(e, currentValue)
+        }
       }
       // Always set dedup ref after compositionend: Firefox fires input event(s)
       // after compositionend regardless of whether value changed or not
-      if (!props.changeOnComposing) {
+      if (!props.changeOnComposing && !isLazy.value) {
         compositionEndValueRef.value = currentValue
       }
       props?.onCompositionEnd?.(e as any)
@@ -253,7 +284,12 @@ const Input = defineComponent<
         dataAttrs,
         components,
       } = props
-      const { class: className, style, ...restAttrs } = attrs
+      const {
+        class: className,
+        style,
+        ...restAttrs
+      } = attrs as Record<string, any>
+      delete restAttrs.valueModifiers
       const mergedClassName = className ?? (props as any).class
       const mergedStyle = style ?? (props as any).style
 
@@ -330,6 +366,7 @@ const Input = defineComponent<
           'onCompositionEnd',
           'onInput',
           'changeOnComposing',
+          'valueModifiers',
         ],
       )
 
@@ -340,7 +377,8 @@ const Input = defineComponent<
           autocomplete={autoComplete}
           ref={inputRef}
           value={formatValue.value}
-          onInput={onInternalChange}
+          onInput={onInternalInput}
+          onChange={isLazy.value ? onInternalChange : undefined}
           onFocus={handleFocus}
           onBlur={handleBlur}
           onKeydown={handleKeyDown}
