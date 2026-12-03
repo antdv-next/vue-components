@@ -1,6 +1,6 @@
 import { mount } from '@vue/test-utils'
 import { describe, expect, it, vi } from 'vitest'
-import { nextTick } from 'vue'
+import { h, nextTick, ref } from 'vue'
 import TextArea from '../src/TextArea'
 
 describe('textarea value modifiers', () => {
@@ -21,9 +21,13 @@ describe('textarea value modifiers', () => {
 
   it('keeps the draft value and commits on native change with lazy', async () => {
     const onChange = vi.fn()
+    let committedValue = ''
     const wrapper = mount(TextArea, {
       props: {
-        onChange,
+        onChange: (event: Event) => {
+          committedValue = (event.target as HTMLTextAreaElement).value
+          onChange(event)
+        },
         value: '',
         valueModifiers: { trim: true, lazy: true },
       },
@@ -39,7 +43,7 @@ describe('textarea value modifiers', () => {
     await textarea.trigger('change')
 
     expect(onChange).toHaveBeenCalledTimes(1)
-    expect((onChange.mock.calls[0][0].target as HTMLTextAreaElement).value).toBe(' test ')
+    expect(committedValue).toBe(' test ')
   })
 
   it('does not commit an IME result until native change with lazy', async () => {
@@ -93,5 +97,38 @@ describe('textarea value modifiers', () => {
     })
 
     expect(wrapper.find('textarea').attributes('valuemodifiers')).toBeUndefined()
+  })
+
+  it('forwards the consumer onInput callback', async () => {
+    const onInput = vi.fn()
+    const wrapper = mount(TextArea, {
+      props: {
+        onInput,
+      },
+    })
+
+    await wrapper.find('textarea').setValue('a')
+
+    expect(onInput).toHaveBeenCalledTimes(1)
+  })
+
+  it('resyncs a controlled draft when trim commits the original value', async () => {
+    const value = ref('test')
+    const wrapper = mount(() => h(TextArea, {
+      value: value.value,
+      valueModifiers: { trim: true, lazy: true },
+      onChange: (e: Event) => {
+        value.value = (e.target as HTMLTextAreaElement).value.trim()
+      },
+    }))
+    const textarea = wrapper.find('textarea')
+
+    textarea.element.value = 'test '
+    await textarea.trigger('input')
+    await textarea.trigger('change')
+    await nextTick()
+
+    expect(value.value).toBe('test')
+    expect(textarea.element.value).toBe('test')
   })
 })

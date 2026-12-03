@@ -4,7 +4,7 @@ import { clsx, useAllowClear } from '@v-c/util'
 import { KeyCodeStr } from '@v-c/util/dist/KeyCode'
 import omit from '@v-c/util/dist/omit'
 import { getAttrStyleAndClass, toPropsRefs } from '@v-c/util/dist/props-util'
-import { computed, defineComponent, shallowRef, watch } from 'vue'
+import { computed, defineComponent, nextTick, shallowRef, watch } from 'vue'
 import ResizableTextArea from './ResizableTextArea.tsx'
 
 const defaults = {
@@ -121,6 +121,20 @@ const TextArea = defineComponent<TextAreaProps>(
       value.value = cutValue
     }
 
+    const syncControlledValue = () => {
+      if (props.value === undefined) {
+        return
+      }
+      nextTick(() => {
+        value.value = props.value
+        const nextValue = props.value === null ? '' : String(props.value)
+        const textarea = getTextArea()
+        if (textarea && textarea.value !== nextValue) {
+          textarea.value = nextValue
+        }
+      })
+    }
+
     const triggerChange = (e: any, currentValue: string) => {
       // Skip during IME composition to avoid emitting intermediate values
       if (compositionRef.value && !props.changeOnComposing) {
@@ -145,6 +159,7 @@ const TextArea = defineComponent<TextAreaProps>(
       value.value = cutValue
 
       resolveOnChange(e.currentTarget, e, props.onChange as unknown as any, cutValue)
+      syncControlledValue()
     }
 
     // =========================== Value Update ===========================
@@ -178,7 +193,10 @@ const TextArea = defineComponent<TextAreaProps>(
     }
 
     const onInternalInput = (e: any) => {
-      updateDraftValue(e.target.value)
+      if (isLazy.value) {
+        updateDraftValue(e.target.value)
+      }
+      props.onInput?.(e)
     }
 
     const onInternalChange = (e: any) => {
@@ -327,7 +345,7 @@ const TextArea = defineComponent<TextAreaProps>(
             autoSize={autoSize}
             maxLength={maxLength}
             valueModifiers={valueModifiers.value}
-            onInput={isLazy.value ? onInternalInput : undefined}
+            onInput={onInternalInput}
             onChange={onInternalChange}
             {
               ...textareaProps

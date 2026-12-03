@@ -1,6 +1,6 @@
 import { mount } from '@vue/test-utils'
 import { describe, expect, it, vi } from 'vitest'
-import { nextTick } from 'vue'
+import { h, nextTick, ref } from 'vue'
 import Input from '../src/input'
 
 describe('input value modifiers', () => {
@@ -21,9 +21,13 @@ describe('input value modifiers', () => {
 
   it('keeps the draft value and commits on native change with lazy', async () => {
     const onChange = vi.fn()
+    let committedValue = ''
     const wrapper = mount(Input, {
       props: {
-        onChange,
+        onChange: (event: Event) => {
+          committedValue = (event.target as HTMLInputElement).value
+          onChange(event)
+        },
         value: '',
         valueModifiers: { trim: true, lazy: true },
       },
@@ -39,7 +43,7 @@ describe('input value modifiers', () => {
     await input.trigger('change')
 
     expect(onChange).toHaveBeenCalledTimes(1)
-    expect((onChange.mock.calls[0][0].target as HTMLInputElement).value).toBe(' test ')
+    expect(committedValue).toBe(' test ')
   })
 
   it('does not commit an IME result until native change with lazy', async () => {
@@ -93,5 +97,25 @@ describe('input value modifiers', () => {
     })
 
     expect(wrapper.find('input').attributes('valuemodifiers')).toBeUndefined()
+  })
+
+  it('resyncs a controlled draft when trim commits the original value', async () => {
+    const value = ref('test')
+    const wrapper = mount(() => h(Input, {
+      value: value.value,
+      valueModifiers: { trim: true, lazy: true },
+      onChange: (e: Event) => {
+        value.value = (e.target as HTMLInputElement).value.trim()
+      },
+    }))
+    const input = wrapper.find('input')
+
+    input.element.value = 'test '
+    await input.trigger('input')
+    await input.trigger('change')
+    await nextTick()
+
+    expect(value.value).toBe('test')
+    expect(input.element.value).toBe('test')
   })
 })

@@ -6,7 +6,7 @@ import { triggerFocus } from '@v-c/util/dist/Dom/focus'
 import { KeyCodeStr } from '@v-c/util/dist/KeyCode'
 import omit from '@v-c/util/dist/omit'
 import { toPropsRefs } from '@v-c/util/dist/props-util'
-import { computed, defineComponent, shallowRef, watch } from 'vue'
+import { computed, defineComponent, nextTick, shallowRef, watch } from 'vue'
 import BaseInput from './BaseInput'
 import useCount from './hooks/useCount.ts'
 import { resolveOnChange } from './utils/commonUtils'
@@ -137,6 +137,19 @@ const Input = defineComponent<
       }
     }
 
+    const syncControlledValue = () => {
+      if (props.value === undefined) {
+        return
+      }
+      nextTick(() => {
+        value.value = props.value
+        const nextValue = props.value === null ? '' : String(props.value)
+        if (inputRef.value && inputRef.value.value !== nextValue) {
+          inputRef.value.value = nextValue
+        }
+      })
+    }
+
     const triggerChange = (
       e: Event | CompositionEvent,
       currentValue: string,
@@ -164,6 +177,7 @@ const Input = defineComponent<
       if (inputRef.value) {
         resolveOnChange(inputRef.value, e, onChange, cutValue)
       }
+      syncControlledValue()
     }
 
     const onInternalInput = (e: Event) => {
