@@ -1,7 +1,7 @@
 {
   "name": "@v-c/util",
   "type": "module",
-  "version": "1.4.3",
+  "version": "1.4.4",
   "description": "Vue3 components utils",
   "author": {
     "name": "aibayanyu20",
