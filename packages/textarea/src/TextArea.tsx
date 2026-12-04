@@ -4,7 +4,7 @@ import { clsx, useAllowClear } from '@v-c/util'
 import { KeyCodeStr } from '@v-c/util/dist/KeyCode'
 import omit from '@v-c/util/dist/omit'
 import { getAttrStyleAndClass, toPropsRefs } from '@v-c/util/dist/props-util'
-import { computed, defineComponent, shallowRef, watch } from 'vue'
+import { computed, defineComponent, nextTick, shallowRef, watch } from 'vue'
 import ResizableTextArea from './ResizableTextArea.tsx'
 
 const defaults = {
@@ -23,6 +23,11 @@ const TextArea = defineComponent<TextAreaProps>(
     const formatValue = computed(() => value.value === undefined || value.value === null ? '' : String(value.value))
     const focused = shallowRef(false)
     const compositionRef = shallowRef(false)
+    const valueModifiers = computed(() => (
+      props.valueModifiers
+      ?? (attrs as Record<string, any>).valueModifiers
+    ))
+    const isLazy = computed(() => !!valueModifiers.value?.lazy)
     // Track the value emitted by compositionEnd to dedup Firefox's subsequent input event
     const compositionEndValueRef = shallowRef<string | null>(null)
 
@@ -80,21 +85,7 @@ const TextArea = defineComponent<TextAreaProps>(
     const isOutOfRange = computed(() => !!mergedMax.value && valueLength.value > mergedMax.value)
 
     // ============================== Change ==============================
-    const triggerChange = (e: any, currentValue: string) => {
-      // Skip during IME composition to avoid emitting intermediate values
-      if (compositionRef.value && !props.changeOnComposing) {
-        return
-      }
-
-      // Dedup: Firefox fires input event(s) AFTER compositionend with the same value.
-      // Keep blocking until a genuinely different value arrives.
-      if (compositionEndValueRef.value !== null) {
-        if (currentValue === compositionEndValueRef.value) {
-          return
-        }
-        compositionEndValueRef.value = null
-      }
-
+    const resolveChangeValue = (currentValue: string) => {
       let cutValue = currentValue
       if (
         !compositionRef.value
@@ -118,6 +109,48 @@ const TextArea = defineComponent<TextAreaProps>(
           ]
         }
       }
+      return cutValue
+    }
+
+    const updateDraftValue = (currentValue: string) => {
+      const cutValue = resolveChangeValue(currentValue)
+      const textarea = getTextArea()
+      if (textarea && textarea.value !== cutValue) {
+        textarea.value = cutValue
+      }
+      value.value = cutValue
+    }
+
+    const syncControlledValue = () => {
+      if (props.value === undefined) {
+        return
+      }
+      nextTick(() => {
+        value.value = props.value
+        const nextValue = props.value === null ? '' : String(props.value)
+        const textarea = getTextArea()
+        if (textarea && textarea.value !== nextValue) {
+          textarea.value = nextValue
+        }
+      })
+    }
+
+    const triggerChange = (e: any, currentValue: string) => {
+      // Skip during IME composition to avoid emitting intermediate values
+      if (compositionRef.value && !props.changeOnComposing) {
+        return
+      }
+
+      // Dedup: Firefox fires input event(s) AFTER compositionend with the same value.
+      // Keep blocking until a genuinely different value arrives.
+      if (compositionEndValueRef.value !== null) {
+        if (currentValue === compositionEndValueRef.value) {
+          return
+        }
+        compositionEndValueRef.value = null
+      }
+
+      const cutValue = resolveChangeValue(currentValue)
       const textarea = getTextArea()
       if (textarea && textarea.value !== cutValue) {
         textarea.value = cutValue
@@ -126,6 +159,7 @@ const TextArea = defineComponent<TextAreaProps>(
       value.value = cutValue
 
       resolveOnChange(e.currentTarget, e, props.onChange as unknown as any, cutValue)
+      syncControlledValue()
     }
 
     // =========================== Value Update ===========================
@@ -144,13 +178,25 @@ const TextArea = defineComponent<TextAreaProps>(
       // trigger here as Chrome/Safari fire input BEFORE compositionend.
       // Also skip if value hasn't changed (e.g. composition cancelled via Esc).
       if (!props.changeOnComposing && currentValue !== formatValue.value) {
-        triggerChange(e, currentValue)
+        if (isLazy.value) {
+          updateDraftValue(currentValue)
+        }
+        else {
+          triggerChange(e, currentValue)
+        }
       }
       // Always set dedup ref after compositionend: Firefox fires input event(s)
       // after compositionend regardless of whether value changed or not
-      if (!props.changeOnComposing) {
+      if (!props.changeOnComposing && !isLazy.value) {
         compositionEndValueRef.value = currentValue
       }
+    }
+
+    const onInternalInput = (e: any) => {
+      if (isLazy.value) {
+        updateDraftValue(e.target.value)
+      }
+      props.onInput?.(e)
     }
 
     const onInternalChange = (e: any) => {
@@ -204,6 +250,7 @@ const TextArea = defineComponent<TextAreaProps>(
         maxLength,
       } = props
       const { style, restAttrs, className } = getAttrStyleAndClass(attrs)
+      delete restAttrs.valueModifiers
       let suffixNode: any = suffix
       let dataCount: any
       if (countConfig.value.show) {
@@ -287,14 +334,18 @@ const TextArea = defineComponent<TextAreaProps>(
               'maxLength',
               'onResize',
               'onChange',
+              'onInput',
               'onKeydown',
               'onPressEnter',
               'onFocus',
               'onBlur',
               'changeOnComposing',
+              'valueModifiers',
             ])}
             autoSize={autoSize}
             maxLength={maxLength}
+            valueModifiers={valueModifiers.value}
+            onInput={onInternalInput}
             onChange={onInternalChange}
             {
               ...textareaProps

@@ -44,6 +44,13 @@ type DataAttr = Record<`data-${string}`, string>
 
 export type ValueType = InputHTMLAttributes['value'] | bigint
 
+export interface ValueModifiers {
+  trim?: boolean
+  number?: boolean
+  lazy?: boolean
+  [key: string]: boolean | undefined
+}
+
 export interface BaseInputProps extends CommonInputProps {
   value?: ValueType
   prefixCls?: string
@@ -142,6 +149,8 @@ export interface InputProps extends Omit<CommonInputProps, 'classNames' | 'style
   onKeyUp?: KeyboardEventHandler
   onCompositionStart?: CompositionEventHandler
   onCompositionEnd?: CompositionEventHandler
+  /** Vue v-model modifiers passed through from the component consumer. */
+  valueModifiers?: ValueModifiers
   /**
    * Whether to trigger onChange during IME composition.
    * When false (default), onChange only fires after compositionEnd with the final value.
