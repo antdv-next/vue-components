@@ -3,8 +3,9 @@ import type { ListComponentProps, ListyRef } from '../interface'
 import type { Row } from './useFlattenRows'
 import { clsx } from '@v-c/util'
 import useEvent from '@v-c/util/dist/hooks/useEvent'
+import { getAttrStyleAndClass } from '@v-c/util/dist/props-util'
 import VcVirtualList from '@v-c/virtual-list'
-import { computed, defineComponent, ref } from 'vue'
+import { computed, defineComponent, normalizeStyle, ref } from 'vue'
 import GroupHeader from '../GroupHeader'
 import useGroupSegments from '../hooks/useGroupSegments'
 import useItemKey from '../hooks/useItemKey'
@@ -14,7 +15,7 @@ import useStickyGroupHeader from './useStickyGroupHeader'
 
 type VirtualListProps = ListComponentProps
 
-export default defineComponent<VirtualListProps>((props, { expose }) => {
+export default defineComponent<VirtualListProps>((props, { expose, attrs }) => {
   // =============================== Refs ===============================
   const listRef = ref<VcVirtualListRef | null>(null)
   // =============================== Data ===============================
@@ -115,6 +116,7 @@ export default defineComponent<VirtualListProps>((props, { expose }) => {
       classNames,
       styles,
     } = props
+    const { className, style, restAttrs } = getAttrStyleAndClass(attrs)
     // ============================== Sticky ==============================
     const extraRender = useStickyGroupHeader({
       enabled: !!(sticky && group),
@@ -144,6 +146,7 @@ export default defineComponent<VirtualListProps>((props, { expose }) => {
     }
     return (
       <VcVirtualList
+        {...restAttrs}
         ref={listRef}
         data={flattenRows.value.rows}
         direction={direction}
@@ -156,8 +159,8 @@ export default defineComponent<VirtualListProps>((props, { expose }) => {
         prefixCls={prefixCls}
         virtual
         extraRender={extraRender as any}
-        class={classNames?.root}
-        style={styles?.root}
+        class={clsx(className, classNames?.root)}
+        style={normalizeStyle([style, styles?.root])}
       >
         {({ item: row }: { item: Row }) => {
           if (row.type === 'group') {
@@ -175,4 +178,7 @@ export default defineComponent<VirtualListProps>((props, { expose }) => {
       </VcVirtualList>
     )
   }
+}, {
+  name: 'ListyVirtualList',
+  inheritAttrs: false,
 })

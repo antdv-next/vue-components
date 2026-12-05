@@ -220,11 +220,11 @@
           "description": "@rc-component/listy -> @v-c/listy"
         }
       ],
-      "last_synced_commit": "58c41349e204d9d8116fd2535d0db18918118bec",
-      "last_synced_commit_short": "58c41349e2",
-      "last_synced_at": "2026-09-25T00:00:00Z",
-      "last_synced_tag": "@rc-component/listy@1.4.0",
-      "sync_count": 4
+      "last_synced_commit": "be261937b9598931f7c1f46ebbefc67e9481dc75",
+      "last_synced_commit_short": "be261937b9",
+      "last_synced_at": "2026-12-06T05:59:01Z",
+      "last_synced_tag": "@rc-component/listy@1.5.0",
+      "sync_count": 5
     },
     {
       "name": "@rc-component/mentions",
