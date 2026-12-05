@@ -13,7 +13,10 @@ export interface TriggerContextProps {
   registerSubPopup: (id: string, node: HTMLElement | null) => void
 }
 
-const TriggerContextKey: InjectionKey<Ref<TriggerContextProps>> = Symbol('TriggerContextKey')
+// Use global symbols so nested triggers still share the context when they
+// resolve different copies of `@v-c/trigger`.
+// https://github.com/antdv-next/vue-components/issues/150
+const TriggerContextKey: InjectionKey<Ref<TriggerContextProps>> = Symbol.for('@v-c/trigger/TriggerContext')
 
 export function useTriggerContext() {
   return inject(TriggerContextKey, undefined)
@@ -61,7 +64,7 @@ export interface UniqueContextProps {
   hide: (delay: number) => void
 }
 
-export const UniqueContextKey: InjectionKey<UniqueContextProps> = Symbol('UniqueContextKey')
+export const UniqueContextKey: InjectionKey<UniqueContextProps> = Symbol.for('@v-c/trigger/UniqueContext')
 
 export function useUniqueContext() {
   return inject(UniqueContextKey, undefined)
