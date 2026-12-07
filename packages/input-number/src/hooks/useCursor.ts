@@ -40,8 +40,8 @@ export default function useCursor(
 
   /**
    * Restore logic:
-   *  1. back string same
-   *  2. start string same
+   *  1. start string same
+   *  2. back string same
    */
   function restoreCursor() {
     if (input && selectionRef.value && focused) {
@@ -51,10 +51,10 @@ export default function useCursor(
 
         let startPos = value.length
 
-        if (beforeTxt && value.startsWith(beforeTxt)) {
-          startPos = beforeTxt.length
+        if (value.startsWith(beforeTxt!)) {
+          startPos = beforeTxt!.length
         }
-        else if (afterTxt && value.endsWith(afterTxt)) {
+        else if (value.endsWith(afterTxt!)) {
           startPos = value.length - selectionRef.value.afterTxt!.length
         }
         else {
