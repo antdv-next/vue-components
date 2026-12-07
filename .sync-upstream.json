@@ -50,11 +50,11 @@
           "description": "@rc-component/checkbox -> @v-c/checkbox"
         }
       ],
-      "last_synced_commit": "02ce12203b",
-      "last_synced_commit_short": "02ce12203b",
-      "last_synced_at": "2026-08-11T00:00:00Z",
+      "last_synced_commit": "ac63ab2049bf21d1e76ce1f254ea169798b2475f",
+      "last_synced_commit_short": "ac63ab2049",
+      "last_synced_at": "2026-12-07T12:48:12Z",
       "last_synced_tag": "@rc-component/checkbox@2.0.0",
-      "sync_count": 4
+      "sync_count": 5
     },
     {
       "name": "@rc-component/collapse",
@@ -135,11 +135,11 @@
           "description": "@rc-component/dropdown -> @v-c/dropdown"
         }
       ],
-      "last_synced_commit": "33fa796f062f95ed41a22b76266912fd732fed29",
-      "last_synced_commit_short": "33fa796f06",
-      "last_synced_at": "2026-12-03T12:45:38Z",
+      "last_synced_commit": "2d6c4dc9e3b4acc6d471a920bb098ca03be408d0",
+      "last_synced_commit_short": "2d6c4dc9e3",
+      "last_synced_at": "2026-12-07T12:48:12Z",
       "last_synced_tag": "@rc-component/dropdown@2.0.2",
-      "sync_count": 7
+      "sync_count": 8
     },
     {
       "name": "@ant-design/fast-color",
@@ -322,11 +322,11 @@
           "description": "@rc-component/overflow -> @v-c/overflow"
         }
       ],
-      "last_synced_commit": "3348dfe704f079f80d3f9bce9e716a9145fb8ed1",
-      "last_synced_commit_short": "3348dfe704",
-      "last_synced_at": "2026-12-03T12:45:38Z",
+      "last_synced_commit": "3c98c45851f7fdeb667fbbff6b711cf15bb442f8",
+      "last_synced_commit_short": "3c98c45851",
+      "last_synced_at": "2026-12-07T12:48:12Z",
       "last_synced_tag": "@rc-component/overflow@1.0.2",
-      "sync_count": 7
+      "sync_count": 8
     },
     {
       "name": "@rc-component/pagination",
