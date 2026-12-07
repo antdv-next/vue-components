@@ -77,11 +77,15 @@ export default function useAccessibility({
   watch(open, (_n, _o, onCleanup) => {
     if (open.value) {
       window.addEventListener('keydown', handleKeyDown)
+      let rafId: number | undefined
       if (autoFocus?.value) {
         // FIXME: hack with raf
-        raf(() => focusMenu({ preventScroll: true }), 3)
+        rafId = raf(() => focusMenu({ preventScroll: true }), 3)
       }
       onCleanup(() => {
+        if (rafId !== undefined) {
+          raf.cancel(rafId)
+        }
         window.removeEventListener('keydown', handleKeyDown)
         focusMenuRef.value = false
       })
