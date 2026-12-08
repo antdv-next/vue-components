@@ -84,11 +84,11 @@
           "description": "@rc-component/color-picker -> @v-c/color-picker"
         }
       ],
-      "last_synced_commit": "97da30a3980be2b545af8ebeecade4d11ffeb709",
-      "last_synced_commit_short": "97da30a398",
-      "last_synced_at": "2026-12-03T12:45:38Z",
+      "last_synced_commit": "aa6603ba468945a3355044ea89e0188c81cb6f22",
+      "last_synced_commit_short": "aa6603ba46",
+      "last_synced_at": "2026-12-08T12:48:44Z",
       "last_synced_tag": "@rc-component/color-picker@3.2.2",
-      "sync_count": 11
+      "sync_count": 12
     },
     {
       "name": "@rc-component/dialog",
