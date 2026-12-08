@@ -57,19 +57,21 @@ const Footer = defineComponent<FooterProps>((props) => {
   const disabledDate = computed(() => props.disabledDate)
 
   // >>> Now
-  const now = computed(() => generateConfig.value.getNow())
+  // rc-picker evaluates `getNow()` on every render. A `computed` has no reactive dependency
+  // on the clock and would cache the first value for the lifetime of the popup, so read it fresh.
+  const getNow = () => generateConfig.value.getNow()
 
-  const [getValidTime] = useTimeInfo(generateConfig, showTime, now)
+  const [getValidTime] = useTimeInfo(generateConfig, showTime)
 
-  const nowDisabled = computed(() =>
-    disabledDate.value(now.value, {
+  const isNowDisabled = (now: any) =>
+    disabledDate.value(now, {
       type: mode.value,
-    }),
-  )
+    })
 
   const onInternalNow = () => {
-    if (!nowDisabled.value) {
-      const validateNow = getValidTime(now.value)
+    const now = getNow()
+    if (!isNowDisabled(now)) {
+      const validateNow = getValidTime(now, now)
       onNow.value(validateNow)
     }
   }
@@ -84,6 +86,8 @@ const Footer = defineComponent<FooterProps>((props) => {
       classNames,
       styles,
     } = pickerCtx.value
+    const nowDisabled = isNowDisabled(getNow())
+
     // ======================== Extra =========================
     const extraNode = renderExtraFooter.value?.(mode.value)
     // ======================== Ranges ========================
@@ -94,7 +98,7 @@ const Footer = defineComponent<FooterProps>((props) => {
       <NowButton
         {...getNativeTypeProps(NowButton)}
         class={`${prefixCls}-now`}
-        disabled={nowDisabled.value}
+        disabled={nowDisabled}
         onClick={onInternalNow}
       >
         {internalMode.value === 'date' ? locale.today : locale.now}
