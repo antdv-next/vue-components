@@ -632,4 +632,78 @@ describe('useAlign', () => {
     // target bottom (132) + offset (4)
     expect(offsetYRef.value).toBeCloseTo(136, 3)
   })
+
+  it('keeps a dynamicInset popup with fractional size on whole pixels', async () => {
+    // With `dynamicInset` the popup is placed by `right` / `bottom`. Flooring
+    // those on their own leaves the left / top edge of a fractional-size popup
+    // (e.g. a 123.4px wide menu) on a sub-pixel, blurring its text.
+    const placements: BuildInPlacements = {
+      topRight: {
+        points: ['br', 'tr'],
+        offset: [0, -4],
+        targetOffset: [0, 0],
+        overflow: {},
+        dynamicInset: true,
+      } as any,
+    }
+
+    const { element: target } = createRectElement({ x: 150, y: 140.3, width: 40, height: 20 })
+
+    const popupWidth = 123.4
+    const popupHeight = 30.6
+    const popup = document.createElement('div')
+    popup.style.position = 'absolute'
+    // Measured at `left: 0; top: 0`, and parked at `right: 0; bottom: 0`
+    // to record the mirror rect.
+    Object.defineProperty(popup, 'getBoundingClientRect', {
+      configurable: true,
+      value: () => {
+        const mirrored = popup.style.right === '0px' || popup.style.right === '0'
+        return new DOMRect(
+          mirrored ? viewport.width - popupWidth : 0,
+          mirrored ? viewport.height - popupHeight : 0,
+          popupWidth,
+          popupHeight,
+        )
+      },
+    })
+    Object.defineProperty(popup, 'offsetWidth', { configurable: true, get: () => Math.round(popupWidth) })
+    Object.defineProperty(popup, 'offsetHeight', { configurable: true, get: () => Math.round(popupHeight) })
+    setMockComputedStyle(popup, {
+      width: `${popupWidth}px`,
+      height: `${popupHeight}px`,
+    })
+
+    document.body.appendChild(target)
+    document.body.appendChild(popup)
+
+    scope = effectScope()
+    let result!: ReturnType<typeof useAlign>
+
+    scope.run(() => {
+      result = useAlign(
+        ref(true),
+        shallowRef(popup),
+        shallowRef(target),
+        ref('topRight'),
+        ref(placements),
+        ref(),
+        undefined,
+        ref(false),
+      )
+    })
+
+    await nextTick()
+    await runAlign(result[10])
+
+    const [ready, offsetX, offsetY, offsetR, offsetB] = result
+    expect(ready.value).toBe(true)
+    // target right (190) - popup width (123.4) = 66.6, floored
+    expect(offsetX.value).toBe(66)
+    // target top (140.3) - offset (4) - popup height (30.6) = 105.7, floored
+    expect(offsetY.value).toBe(105)
+    // Placed by right / bottom, the popup lands on the same whole pixels
+    expect(viewport.width - offsetR.value - popupWidth).toBeCloseTo(66, 6)
+    expect(viewport.height - offsetB.value - popupHeight).toBeCloseTo(105, 6)
+  })
 })
