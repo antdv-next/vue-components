@@ -175,4 +175,35 @@ describe('@v-c/dialog', () => {
     expect(lockStyles).not.toContain('overflow-y: hidden')
     wrapper.unmount()
   })
+
+  describe('title semantics', () => {
+    it('exposes the title as a heading that labels the dialog', async () => {
+      const wrapper = mount(Dialog, {
+        props: { visible: true, getContainer: false, title: 'bamboo' },
+      })
+      await flushDialog()
+
+      const dialog = wrapper.find('[role="dialog"]')
+      const heading = wrapper.find('[role="heading"]')
+
+      expect(heading.exists()).toBe(true)
+      expect(heading.text()).toBe('bamboo')
+      expect(heading.attributes('aria-level')).toBe('2')
+      expect(heading.classes()).toContain('vc-dialog-title')
+      expect(heading.element.parentElement!.classList.contains('vc-dialog-header')).toBe(true)
+      const id = heading.attributes('id')
+      expect(id).toBeTruthy()
+      expect(dialog.attributes('aria-labelledby')).toBe(id)
+    })
+
+    it('does not render a heading or a label without title', async () => {
+      const wrapper = mount(Dialog, {
+        props: { visible: true, getContainer: false },
+      })
+      await flushDialog()
+
+      expect(wrapper.find('[role="heading"]').exists()).toBe(false)
+      expect(wrapper.find('[role="dialog"]').attributes('aria-labelledby')).toBeUndefined()
+    })
+  })
 })
