@@ -9,7 +9,7 @@ import { classNames } from '@v-c/util'
 import { useFocusBoundary } from '@v-c/util/dist/Dom/focusBoundary'
 import { toPropsRefs } from '@v-c/util/dist/props-util'
 import { getTransitionProps } from '@v-c/util/dist/utils/transition'
-import { computed, defineComponent, nextTick, shallowRef, Transition, watchEffect } from 'vue'
+import { computed, defineComponent, nextTick, shallowRef, toRaw, Transition, watchEffect } from 'vue'
 import useOffsetStyle from '../hooks/useOffsetStyle.ts'
 import { Arrow } from './Arrow.tsx'
 import Mask from './Mask.tsx'
@@ -199,7 +199,7 @@ const Popup = defineComponent<PopupProps>(
 
         onPrepare,
         onVisibleChanged,
-      } = props
+      } = toRaw(props)
 
       // >>>>> Misc
       const miscStyle: CSSProperties = {}

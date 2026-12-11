@@ -5,7 +5,7 @@ import { clsx } from '@v-c/util'
 import useEvent from '@v-c/util/dist/hooks/useEvent'
 import { getAttrStyleAndClass } from '@v-c/util/dist/props-util'
 import VcVirtualList from '@v-c/virtual-list'
-import { computed, defineComponent, normalizeStyle, ref } from 'vue'
+import { computed, defineComponent, normalizeStyle, ref, toRaw } from 'vue'
 import GroupHeader from '../GroupHeader'
 import useGroupSegments from '../hooks/useGroupSegments'
 import useItemKey from '../hooks/useItemKey'
@@ -115,7 +115,7 @@ export default defineComponent<VirtualListProps>((props, { expose, attrs }) => {
       direction,
       classNames,
       styles,
-    } = props
+    } = toRaw(props)
     const { className, style, restAttrs } = getAttrStyleAndClass(attrs)
     // ============================== Sticky ==============================
     const extraRender = useStickyGroupHeader({

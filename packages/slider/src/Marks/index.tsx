@@ -1,5 +1,5 @@
 import type { CSSProperties } from 'vue'
-import { defineComponent } from 'vue'
+import { defineComponent, toRaw } from 'vue'
 import Mark from './Mark'
 
 export interface MarkObj {
@@ -20,7 +20,7 @@ export interface MarksProps {
 const Marks = defineComponent<MarksProps>(
   (props, { emit, slots }) => {
     return () => {
-      const { prefixCls, marks = [] } = props
+      const { prefixCls, marks = [] } = toRaw(props)
 
       const markPrefixCls = `${prefixCls}-mark`
 

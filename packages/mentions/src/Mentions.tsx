@@ -8,7 +8,7 @@ import TextArea from '@v-c/textarea'
 import { clsx, isVueRenderable, KeyCode, omit, useAllowClear, useId } from '@v-c/util'
 import { toArray } from '@v-c/util/dist/Children/toArray'
 import { filterEmpty, getAttrStyleAndClass } from '@v-c/util/dist/props-util'
-import { computed, defineComponent, shallowRef, watch } from 'vue'
+import { computed, defineComponent, shallowRef, toRaw, watch } from 'vue'
 import { useUnstableContext } from './context'
 import useEffectState from './hooks/useEffectState'
 import KeywordTrigger from './KeywordTrigger'
@@ -512,7 +512,7 @@ const InternalMentions = defineComponent<InternalMentionsProps>(
         rows = 1,
         prefixCls,
         notFoundContent,
-      } = props
+      } = toRaw(props)
       const restProps = omit(props, omitKeys as any)
 
       const { className, restAttrs, style } = getAttrStyleAndClass(attrs)
@@ -663,7 +663,7 @@ const Mentions = defineComponent<MentionsProps>(
         defaultValue: _defaultValue,
         onChange: _onChange,
         ...rest
-      } = props
+      } = toRaw(props)
 
       const { className, style } = getAttrStyleAndClass(attrs)
       const internalClassName = clsx(mentionsClassNames?.mentions, propsClassName)

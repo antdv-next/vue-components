@@ -1,6 +1,6 @@
 import type { CSSProperties } from 'vue'
 import raf from '@v-c/util/dist/raf'
-import { computed, defineComponent, onMounted, onUnmounted, ref, shallowRef, watch } from 'vue'
+import { computed, defineComponent, onMounted, onUnmounted, ref, shallowRef, toRaw, watch } from 'vue'
 
 export type ScrollBarDirectionType = 'ltr' | 'rtl'
 
@@ -278,7 +278,7 @@ export default defineComponent<ScrollBarProps>({
     })
 
     return () => {
-      const { prefixCls, horizontal } = props
+      const { prefixCls, horizontal } = toRaw(props)
       const scrollbarPrefixCls = `${prefixCls}-scrollbar`
 
       const containerStyle: CSSProperties = {

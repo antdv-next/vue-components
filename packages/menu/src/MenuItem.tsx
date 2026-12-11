@@ -6,7 +6,7 @@ import KeyCode from '@v-c/util/dist/KeyCode'
 import omit from '@v-c/util/dist/omit'
 import pickDefined from '@v-c/util/dist/pickDefined'
 import { toPropsRefs } from '@v-c/util/dist/props-util'
-import { computed, defineComponent, shallowRef, watch } from 'vue'
+import { computed, defineComponent, shallowRef, toRaw, watch } from 'vue'
 import { useMenuId } from './context/IdContext.tsx'
 import { useMenuContext } from './context/MenuContext.tsx'
 import { useFullPath, useMeasure } from './context/PathContext.tsx'
@@ -43,7 +43,7 @@ const LegacyMenuItem = defineComponent<{
   (props, { slots, attrs }) => {
     return () => {
       const { title, attribute, ...restProps } = attrs
-      const { elementRef } = props
+      const { elementRef } = toRaw(props)
       // Here the props are eventually passed to the DOM element.
       // React does not recognize non-standard attributes.
       // Therefore, remove the props that is not used here.
@@ -160,7 +160,7 @@ const InternalMenuItem = defineComponent<MenuItemProps>(
     }
     // ============================ Render ============================
     return () => {
-      const { role, disabled, itemIcon, ...restProps } = props
+      const { role, disabled, itemIcon, ...restProps } = toRaw(props)
       const optionRoleProps: HTMLAttributes = {}
       if (role === 'option') {
         optionRoleProps['aria-selected'] = selected.value

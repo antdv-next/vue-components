@@ -12,7 +12,7 @@ import { isNonNullable } from '@v-c/util'
 import useId from '@v-c/util/dist/hooks/useId'
 import pickDefined from '@v-c/util/dist/pickDefined'
 import { filterEmpty } from '@v-c/util/dist/props-util'
-import { computed, defineComponent, shallowRef, toRef, watch } from 'vue'
+import { computed, defineComponent, shallowRef, toRaw, toRef, watch } from 'vue'
 import {
   BaseSelect,
   isMultiple,
@@ -714,7 +714,7 @@ const Select = defineComponent<SelectProps>({
         placeholder,
         direction,
         popupMatchSelectWidth,
-      } = props
+      } = toRaw(props)
       return (
         <BaseSelect
           {...restAttrs}

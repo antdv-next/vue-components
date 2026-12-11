@@ -5,7 +5,7 @@ import type { InputRef } from '../Input'
 import type { SharedContentProps } from './index'
 import Overflow from '@v-c/overflow'
 import { clsx } from '@v-c/util'
-import { computed, defineComponent, shallowRef } from 'vue'
+import { computed, defineComponent, shallowRef, toRaw } from 'vue'
 import useBaseProps from '../../hooks/useBaseProps'
 import TransBtn from '../../TransBtn'
 import { getTitle } from '../../utils/commonUtil'
@@ -210,7 +210,7 @@ const MultipleContent = defineComponent<SharedContentProps>(
     }
 
     return () => {
-      const { inputProps } = props
+      const { inputProps } = toRaw(props)
 
       // ======================= Render =======================
       const prefixNode = !displayValues.value.length && !inputValue.value

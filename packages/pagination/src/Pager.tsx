@@ -1,7 +1,7 @@
 import type { CSSProperties } from 'vue'
 import type { PaginationProps } from './interface'
 import { classNames } from '@v-c/util'
-import { defineComponent } from 'vue'
+import { defineComponent, toRaw } from 'vue'
 import PaginationItem from './PaginationItem'
 
 export interface PagerProps extends Pick<PaginationProps, 'itemRender'> {
@@ -42,7 +42,7 @@ const Pager = defineComponent<PagerProps>((props) => {
       disabled,
       itemRender,
       style,
-    } = props
+    } = toRaw(props)
     const prefixCls = `${rootPrefixCls}-item`
 
     const cls = classNames(

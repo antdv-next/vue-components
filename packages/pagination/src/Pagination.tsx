@@ -13,6 +13,7 @@ import {
   defineComponent,
   h,
   ref,
+  toRaw,
   toRef,
   watchEffect,
 } from 'vue'
@@ -362,7 +363,7 @@ const Pagination = defineComponent<PaginationProps>(
         showSizeChanger: showSizeChangerProp,
         totalBoundaryShowSizeChanger,
         itemRender,
-      } = props
+      } = toRaw(props)
 
       const prefixCls = mergedPrefixCls.value
       const selectPrefixCls = mergedSelectPrefixCls.value

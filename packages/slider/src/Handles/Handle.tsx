@@ -2,7 +2,7 @@ import type { CSSProperties, PropType } from 'vue'
 import type { OnStartMove, SliderClassNames, SliderStyles } from '../interface'
 import { classNames as cls } from '@v-c/util'
 import KeyCode from '@v-c/util/dist/KeyCode'
-import { defineComponent, ref } from 'vue'
+import { defineComponent, ref, toRaw } from 'vue'
 import { useInjectSlider } from '../context'
 import { getDirectionStyle, getIndex } from '../util'
 
@@ -155,7 +155,7 @@ export default defineComponent({
         onFocus,
         onMouseenter,
         ...restProps
-      } = props
+      } = toRaw(props)
 
       const {
         min,

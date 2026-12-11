@@ -6,7 +6,7 @@ import { clsx } from '@v-c/util'
 import useId from '@v-c/util/dist/hooks/useId'
 import pickDefined from '@v-c/util/dist/pickDefined'
 import { filterEmpty } from '@v-c/util/dist/props-util'
-import { computed, createVNode, defineComponent, ref } from 'vue'
+import { computed, createVNode, defineComponent, ref, toRaw } from 'vue'
 import placements from './placements'
 import Popup from './Popup'
 
@@ -127,7 +127,7 @@ const Tooltip = defineComponent<TooltipProps>(
         styles,
         builtinPlacements,
         ...restProps
-      } = props
+      } = toRaw(props)
       const mergedPlacements = builtinPlacements ?? placements
       const getChildren = ({ open }: any) => {
         const children = filterEmpty(slots?.default?.({ open }))

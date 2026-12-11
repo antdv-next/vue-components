@@ -4,7 +4,7 @@ import { classNames as classnames, isNonNullable, isVueRenderable } from '@v-c/u
 import useId from '@v-c/util/dist/hooks/useId'
 import KeyCode from '@v-c/util/dist/KeyCode'
 import omit from '@v-c/util/dist/omit'
-import { computed, defineComponent, ref, Transition } from 'vue'
+import { computed, defineComponent, ref, toRaw, Transition } from 'vue'
 import PanelContent from './PanelContent'
 
 const defaults = {
@@ -80,7 +80,7 @@ const CollapsePanel = defineComponent<CollapsePanelProps>({
         panelKey,
         children,
         ...restProps
-      } = props
+      } = toRaw(props)
 
       const collapsePanelClassNames = classnames(
         `${prefixCls}-item`,

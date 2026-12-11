@@ -2,7 +2,7 @@ import type { SetupContext } from 'vue'
 import type { InternalMode, SelectorProps } from '../../../interface'
 import type { InputRef } from '../Input'
 import { clsx, isVueRenderable } from '@v-c/util'
-import { computed, defineComponent, ref, toRef } from 'vue'
+import { computed, defineComponent, ref, toRaw, toRef } from 'vue'
 import { isSame } from '../../../utils/dateUtil'
 import { pickProps } from '../../../utils/miscUtil'
 import { usePickerContext } from '../../context'
@@ -137,7 +137,7 @@ const SingleSelector = defineComponent<SingleSelectorProps>(
         invalid,
         autoFocus,
         tabIndex,
-      } = props
+      } = toRaw(props)
 
       const showClear = !clearConfig.disabled
         && isVueRenderable(clearConfig.clearIcon)

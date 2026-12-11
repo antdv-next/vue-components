@@ -4,7 +4,7 @@ import type { TransformType } from '../hooks/useImageTransform.ts'
 import type { ImgInfo } from '../Image.tsx'
 import type { Actions, PreviewProps, ToolbarRenderInfoType } from './index.tsx'
 import { clsx } from '@v-c/util'
-import { defineComponent } from 'vue'
+import { defineComponent, toRaw } from 'vue'
 
 export type FooterSemanticName = 'footer' | 'actions'
 
@@ -95,7 +95,7 @@ const Footer = defineComponent<FooterProps>(
         onZoomIn,
         onClose,
         onReset,
-      } = props
+      } = toRaw(props)
 
       const progressNode = showProgress && (
         <div class={`${prefixCls}-progress`}>

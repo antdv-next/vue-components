@@ -2,7 +2,7 @@ import type { PropType } from 'vue'
 import type { AxisType } from './Input'
 import { classNames, omit } from '@v-c/util'
 import useMobile from '@v-c/util/dist/hooks/useMobile'
-import { defineComponent, shallowRef, watch } from 'vue'
+import { defineComponent, shallowRef, toRaw, watch } from 'vue'
 import renderInput from './Input'
 
 // =========================== Constants ===========================
@@ -202,7 +202,7 @@ export default defineComponent({
     }
 
     return () => {
-      const { size = 'default', color, prefixCls, disabled, x, y } = props
+      const { size = 'default', color, prefixCls, disabled, x, y } = toRaw(props)
 
       // ======================== Accessibility =========================
       // Touch screen readers need both axes exposed without keyboard navigation.

@@ -1,6 +1,6 @@
 import type { SharedPanelProps } from '../../interface'
 import { clsx } from '@v-c/util'
-import { computed, defineComponent } from 'vue'
+import { computed, defineComponent, toRaw } from 'vue'
 import { formatValue } from '../../utils/dateUtil'
 import { providePanelContext, useInfo, useSharedPanelContext } from '../context'
 import PanelHeader from '../PanelHeader'
@@ -17,7 +17,7 @@ const TimePanel = defineComponent<SharedPanelProps<any>>(
     providePanelContext(panelContext)
 
     return () => {
-      const { prefixCls, value, locale, generateConfig, showTime } = props
+      const { prefixCls, value, locale, generateConfig, showTime } = toRaw(props)
 
       const format = typeof showTime === 'object' && showTime && showTime.format
         ? showTime.format

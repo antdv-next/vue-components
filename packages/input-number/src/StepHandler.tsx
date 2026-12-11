@@ -2,7 +2,7 @@ import type { SlotsType } from 'vue'
 import { classNames as clsx } from '@v-c/util'
 import { filterEmpty } from '@v-c/util/dist/props-util'
 import raf from '@v-c/util/dist/raf'
-import { defineComponent, onUnmounted, ref } from 'vue'
+import { defineComponent, onUnmounted, ref, toRaw } from 'vue'
 
 /**
  * When click and hold on a button - the speed of auto changing the value.
@@ -69,7 +69,7 @@ export default defineComponent({
     })
 
     return () => {
-      const { prefixCls, action, disabled, className, style } = props
+      const { prefixCls, action, disabled, className, style } = toRaw(props)
       const isUpAction = action === 'up'
 
       const actionClassName = `${prefixCls}-action`

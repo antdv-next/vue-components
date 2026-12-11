@@ -3,7 +3,7 @@ import type { MenuItemGroupType } from './interface'
 import { clsx } from '@v-c/util'
 import omit from '@v-c/util/dist/omit'
 import { filterEmpty } from '@v-c/util/dist/props-util'
-import { computed, defineComponent } from 'vue'
+import { computed, defineComponent, toRaw } from 'vue'
 import { useMenuContext } from './context/MenuContext.tsx'
 import { useFullPath, useMeasure } from './context/PathContext.tsx'
 import { parseChildren } from './utils/commonUtil.ts'
@@ -28,7 +28,7 @@ const InternalMenuItemGroup = defineComponent<MenuItemGroupProps>(
   (props, { slots }) => {
     const context = useMenuContext()
     return () => {
-      const { class: className, title, eventKey, ...restProps } = props
+      const { class: className, title, eventKey, ...restProps } = toRaw(props)
       const { prefixCls, classes: menuClassNames, styles } = context?.value ?? {}
       const groupPrefixCls = `${prefixCls}-item-group`
 

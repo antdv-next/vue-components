@@ -4,7 +4,7 @@ import type { MenuInfo, SubMenuType } from '../interface'
 import Overflow from '@v-c/overflow'
 import { classNames } from '@v-c/util'
 import warning from '@v-c/util/dist/warning'
-import { computed, defineComponent, ref, watch } from 'vue'
+import { computed, defineComponent, ref, toRaw, watch } from 'vue'
 import { useMenuId } from '../context/IdContext'
 import MenuContextProvider, { useMenuContext } from '../context/MenuContext'
 import { PathTrackerContext, useFullPath, useMeasure, usePathUserContext } from '../context/PathContext'
@@ -224,7 +224,7 @@ const InternalSubMenu = defineComponent<SubMenuProps>(
         onTitleMouseEnter,
         onTitleMouseLeave,
         ...restProps
-      } = props
+      } = toRaw(props)
 
       const children = slots.default?.()
       const popupId = domDataId.value && `${domDataId.value}-popup`

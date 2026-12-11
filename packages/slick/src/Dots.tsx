@@ -1,6 +1,6 @@
 import type { VNodeChild } from 'vue'
 import { clsx } from '@v-c/util'
-import { cloneVNode, defineComponent, isVNode } from 'vue'
+import { cloneVNode, defineComponent, isVNode, toRaw } from 'vue'
 import defaultProps from './default-props'
 import { clamp } from './utils/innerSliderUtils'
 
@@ -54,7 +54,7 @@ const Dots = defineComponent<DotsProps>((props) => {
       slidesToShow,
       slideCount,
       currentSlide,
-    } = props
+    } = toRaw(props)
     const dotCount = getDotCount({
       slideCount,
       slidesToScroll,

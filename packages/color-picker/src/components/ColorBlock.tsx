@@ -1,7 +1,7 @@
 import type { CSSProperties } from 'vue'
 import { clsx } from '@v-c/util'
 import { getAttrStyleAndClass } from '@v-c/util/dist/props-util'
-import { defineComponent } from 'vue'
+import { defineComponent, toRaw } from 'vue'
 
 export interface ColorBlockProps {
   color: string
@@ -22,7 +22,7 @@ export default defineComponent({
         prefixCls,
         innerClassName,
         innerStyle,
-      } = props
+      } = toRaw(props)
 
       const { className, style, restAttrs } = getAttrStyleAndClass(attrs)
       const colorBlockCls = `${prefixCls}-color-block`

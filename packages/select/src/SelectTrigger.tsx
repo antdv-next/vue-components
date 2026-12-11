@@ -3,7 +3,7 @@ import type { CSSProperties } from 'vue'
 import type { Placement, RenderDOMFunc } from './interface.ts'
 import Trigger from '@v-c/trigger'
 import { clsx } from '@v-c/util'
-import { computed, defineComponent, shallowRef } from 'vue'
+import { computed, defineComponent, shallowRef, toRaw } from 'vue'
 
 function getBuiltInPlacements(popupMatchSelectWidth: number | boolean): Record<string, AlignType> {
   // Enable horizontal overflow auto-adjustment when a custom dropdown width is provided
@@ -123,7 +123,7 @@ const SelectTrigger = defineComponent<
         popupClassName,
         empty,
         ...restProps
-      } = props
+      } = toRaw(props)
       let popupNode: any = popupElement
       if (popupRender) {
         popupNode = popupRender(popupElement)

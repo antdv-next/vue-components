@@ -3,7 +3,7 @@ import type { VueNode } from '@v-c/util/dist/type'
 import type { CSSProperties } from 'vue'
 import { clsx } from '@v-c/util'
 import omit from '@v-c/util/dist/omit'
-import { computed, defineComponent, nextTick, ref, shallowRef, watch } from 'vue'
+import { computed, defineComponent, nextTick, ref, shallowRef, toRaw, watch } from 'vue'
 import MotionThumb from './MotionThumb'
 
 export type SemanticName = 'item' | 'label'
@@ -120,7 +120,7 @@ const InternalSegmentedOption = defineComponent<{
         title,
         data,
         itemRender,
-      } = props
+      } = toRaw(props)
       const itemContent = (
         <label
           class={clsx(
@@ -259,7 +259,7 @@ const Segmented = defineComponent<SegmentedProps>(
         direction,
         vertical,
         motionName,
-      } = props
+      } = toRaw(props)
       const renderOption = (segmentedOption: SegmentedLabeledOption) => {
         const { value: optionValue, disabled: optionDisabled } = segmentedOption
         return (

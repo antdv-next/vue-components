@@ -1,7 +1,7 @@
 import type { VueNode } from '@v-c/util/dist/type'
 import Overflow from '@v-c/overflow'
 import { clsx } from '@v-c/util'
-import { defineComponent } from 'vue'
+import { defineComponent, toRaw } from 'vue'
 
 export interface MultipleDatesProps<DateType extends object = any> {
   prefixCls: string
@@ -33,7 +33,7 @@ const MultipleDates = defineComponent<MultipleDatesProps>((props) => {
       maxTagCount,
       placeholder,
       tagRender,
-    } = props
+    } = toRaw(props)
 
     const selectorCls = `${prefixCls}-selector`
     const selectionCls = `${prefixCls}-selection`

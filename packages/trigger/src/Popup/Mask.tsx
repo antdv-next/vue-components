@@ -1,6 +1,6 @@
 import type { CSSMotionProps } from '@v-c/util/dist/utils/transition'
 import { getTransitionProps } from '@v-c/util/dist/utils/transition'
-import { defineComponent, Transition } from 'vue'
+import { defineComponent, toRaw, Transition } from 'vue'
 
 export interface MaskProps {
   prefixCls: string
@@ -17,7 +17,7 @@ export interface MaskProps {
 const Mask = defineComponent<MaskProps>(
   (props, { attrs }) => {
     return () => {
-      const { prefixCls, open, zIndex, mask, motion, mobile } = props
+      const { prefixCls, open, zIndex, mask, motion, mobile } = toRaw(props)
       if (!mask) {
         return null
       }

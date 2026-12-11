@@ -1,6 +1,6 @@
 import { classNames } from '@v-c/util'
 import useMergedState from '@v-c/util/dist/hooks/useMergedState'
-import { computed, defineComponent, nextTick, onBeforeUnmount, onMounted, shallowRef } from 'vue'
+import { computed, defineComponent, nextTick, onBeforeUnmount, onMounted, shallowRef, toRaw } from 'vue'
 
 const inputRestorers = new WeakMap<HTMLInputElement, () => void>()
 
@@ -146,7 +146,7 @@ export const Checkbox = defineComponent<
         value,
         'onUpdate:checked': _onUpdateChecked,
         ...inputProps
-      } = props
+      } = toRaw(props)
       const { class: className, style, ...attrInputProps } = attrs as any
       const classString = classNames(prefixCls, className, {
         [`${prefixCls}-checked`]: rawValue.value,

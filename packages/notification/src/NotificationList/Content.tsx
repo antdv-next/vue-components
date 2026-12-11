@@ -1,6 +1,6 @@
 import type { CSSProperties } from 'vue'
 import { clsx } from '@v-c/util'
-import { defineComponent, ref } from 'vue'
+import { defineComponent, ref, toRaw } from 'vue'
 
 export interface ContentProps {
   listPrefixCls: string
@@ -36,7 +36,7 @@ const Content = defineComponent<ContentProps>(
         topNoticeWidth = 0,
         className,
         style,
-      } = props
+      } = toRaw(props)
 
       const heightStatus = height < prevHeight ? 'decrease' : 'increase'
       prevHeight = height

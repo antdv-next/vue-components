@@ -2,7 +2,7 @@ import type { Key, VueNode } from '@v-c/util/dist/type'
 import type { CSSProperties, HTMLAttributes, PropType } from 'vue'
 import ResizeObserver from '@v-c/resize-observer'
 import { classNames } from '@v-c/util'
-import { computed, defineComponent, onUnmounted } from 'vue'
+import { computed, defineComponent, onUnmounted, toRaw } from 'vue'
 
 const UNDEFINED = undefined
 
@@ -50,7 +50,7 @@ export default defineComponent({
         order,
         component: Component = 'div',
         style,
-      } = props
+      } = toRaw(props)
       const {
         class: classAttr,
         className,

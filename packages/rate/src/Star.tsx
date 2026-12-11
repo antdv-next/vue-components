@@ -1,6 +1,6 @@
 import type { VueNode } from '@v-c/util/dist/type'
 import KeyCode from '@v-c/util/dist/KeyCode'
-import { cloneVNode, computed, defineComponent, isVNode } from 'vue'
+import { cloneVNode, computed, defineComponent, isVNode, toRaw } from 'vue'
 
 export interface StarProps {
   value?: number
@@ -77,7 +77,7 @@ export default defineComponent<StarProps>(
         index,
         count,
         value,
-      } = props
+      } = toRaw(props)
       const characterNode = typeof character === 'function'
         ? (character as any)({
             disabled,

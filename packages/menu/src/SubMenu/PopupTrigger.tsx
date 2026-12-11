@@ -4,7 +4,7 @@ import type { MenuMode } from '../interface'
 import Trigger from '@v-c/trigger'
 import { clsx } from '@v-c/util'
 import raf from '@v-c/util/dist/raf'
-import { computed, defineComponent, shallowRef, watch } from 'vue'
+import { computed, defineComponent, shallowRef, toRaw, watch } from 'vue'
 import { useMenuContext } from '../context/MenuContext'
 import placements, { placementsRtl } from '../placements'
 import { getMotion } from '../utils/motionUtil'
@@ -106,7 +106,7 @@ const PopupTrigger = defineComponent<PopupTriggerProps>(
         disabled,
         onVisibleChange,
         prefixCls,
-      } = props
+      } = toRaw(props)
       const {
         rtl,
         rootClass,

@@ -1,7 +1,7 @@
 import type { CSSProperties } from 'vue'
 import type { AlignType, ArrowPos, ArrowTypeOuter } from '../interface'
 import { classNames } from '@v-c/util'
-import { defineComponent, shallowRef } from 'vue'
+import { defineComponent, shallowRef, toRaw } from 'vue'
 
 export interface ArrowProps {
   prefixCls: string
@@ -19,7 +19,7 @@ export const Arrow = defineComponent<ArrowProps>({
       arrowRef,
     })
     return () => {
-      const { prefixCls, align, arrow, arrowPos } = props
+      const { prefixCls, align, arrow, arrowPos } = toRaw(props)
 
       const { className, content, style } = arrow || {}
       const { x = 0, y = 0 } = arrowPos

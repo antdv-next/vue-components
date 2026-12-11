@@ -1,6 +1,6 @@
 import type { CollapsePanelProps } from './interface'
 import { classNames as classnames } from '@v-c/util'
-import { defineComponent, ref, watch } from 'vue'
+import { defineComponent, ref, toRaw, watch } from 'vue'
 
 const PanelContent = defineComponent<CollapsePanelProps>({
   name: 'PanelContent',
@@ -31,7 +31,7 @@ const PanelContent = defineComponent<CollapsePanelProps>({
         class: className,
         classNames: customizeClassNames,
         styles,
-      } = props
+      } = toRaw(props)
 
       return (
         <div

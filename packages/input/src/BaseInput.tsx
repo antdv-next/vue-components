@@ -1,7 +1,7 @@
 import type { BaseInputProps } from './interface'
 import { clsx, isVueRenderable, useAllowClear } from '@v-c/util'
 import { filterEmpty } from '@v-c/util/dist/props-util'
-import { computed, createVNode, defineComponent, Fragment, shallowRef } from 'vue'
+import { computed, createVNode, defineComponent, Fragment, shallowRef, toRaw } from 'vue'
 import { hasAddon, hasPrefixSuffix } from './utils/commonUtils'
 
 export interface HolderRef {
@@ -45,7 +45,7 @@ const BaseInput = defineComponent<
         addonAfter,
         addonBefore,
         hidden,
-      } = props
+      } = toRaw(props)
       let children: any = filterEmpty(slots?.default?.() ?? [])
       if (children.length === 1) {
         children = children[0]

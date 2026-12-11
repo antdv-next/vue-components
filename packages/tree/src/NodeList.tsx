@@ -4,7 +4,7 @@ import type { DataEntity, DataNode, FlattenNode, Key, KeyEntities, ScrollTo } fr
 import useId, { getId } from '@v-c/util/dist/hooks/useId'
 import { toPropsRefs } from '@v-c/util/dist/props-util'
 import VirtualList from '@v-c/virtual-list'
-import { computed, defineComponent, ref, shallowRef, watch } from 'vue'
+import { computed, defineComponent, ref, shallowRef, toRaw, watch } from 'vue'
 import MotionTreeNode from './MotionTreeNode'
 import { findExpandedKeys, getExpandRange } from './utils/diffUtil'
 import { getKey, getTreeNodeProps } from './utils/treeUtil'
@@ -237,7 +237,7 @@ const NodeList = defineComponent<NodeListProps>(
         onMouseDown,
         onListChangeStart,
         onActiveChange,
-      } = props
+      } = toRaw(props)
       return (
         <>
           <div

@@ -2,7 +2,7 @@ import type { VNode } from 'vue'
 import type { GenerateConfig } from '../generate'
 import type { DisabledDate } from '../interface'
 import { clsx } from '@v-c/util'
-import { defineComponent } from 'vue'
+import { defineComponent, toRaw } from 'vue'
 import { formatValue, isInRange, isSame } from '../utils/dateUtil'
 import { usePanelContext, usePickerHackContext } from './context'
 
@@ -56,7 +56,7 @@ const PanelBody = defineComponent<PanelBodyProps<any>>(
         headerCells,
         cellSelection = true,
         disabledDate,
-      } = props
+      } = toRaw(props)
 
       const { onCellDblClick } = pickerHackContext?.value || {}
 
@@ -187,7 +187,7 @@ const PanelBody = defineComponent<PanelBodyProps<any>>(
   },
   {
     name: 'PanelBody',
-    inheritAttrs: false
+    inheritAttrs: false,
   },
 )
 

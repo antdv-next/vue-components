@@ -1,7 +1,7 @@
 import type { CSSProperties } from 'vue'
 import type { TooltipProps } from './Tooltip'
 import { clsx } from '@v-c/util'
-import { defineComponent } from 'vue'
+import { defineComponent, toRaw } from 'vue'
 
 export interface ContentProps {
   prefixCls?: string
@@ -15,7 +15,7 @@ export interface ContentProps {
 const Popup = defineComponent<ContentProps>(
   (props, { slots }) => {
     return () => {
-      const { prefixCls, id, classNames, styles, className, style } = props
+      const { prefixCls, id, classNames, styles, className, style } = toRaw(props)
       const children = slots?.default?.()
       return (
         <div

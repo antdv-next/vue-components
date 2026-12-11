@@ -1,7 +1,7 @@
 import type { VueNode } from '@v-c/util/dist/type'
 import type { PaginationLocale, SizeChangerRender } from './interface'
 import KeyCode from '@v-c/util/dist/KeyCode'
-import { computed, defineComponent, nextTick, ref } from 'vue'
+import { computed, defineComponent, nextTick, ref, toRaw } from 'vue'
 
 interface OptionsProps {
   disabled?: boolean
@@ -102,7 +102,7 @@ const Options = defineComponent<OptionsProps>(
         buildOptionText,
         sizeChangerRender,
         changeSize,
-      } = props
+      } = toRaw(props)
 
       const mergeBuildOptionText
         = typeof buildOptionText === 'function'

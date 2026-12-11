@@ -3,7 +3,7 @@ import type { CSSProperties } from 'vue'
 import type { AlignType, ArrowPos } from '../interface.ts'
 import { toPropsRefs } from '@v-c/util/dist/props-util'
 import { getTransitionProps } from '@v-c/util/dist/utils/transition'
-import { computed, defineComponent, shallowRef, Transition, watchEffect } from 'vue'
+import { computed, defineComponent, shallowRef, toRaw, Transition, watchEffect } from 'vue'
 import useOffsetStyle from '../hooks/useOffsetStyle'
 
 export interface UniqueContainerProps {
@@ -85,7 +85,7 @@ const UniqueContainer = defineComponent<UniqueContainerProps>(
     })
 
     return () => {
-      const { popupSize, motion, prefixCls, uniqueContainerClassName, arrowPos, uniqueContainerStyle } = props
+      const { popupSize, motion, prefixCls, uniqueContainerClassName, arrowPos, uniqueContainerStyle } = toRaw(props)
       // Apply popup size if available
       const sizeStyle: CSSProperties = {}
       if (popupSize) {

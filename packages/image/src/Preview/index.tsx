@@ -10,7 +10,7 @@ import canUseDom from '@v-c/util/dist/Dom/canUseDom'
 import { useLockFocus } from '@v-c/util/dist/Dom/focus'
 import { KeyCodeStr } from '@v-c/util/dist/KeyCode'
 import { getTransitionProps } from '@v-c/util/dist/utils/transition'
-import { computed, defineComponent, nextTick, shallowRef, Transition, watch, watchEffect } from 'vue'
+import { computed, defineComponent, nextTick, shallowRef, toRaw, Transition, watch, watchEffect } from 'vue'
 import { usePreviewGroupContext } from '../context'
 import useImageTransform from '../hooks/useImageTransform'
 import useMouseEvent from '../hooks/useMouseEvent'
@@ -393,7 +393,7 @@ const Preview = defineComponent<PreviewProps>(
         icons = {},
         movable = true,
         maskClosable = true,
-      } = props
+      } = toRaw(props)
 
       const mergedAlt = alt ?? (imgCommonProps as any)?.alt
 

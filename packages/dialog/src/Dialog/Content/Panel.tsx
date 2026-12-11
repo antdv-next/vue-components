@@ -6,7 +6,7 @@ import { useLockFocus } from '@v-c/util/dist/Dom/focus'
 import { useFocusBoundaryProvider } from '@v-c/util/dist/Dom/focusBoundary'
 import pickAttrs from '@v-c/util/dist/pickAttrs'
 import { getStylePxValue } from '@v-c/util/dist/props-util'
-import { computed, defineComponent, shallowRef } from 'vue'
+import { computed, defineComponent, shallowRef, toRaw } from 'vue'
 import { useGetRefContext } from '../../context'
 
 export interface PanelProps extends Omit<IDialogPropTypes, 'getOpenCount'> {
@@ -65,7 +65,7 @@ const Panel = defineComponent<PanelProps>(
         onMouseDown,
         onMouseUp,
         modalRender,
-      } = props
+      } = toRaw(props)
       // ================================ Style =================================
       const contentStyle: CSSProperties = {}
       if (width !== undefined) {

@@ -2,7 +2,7 @@ import type { KeyboardEventHandler, MouseEventHandler } from '@v-c/util/dist/Eve
 import { clsx } from '@v-c/util'
 import pickAttrs from '@v-c/util/dist/pickAttrs'
 import { getAttrStyleAndClass } from '@v-c/util/dist/props-util'
-import { defineComponent } from 'vue'
+import { defineComponent, toRaw } from 'vue'
 import { useRefContext } from './context'
 
 export interface DrawerPanelEvents {
@@ -28,7 +28,7 @@ export default defineComponent<DrawerPanelProps>({
       setPanel?.(el)
     }
     return () => {
-      const { prefixCls, id } = props
+      const { prefixCls, id } = toRaw(props)
       const { className, style, restAttrs } = getAttrStyleAndClass(attrs)
       const attrsProps = {
         onMouseenter: props.onMouseEnter,

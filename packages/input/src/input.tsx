@@ -6,7 +6,7 @@ import { triggerFocus } from '@v-c/util/dist/Dom/focus'
 import { KeyCodeStr } from '@v-c/util/dist/KeyCode'
 import omit from '@v-c/util/dist/omit'
 import { toPropsRefs } from '@v-c/util/dist/props-util'
-import { computed, defineComponent, nextTick, shallowRef, watch } from 'vue'
+import { computed, defineComponent, nextTick, shallowRef, toRaw, watch } from 'vue'
 import BaseInput from './BaseInput'
 import useCount from './hooks/useCount.ts'
 import { resolveOnChange } from './utils/commonUtils'
@@ -297,7 +297,7 @@ const Input = defineComponent<
         hidden,
         dataAttrs,
         components,
-      } = props
+      } = toRaw(props)
       const {
         class: className,
         style,

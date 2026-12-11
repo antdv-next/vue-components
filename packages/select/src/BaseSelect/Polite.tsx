@@ -1,5 +1,5 @@
 import type { DisplayValueType } from '../interface'
-import { defineComponent, isVNode } from 'vue'
+import { defineComponent, isVNode, toRaw } from 'vue'
 
 export interface PoliteProps {
   visible: boolean
@@ -9,7 +9,7 @@ export interface PoliteProps {
 const Polite = defineComponent<PoliteProps>(
   (props) => {
     return () => {
-      const { visible, values } = props
+      const { visible, values } = toRaw(props)
 
       if (!visible) {
         return null

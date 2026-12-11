@@ -1,5 +1,5 @@
 import { clsx } from '@v-c/util'
-import { defineComponent } from 'vue'
+import { defineComponent, toRaw } from 'vue'
 import useBaseProps from '../../hooks/useBaseProps'
 import { useSelectInputContext } from '../context'
 
@@ -14,7 +14,7 @@ const Placeholder = defineComponent<PlaceholderProps>(
     return () => {
       const { prefixCls, placeholder, displayValues } = selectInputContext.value ?? {}
       const { classNames, styles } = baseProps.value ?? {}
-      const { show = true } = props
+      const { show = true } = toRaw(props)
       if (displayValues?.length) {
         return null
       }

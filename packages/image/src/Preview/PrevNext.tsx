@@ -1,7 +1,7 @@
 import type { VueNode } from '@v-c/util/dist/type'
 import type { OperationIcons } from './index'
 import { clsx } from '@v-c/util'
-import { defineComponent } from 'vue'
+import { defineComponent, toRaw } from 'vue'
 
 export interface PrevNextProps {
   prefixCls: string
@@ -14,7 +14,7 @@ export interface PrevNextProps {
 const PrevNext = defineComponent<PrevNextProps>(
   (props) => {
     return () => {
-      const { prefixCls, onActive, current, count, icons } = props
+      const { prefixCls, onActive, current, count, icons } = toRaw(props)
       const switchCls = `${prefixCls}-switch`
 
       const prevIcon = (icons.prev ?? icons.left) as VueNode

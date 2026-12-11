@@ -1,7 +1,7 @@
 import type { ProgressProps } from '../interface.ts'
 import { getAttrStyleAndClass } from '@v-c/util/dist/props-util'
 import { omit } from '@v-c/util/dist/utils/omit'
-import { computed, defineComponent } from 'vue'
+import { computed, defineComponent, toRaw } from 'vue'
 import { defaultProps, useTransitionDuration } from '../common.ts'
 import useId from '../hooks/useId.ts'
 import getIndeterminateCircle from '../utils/getIndeterminateCircle.tsx'
@@ -47,7 +47,7 @@ const Circle = defineComponent<ProgressProps>(
         styles = {},
         loading,
         ...restProps
-      } = props
+      } = toRaw(props)
       const { style, restAttrs } = getAttrStyleAndClass(attrs)
       const { count: stepCount, gap: stepGap } = stepObj.value ?? {}
       const { indeterminateStyleProps, indeterminateStyleAnimation } = getIndeterminateCircle({

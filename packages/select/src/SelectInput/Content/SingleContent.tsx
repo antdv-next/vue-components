@@ -1,7 +1,7 @@
 import type { InputRef } from '../Input'
 import type { SharedContentProps } from './index'
 import { clsx } from '@v-c/util'
-import { computed, defineComponent, shallowRef, watch } from 'vue'
+import { computed, defineComponent, shallowRef, toRaw, watch } from 'vue'
 import useBaseProps from '../../hooks/useBaseProps'
 import { useSelectContext } from '../../SelectContext'
 import { getTitle } from '../../utils/commonUtil'
@@ -88,7 +88,7 @@ const SingleContent = defineComponent<SharedContentProps>(
     return () => {
       const { prefixCls, mode, maxLength, components } = selectInputContext.value ?? {}
       const { classNames, styles } = baseProps.value ?? {}
-      const { inputProps } = props
+      const { inputProps } = toRaw(props)
       const showHasValueCls = displayValue.value
         && displayValue.value.label !== null
         && displayValue.value.label !== undefined

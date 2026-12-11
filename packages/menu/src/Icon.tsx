@@ -1,7 +1,7 @@
 import type { RenderIconInfo, RenderIconType } from './interface.ts'
 import { isVueRenderable } from '@v-c/util'
 import { filterEmpty } from '@v-c/util/dist/props-util'
-import { defineComponent } from 'vue'
+import { defineComponent, toRaw } from 'vue'
 
 export interface IconProps {
   icon?: RenderIconType
@@ -11,7 +11,7 @@ export interface IconProps {
 const Icon = defineComponent<IconProps>(
   (props, { slots }) => {
     return () => {
-      const { icon, props: iconProps } = props
+      const { icon, props: iconProps } = toRaw(props)
       const children = slots.default?.()
       let iconNode: any
       if (icon === null || icon === false) {

@@ -1,6 +1,6 @@
 import type { ListRef } from '@v-c/virtual-list'
 import type { ListyProps } from './interface'
-import { computed, defineComponent, ref } from 'vue'
+import { computed, defineComponent, ref, toRaw } from 'vue'
 import RawList from './RawList'
 import VirtualList from './VirtualList'
 
@@ -21,7 +21,7 @@ export default defineComponent<ListyProps>((props, { expose }) => {
       virtual = true,
       prefixCls = 'vc-listy',
       ...restProps
-    } = props
+    } = toRaw(props)
     // ============================== Render ===============================
     const sharedListProps = {
       ...restProps,

@@ -1,6 +1,6 @@
 import type { ProgressProps } from '..'
 import type { StrokeColorObject } from '../interface.ts'
-import { computed, defineComponent, shallowRef } from 'vue'
+import { computed, defineComponent, shallowRef, toRaw } from 'vue'
 
 interface BlockProps {
   bg: string
@@ -57,7 +57,7 @@ const PtgCircle = defineComponent<ColorGradientProps>(
         size,
         gapDegree,
         className,
-      } = props
+      } = toRaw(props)
       // ========================== Circle ==========================
       const halfSize = size / 2
 

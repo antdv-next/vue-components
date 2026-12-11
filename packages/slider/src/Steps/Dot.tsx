@@ -1,6 +1,6 @@
 import type { CSSProperties } from 'vue'
 import { classNames } from '@v-c/util'
-import { defineComponent } from 'vue'
+import { defineComponent, toRaw } from 'vue'
 import { useInjectSlider } from '../context'
 import { getDirectionStyle } from '../util'
 
@@ -16,7 +16,7 @@ const Dot = defineComponent<DotProps>(
     const sliderContext = useInjectSlider()
     return () => {
       const { min, max, direction, included, includedStart, includedEnd } = sliderContext.value
-      const { prefixCls, value, activeStyle } = props
+      const { prefixCls, value, activeStyle } = toRaw(props)
 
       const dotClassName = `${prefixCls}-dot`
       const active = included && includedStart <= value && value <= includedEnd

@@ -1,6 +1,6 @@
 import type { CSSProperties, VNode } from 'vue'
 import type { QRPropsCanvas } from './interface'
-import { computed, defineComponent, shallowRef, watch, watchEffect } from 'vue'
+import { computed, defineComponent, shallowRef, toRaw, watch, watchEffect } from 'vue'
 import { useQRCode } from './hooks/useQRCode'
 import { defaults } from './interface'
 import {
@@ -127,7 +127,7 @@ export const QRCodeCanvas = defineComponent<QRPropsCanvas>({
       },
     })
     return () => {
-      const { size = DEFAULT_SIZE, title } = props
+      const { size = DEFAULT_SIZE, title } = toRaw(props)
       const canvasStyle = { height: `${size}px`, width: `${size}px` }
 
       if (imgSrc.value != null) {

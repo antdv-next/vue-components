@@ -1,6 +1,6 @@
 import type { SharedPanelProps } from '../../interface'
 import { omit } from '@v-c/util'
-import { computed, defineComponent } from 'vue'
+import { computed, defineComponent, toRaw } from 'vue'
 import useTimeInfo from '../../hooks/useTimeInfo'
 import { fillTime } from '../../utils/dateUtil'
 import DatePanel from '../DatePanel'
@@ -14,7 +14,7 @@ const DateTimePanel = defineComponent<SharedPanelProps>(
     const [getValidTime] = useTimeInfo(generateConfig as any, showTime)
 
     return () => {
-      const { prefixCls, generateConfig, onSelect, value, pickerValue, onHover } = props
+      const { prefixCls, generateConfig, onSelect, value, pickerValue, onHover } = toRaw(props)
       const panelPrefixCls = `${prefixCls}-datetime-panel`
 
       const mergeTime = (date: any) => {

@@ -2,7 +2,7 @@ import type { VueNode } from '@v-c/util/dist/type'
 import type { CSSProperties } from 'vue'
 import type { DataDrivenOptionProps, Direction, Placement } from './Mentions'
 import Trigger from '@v-c/trigger'
-import { computed, defineComponent, shallowRef } from 'vue'
+import { computed, defineComponent, shallowRef, toRaw } from 'vue'
 import DropdownMenu from './DropdownMenu'
 
 const BUILT_IN_PLACEMENTS = {
@@ -73,7 +73,7 @@ const KeywordTrigger = defineComponent<KeywordTriggerProps>(
         popupClassName,
         popupStyle,
         popupRender,
-      } = props
+      } = toRaw(props)
 
       const dropdownPrefix = `${prefixCls}-dropdown`
 

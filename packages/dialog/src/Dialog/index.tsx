@@ -4,7 +4,7 @@ import type { ContentRef } from './Content/Panel'
 import { warning } from '@v-c/util'
 import contains from '@v-c/util/dist/Dom/contains'
 import pickAttrs from '@v-c/util/dist/pickAttrs'
-import { defineComponent, nextTick, shallowRef, useId, watch } from 'vue'
+import { defineComponent, nextTick, shallowRef, toRaw, useId, watch } from 'vue'
 import { getMotionName } from '../util'
 import Content from './Content'
 import Mask from './Mask'
@@ -172,7 +172,7 @@ const Dialog = defineComponent<IDialogPropTypes>(
         maskProps,
         classNames: modalClassNames,
         rootStyle,
-      } = props
+      } = toRaw(props)
       const mergedStyle: CSSProperties = {
         zIndex,
         ...wrapStyle,

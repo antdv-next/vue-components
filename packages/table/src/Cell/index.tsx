@@ -346,7 +346,7 @@ const Cell = defineComponent<CellProps<any>>({
         additionalProps = {},
         isSticky,
         appendNode,
-      } = props
+      } = toRaw(props)
       const cellPrefixCls = `${prefixCls}-cell`
       const mergedAppendNode = appendNode ?? slots?.appendNode?.()
       const { rawChildNode, legacyCellProps } = readContent()

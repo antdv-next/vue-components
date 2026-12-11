@@ -4,7 +4,7 @@ import type useRowInfo from '../hooks/useRowInfo'
 import type { ColumnType, CustomizeComponent } from '../interface'
 import { clsx } from '@v-c/util'
 import { getStylePxValue } from '@v-c/util/dist/props-util'
-import { defineComponent } from 'vue'
+import { defineComponent, toRaw } from 'vue'
 import { getCellProps } from '../Body/BodyRow'
 import Cell from '../Cell'
 import { useInjectGridContext } from './context'
@@ -65,7 +65,7 @@ const VirtualCell = defineComponent<VirtualCellProps<any>>({
         className,
         inverse,
         getHeight,
-      } = props
+      } = toRaw(props)
       const { render, dataIndex, className: columnClassName, width: colWidth } = column
       const columnsOffset = gridContext.columnsOffset || []
 

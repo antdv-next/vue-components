@@ -1,4 +1,4 @@
-import { defineComponent, ref } from 'vue'
+import { defineComponent, ref, toRaw } from 'vue'
 
 export default defineComponent({
   name: 'Transform',
@@ -21,7 +21,7 @@ export default defineComponent({
     })
 
     return () => {
-      const { x, y } = props
+      const { x, y } = toRaw(props)
       return (
         <div
           style={{

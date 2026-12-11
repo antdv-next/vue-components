@@ -4,7 +4,7 @@ import type { SelectorProps } from '../../interface'
 import type { InputRef } from './Input'
 import ResizeObserver from '@v-c/resize-observer'
 import { clsx, isVueRenderable } from '@v-c/util'
-import { computed, defineComponent, ref, toRef, watch } from 'vue'
+import { computed, defineComponent, ref, toRaw, toRef, watch } from 'vue'
 import { usePickerContext } from '../context'
 import ClearIcon from './ClearIcon'
 import useInputProps from './hooks/useInputHooks'
@@ -165,7 +165,7 @@ const RangeSelector = defineComponent(
         invalid,
         onClick,
         onClear,
-      } = props
+      } = toRaw(props)
 
       const rootDivProps = {
         ...rootProps.value,

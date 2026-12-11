@@ -4,7 +4,7 @@ import { classNames as classnames } from '@v-c/util'
 import useMergedState from '@v-c/util/dist/hooks/useMergedState'
 import omit from '@v-c/util/dist/omit'
 import pickAttrs from '@v-c/util/dist/pickAttrs'
-import { defineComponent, ref, toRef } from 'vue'
+import { defineComponent, ref, toRaw, toRef } from 'vue'
 import { useItems } from './hooks/useItems'
 
 function getActiveKeysArray(activeKey: Key | Array<Key>) {
@@ -72,7 +72,7 @@ const Collapse = defineComponent<CollapseProps>({
         styles,
         items,
         destroyOnHidden,
-      } = props
+      } = toRaw(props)
 
       const collapseClassName = classnames(prefixCls, (attrs as any).class)
 

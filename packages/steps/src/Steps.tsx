@@ -2,7 +2,7 @@ import type { VueNode } from '@v-c/util/dist/type'
 import type { CSSProperties } from 'vue'
 import { clsx } from '@v-c/util'
 import { toPropsRefs } from '@v-c/util/dist/props-util'
-import { computed, defineComponent } from 'vue'
+import { computed, defineComponent, toRaw } from 'vue'
 import { useStepsProvider } from './Context.ts'
 import Step from './Step.tsx'
 
@@ -211,7 +211,7 @@ const Steps = defineComponent<StepsProps>(
         rootClassName,
         className,
         style,
-      } = props
+      } = toRaw(props)
       const { root: RootComponent = 'div' } = components.value ?? {}
 
       // ============================= styles =============================

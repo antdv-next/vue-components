@@ -1,7 +1,7 @@
 import type { GenerateConfig } from '../../generate'
 import type { SharedPanelProps } from '../../interface'
 import { clsx } from '@v-c/util'
-import { defineComponent } from 'vue'
+import { defineComponent, toRaw } from 'vue'
 import { isInRange, isSameWeek } from '../../utils/dateUtil'
 import DatePanel from '../DatePanel'
 
@@ -15,7 +15,7 @@ const WeekPanel = defineComponent<SharedPanelProps<any>>(
         value,
         hoverValue,
         hoverRangeValue,
-      } = props
+      } = toRaw(props)
       const localeName = locale.locale
       const rowPrefixCls = `${prefixCls}-week-panel-row`
 
