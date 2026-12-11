@@ -35,10 +35,19 @@ export default function useExpand<RecordType>(
 ] {
   const expandableConfig = computed(() => getExpandableProps(props))
 
+  // `components` is often a new object on every parent render (VirtualTable always passes
+  // one). Keep the wrapper for the same `ExpandIcon`, otherwise every render hands every
+  // cell a new `expandIcon` and re-renders them all.
+  let lastCustomizeExpandIcon: unknown
+  let lastCustomizeExpandIconRender: RenderExpandIcon<RecordType> | undefined
   const mergedExpandIcon = computed<RenderExpandIcon<RecordType>>(() => {
     const customizeExpandIcon = props.components?.ExpandIcon
     if (customizeExpandIcon) {
-      return iconProps => renderRowExpandIcon(customizeExpandIcon, iconProps)
+      if (!lastCustomizeExpandIconRender || customizeExpandIcon !== lastCustomizeExpandIcon) {
+        lastCustomizeExpandIcon = customizeExpandIcon
+        lastCustomizeExpandIconRender = iconProps => renderRowExpandIcon(customizeExpandIcon, iconProps)
+      }
+      return lastCustomizeExpandIconRender
     }
     return expandableConfig.value.expandIcon || renderExpandIcon
   })
@@ -83,8 +92,24 @@ export default function useExpand<RecordType>(
   })()
   const innerExpandedKeys = ref<Key[]>(initialExpandedKeys)
 
+  // `expandableConfig` is rebuilt whenever any prop changes (including `data`), because
+  // `getExpandableProps` spreads all props, so this computed re-runs on every data update.
+  // Reuse the previous Set while the keys' contents are unchanged; otherwise every data
+  // update hands every row a new Set and re-renders them all. Comparing contents (not the
+  // array reference) iterates the source on every run, so in-place mutations of a reactive
+  // keys array stay tracked, and it does not rely on computed value equality (Vue < 3.4).
+  let lastExpandedKeys: Set<Key> | undefined
   const mergedExpandedKeys = computed(() => {
-    return new Set(expandableConfig.value.expandedRowKeys || innerExpandedKeys.value || [])
+    const source: readonly Key[] = expandableConfig.value.expandedRowKeys || innerExpandedKeys.value || []
+    // Build the Set first so duplicate keys in `source` cannot make a different key set
+    // look unchanged (e.g. ['a', 'b'] -> ['a', 'a']).
+    const next = new Set(source)
+    const prev = lastExpandedKeys
+    if (prev && next.size === prev.size && [...next].every(key => prev.has(key))) {
+      return prev
+    }
+    lastExpandedKeys = next
+    return lastExpandedKeys
   })
 
   const onTriggerExpand: TriggerEventHandler<RecordType> = (record, event) => {

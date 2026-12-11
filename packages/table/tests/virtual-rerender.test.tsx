@@ -1,0 +1,80 @@
+// @vitest-environment jsdom
+
+import { mount } from '@vue/test-utils'
+import { describe, expect, it, vi } from 'vitest'
+import { defineComponent, h, nextTick } from 'vue'
+import { VirtualTable } from '../src'
+
+// Render every row so the counts do not depend on real windowing.
+vi.mock('@v-c/virtual-list', async () => {
+  const { defineComponent, h } = await import('vue')
+  return {
+    default: defineComponent({
+      name: 'VirtualList',
+      inheritAttrs: false,
+      props: ['data'] as any,
+      setup(props, { slots, expose }) {
+        expose({
+          scrollTo: vi.fn(),
+          getScrollInfo: () => ({ x: 0, y: 0 }),
+          nativeElement: document.createElement('div'),
+        })
+        return () =>
+          h('div', { class: 'mock-virtual-list' }, (props.data || []).map((item: any, index: number) =>
+            slots.default?.({ item, index, style: {} })))
+      },
+    }),
+  }
+})
+
+const ExpandIcon = defineComponent({
+  name: 'CustomExpandIcon',
+  setup: () => () => h('span', { class: 'custom-expand-icon' }),
+})
+
+const columns = [
+  { title: 'A', dataIndex: 'a', key: 'a', width: 100 },
+  { title: 'B', dataIndex: 'b', key: 'b', width: 100 },
+]
+const ROW_COUNT = 10
+
+function makeData() {
+  return Array.from({ length: ROW_COUNT }, (_, i) => ({ key: `${i}`, a: `a${i}`, b: `b${i}` }))
+}
+
+describe('virtual table re-render', () => {
+  it('re-renders only the changed row\'s cells with a custom `components.ExpandIcon`', async () => {
+    const counts: Record<string, number> = {}
+    const data = makeData()
+    const wrapper = mount(VirtualTable, {
+      props: {
+        columns,
+        data,
+        // A new `components` object on every update, as a parent re-render would pass.
+        components: { ExpandIcon },
+        scroll: { x: 200, y: 120 },
+        listItemHeight: 20,
+      },
+      global: {
+        mixins: [{
+          updated(this: any) {
+            const name = this.$options.name
+            if (name) {
+              counts[name] = (counts[name] || 0) + 1
+            }
+          },
+        }],
+      },
+    })
+    await nextTick()
+    Object.keys(counts).forEach(key => delete counts[key])
+
+    const nextData = data.slice()
+    nextData[3] = { ...data[3], a: 'a3-next' }
+    await wrapper.setProps({ data: nextData, components: { ExpandIcon } })
+    await nextTick()
+
+    expect(wrapper.text()).toContain('a3-next')
+    expect(counts.TableVirtualCell ?? 0).toBeLessThanOrEqual(columns.length)
+  })
+})
