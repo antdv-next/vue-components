@@ -32,6 +32,39 @@ export interface BodyRowProps<RecordType> {
 
 const EMPTY_CELL_PROPS: Record<string, any> = Object.freeze({}) as Record<string, any>
 
+/** Last cell props handed to each Cell, keyed by column key. One per row (or virtual cell). */
+export type CellPropsCache = Map<string | number, Record<string, any>>
+
+function shallowEqualProps(a: Record<string, any>, b: Record<string, any>) {
+  const aKeys = Object.keys(a)
+  if (aKeys.length !== Object.keys(b).length) {
+    return false
+  }
+  return aKeys.every(key => Object.prototype.hasOwnProperty.call(b, key) && Object.is(a[key], b[key]))
+}
+
+// Give Cell a stable props object while the values are unchanged, so it can skip
+// re-rendering, and a new one as soon as any value changes. Comparing against our own
+// snapshot (not `onCell`'s object) also catches an `onCell` that returns the same object
+// with mutated values, and keeps an `onCell` returning fresh-but-equal objects stable.
+function stabilizeCellProps(
+  cache: CellPropsCache | undefined,
+  key: string | number,
+  next: Record<string, any>,
+) {
+  if (next === EMPTY_CELL_PROPS) {
+    cache?.delete(key)
+    return next
+  }
+  const prev = cache?.get(key)
+  if (prev && shallowEqualProps(prev, next)) {
+    return prev
+  }
+  const snapshot = { ...next }
+  cache?.set(key, snapshot)
+  return snapshot
+}
+
 export function getCellProps<RecordType>(
   rowInfo: ReturnType<typeof useRowInfo<RecordType>>,
   record: RecordType,
@@ -41,6 +74,7 @@ export function getCellProps<RecordType>(
   index: number,
   rowKeys: (string | number)[] = [],
   expandedRowOffset = 0,
+  cellPropsCache?: CellPropsCache,
 ) {
   const { columnsKey, nestExpandable, expanded, hasNestChildren, expandable } = rowInfo
   const tableContext = rowInfo.tableContext
@@ -75,9 +109,8 @@ export function getCellProps<RecordType>(
     )
   }
 
-  // Pass `onCell`'s result through as-is (or a shared frozen empty object) so a stable
-  // `onCell` keeps Cell props stable and Cell can skip re-rendering. It is only cloned
-  // below when `rowSpan` has to be patched, so the user's object is never mutated.
+  // Never mutate `onCell`'s result: it is copied below when `rowSpan` is patched, and
+  // `stabilizeCellProps` hands Cell its own snapshot.
   let additionalCellProps: Record<string, any> = column.onCell?.(record, index) ?? EMPTY_CELL_PROPS
 
   let hoverRowSpan: number | undefined
@@ -101,7 +134,7 @@ export function getCellProps<RecordType>(
     key,
     fixedInfo,
     appendCellNode,
-    additionalCellProps,
+    additionalCellProps: stabilizeCellProps(cellPropsCache, key, additionalCellProps),
     hoverRowSpan,
   }
 }
@@ -137,6 +170,7 @@ const BodyRow = defineComponent<BodyRowProps<any>>({
     )
     // One hover memo per row, shared by every cell of the row.
     provideRowHover(rowIndex, rowInfo.tableContext)
+    const cellPropsCache: CellPropsCache = new Map()
 
     watchEffect(() => {
       if (rowInfo.expanded.value) {
@@ -211,6 +245,7 @@ const BodyRow = defineComponent<BodyRowProps<any>>({
               index,
               rowKeys,
               expandedRowInfo?.offset,
+              cellPropsCache,
             )
 
             const scope = column.rowScope ? column.rowScope : column.title ? 'row' : undefined

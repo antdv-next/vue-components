@@ -84,12 +84,20 @@ export default function useExpand<RecordType>(
   const innerExpandedKeys = ref<Key[]>(initialExpandedKeys)
 
   // `expandableConfig` is rebuilt whenever any prop changes (including `data`), because
-  // `getExpandableProps` spreads all props. Read the controlled keys through their own
-  // computed so `mergedExpandedKeys` keeps its Set identity until the keys themselves
-  // change; otherwise every data update hands every row a new Set and re-renders them all.
-  const controlledExpandedKeys = computed(() => expandableConfig.value.expandedRowKeys)
+  // `getExpandableProps` spreads all props, so this computed re-runs on every data update.
+  // Keep the Set identity until the source keys array itself changes; otherwise every data
+  // update hands every row a new Set and re-renders them all. Checking the source (rather
+  // than relying on computed value equality) also works on Vue < 3.4.
+  let lastExpandedKeysSource: readonly Key[] | undefined
+  let lastExpandedKeys: Set<Key> | undefined
   const mergedExpandedKeys = computed(() => {
-    return new Set(controlledExpandedKeys.value || innerExpandedKeys.value || [])
+    const source = expandableConfig.value.expandedRowKeys || innerExpandedKeys.value
+    if (lastExpandedKeys && source === lastExpandedKeysSource) {
+      return lastExpandedKeys
+    }
+    lastExpandedKeysSource = source
+    lastExpandedKeys = new Set(source || [])
+    return lastExpandedKeys
   })
 
   const onTriggerExpand: TriggerEventHandler<RecordType> = (record, event) => {

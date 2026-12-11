@@ -157,4 +157,46 @@ describe('table body re-render', () => {
     expect(counter.counts.TableCell ?? 0).toBeLessThanOrEqual(COLUMN_COUNT)
     expect(cellProps).toEqual({ 'data-cell': 'stable' })
   })
+
+  it('skips cell updates when `onCell` returns fresh but equal objects', async () => {
+    const counter = createUpdateCounter()
+    const wrapper = mount(Table, {
+      props: {
+        columns: makeColumns({ onCell: () => ({ 'data-cell': 'same' }) }),
+        data: makeData(),
+        rowClassName: () => 'a',
+      },
+      global: { mixins: [counter.mixin] },
+    })
+    await nextTick()
+    counter.reset()
+
+    // Re-renders every row, but no cell receives a changed prop.
+    await wrapper.setProps({ rowClassName: () => 'b' })
+    await nextTick()
+
+    expect(wrapper.find('tbody tr').classes()).toContain('b')
+    expect(counter.counts.TableBodyRow).toBe(ROW_COUNT)
+    expect(counter.counts.TableCell ?? 0).toBe(0)
+  })
+
+  it('updates cells when `onCell` returns the same object with mutated values', async () => {
+    const cellProps: Record<string, any> = { 'data-cell': 'a' }
+    const wrapper = mount(Table, {
+      props: {
+        columns: makeColumns({ onCell: () => cellProps }),
+        data: makeData(),
+        rowClassName: () => 'a',
+      },
+    })
+    await nextTick()
+    expect(wrapper.find('tbody td').attributes('data-cell')).toBe('a')
+
+    cellProps['data-cell'] = 'b'
+    await wrapper.setProps({ rowClassName: () => 'b' })
+    await nextTick()
+
+    expect(wrapper.find('tbody td').attributes('data-cell')).toBe('b')
+    expect(cellProps).toEqual({ 'data-cell': 'b' })
+  })
 })

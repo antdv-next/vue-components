@@ -1,4 +1,5 @@
 import type { CSSProperties } from 'vue'
+import type { CellPropsCache } from '../Body/BodyRow'
 import type useRowInfo from '../hooks/useRowInfo'
 import type { ColumnType, CustomizeComponent } from '../interface'
 import { clsx } from '@v-c/util'
@@ -48,6 +49,7 @@ const VirtualCell = defineComponent<VirtualCellProps<any>>({
   ] as any,
   setup(props) {
     const gridContext = useInjectGridContext()
+    const cellPropsCache: CellPropsCache = new Map()
 
     return () => {
       const {
@@ -74,6 +76,9 @@ const VirtualCell = defineComponent<VirtualCellProps<any>>({
         colIndex,
         indent,
         index,
+        undefined,
+        undefined,
+        cellPropsCache,
       )
 
       const { style: cellStyle, colSpan = 1, rowSpan = 1 } = additionalCellProps
