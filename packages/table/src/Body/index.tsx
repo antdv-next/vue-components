@@ -13,6 +13,8 @@ export interface BodyProps<RecordType> {
   measureColumnWidth: boolean
 }
 
+const EMPTY_OBJECT: Record<string, any> = Object.freeze({}) as Record<string, any>
+
 const Body = defineComponent<BodyProps<any>>({
   name: 'TableBody',
   props: ['data', 'measureColumnWidth'] as any,
@@ -21,8 +23,9 @@ const Body = defineComponent<BodyProps<any>>({
 
     const context = useInjectTableContext()
 
-    const bodyCls = computed(() => context.classNames?.body || {})
-    const bodyStyles = computed(() => context.styles?.body || {})
+    // Fall back to one shared object: a fresh `{}` on every recompute is a new prop for every row.
+    const bodyCls = computed(() => context.classNames?.body || EMPTY_OBJECT)
+    const bodyStyles = computed(() => context.styles?.body || EMPTY_OBJECT)
 
     const flattenData = useFlattenRecords(
       computed(() => props.data),
@@ -33,17 +36,26 @@ const Body = defineComponent<BodyProps<any>>({
 
     const rowKeys = computed(() => flattenData.value.map(item => item.rowKey))
 
+    // `flattenColumns` / `colWidths` are replaced on every Table render; reuse the previous
+    // object while its values are unchanged so rows don't receive a new prop each time.
+    let lastExpandedRowInfo: { offset: number, colSpan: number, sticky: number } | undefined
     const expandedRowInfo = computed(() => {
       const expandedColSpan = context.flattenColumns.length - (context.expandedRowOffset || 0)
       let expandedStickyStart = 0
       for (let i = 0; i < (context.expandedRowOffset || 0); i += 1) {
         expandedStickyStart += context.colWidths[i] || 0
       }
-      return {
+      const next = {
         offset: context.expandedRowOffset || 0,
         colSpan: expandedColSpan,
         sticky: expandedStickyStart,
       }
+      const prev = lastExpandedRowInfo
+      if (prev && prev.offset === next.offset && prev.colSpan === next.colSpan && prev.sticky === next.sticky) {
+        return prev
+      }
+      lastExpandedRowInfo = next
+      return next
     })
 
     return () => {
@@ -62,7 +74,9 @@ const Body = defineComponent<BodyProps<any>>({
               styles={bodyStyles.value}
               key={rowKey}
               rowKey={rowKey}
-              rowKeys={rowKeys.value}
+              // Only `expandedRowOffset` needs every row key; otherwise a new array would
+              // re-render every row whenever data changes.
+              rowKeys={expandedRowInfo.value.offset ? rowKeys.value : undefined}
               record={record}
               index={idx}
               renderIndex={renderIndex}

@@ -83,8 +83,13 @@ export default function useExpand<RecordType>(
   })()
   const innerExpandedKeys = ref<Key[]>(initialExpandedKeys)
 
+  // `expandableConfig` is rebuilt whenever any prop changes (including `data`), because
+  // `getExpandableProps` spreads all props. Read the controlled keys through their own
+  // computed so `mergedExpandedKeys` keeps its Set identity until the keys themselves
+  // change; otherwise every data update hands every row a new Set and re-renders them all.
+  const controlledExpandedKeys = computed(() => expandableConfig.value.expandedRowKeys)
   const mergedExpandedKeys = computed(() => {
-    return new Set(expandableConfig.value.expandedRowKeys || innerExpandedKeys.value || [])
+    return new Set(controlledExpandedKeys.value || innerExpandedKeys.value || [])
   })
 
   const onTriggerExpand: TriggerEventHandler<RecordType> = (record, event) => {

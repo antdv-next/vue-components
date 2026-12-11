@@ -22,13 +22,15 @@ export interface BodyRowProps<RecordType> {
   scopeCellComponent: CustomizeComponent
   indent?: number
   rowKey: string | number
-  rowKeys: (string | number)[]
+  rowKeys?: (string | number)[]
   expandedRowInfo?: {
     offset: number
     colSpan: number
     sticky: number
   }
 }
+
+const EMPTY_CELL_PROPS: Record<string, any> = Object.freeze({}) as Record<string, any>
 
 export function getCellProps<RecordType>(
   rowInfo: ReturnType<typeof useRowInfo<RecordType>>,
@@ -49,7 +51,6 @@ export function getCellProps<RecordType>(
     indentSize,
     expandIcon,
     onTriggerExpand,
-    expandedKeys,
   } = tableContext
 
   const key = columnsKey.value[colIndex]
@@ -74,9 +75,10 @@ export function getCellProps<RecordType>(
     )
   }
 
-  // Clone so patching `rowSpan` below never mutates the object `onCell` returned,
-  // which users often keep stable across renders.
-  const additionalCellProps = { ...column.onCell?.(record, index) }
+  // Pass `onCell`'s result through as-is (or a shared frozen empty object) so a stable
+  // `onCell` keeps Cell props stable and Cell can skip re-rendering. It is only cloned
+  // below when `rowSpan` has to be patched, so the user's object is never mutated.
+  let additionalCellProps: Record<string, any> = column.onCell?.(record, index) ?? EMPTY_CELL_PROPS
 
   let hoverRowSpan: number | undefined
   if (expandedRowOffset && expandable.value && colIndex < expandedRowOffset) {
@@ -84,12 +86,14 @@ export function getCellProps<RecordType>(
     if (rowSpan) {
       hoverRowSpan = rowSpan
       let expandedCount = 0
+      // Read lazily: only rows in this branch need to depend on the expanded keys.
+      const expandedKeys = tableContext.expandedKeys
       for (let i = index; i < index + rowSpan; i += 1) {
         if (expandedKeys.has(rowKeys[i])) {
           expandedCount += 1
         }
       }
-      additionalCellProps.rowSpan = rowSpan + expandedCount
+      additionalCellProps = { ...additionalCellProps, rowSpan: rowSpan + expandedCount }
     }
   }
 
