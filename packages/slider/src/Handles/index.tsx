@@ -1,6 +1,6 @@
 import type { CSSProperties, PropType, SlotsType } from 'vue'
 import type { OnStartMove } from '../interface'
-import { defineComponent, ref, shallowRef } from 'vue'
+import { defineComponent, ref, shallowRef, toRaw } from 'vue'
 import { getIndex } from '../util'
 import Handle from './Handle'
 
@@ -92,7 +92,7 @@ export default defineComponent({
         onBlur,
         handleStyle,
         ...restProps
-      } = props
+      } = toRaw(props)
 
       // =========================== Render ===========================
       // Handle Props

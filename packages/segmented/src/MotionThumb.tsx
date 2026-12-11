@@ -2,7 +2,7 @@ import type { CSSProperties } from 'vue'
 import type { SegmentedValue } from './'
 import { clsx } from '@v-c/util'
 import { getTransitionProps } from '@v-c/util/dist/utils/transition'
-import { computed, defineComponent, onBeforeUnmount, shallowRef, Transition, watch } from 'vue'
+import { computed, defineComponent, onBeforeUnmount, shallowRef, toRaw, Transition, watch } from 'vue'
 
 type ThumbReact = {
   left: number
@@ -201,7 +201,7 @@ const MotionThumb = defineComponent<MotionThumbInterface>(
       clearAsync()
     })
     return () => {
-      const { prefixCls } = props
+      const { prefixCls } = toRaw(props)
       // =========================== Render ===========================
       // No need motion when nothing exist in queue
       if (!prevStyle.value || !nextStyle.value) {

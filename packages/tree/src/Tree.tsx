@@ -21,7 +21,7 @@ import useMergedState from '@v-c/util/dist/hooks/useMergedState'
 import KeyCode from '@v-c/util/dist/KeyCode'
 import pickAttrs from '@v-c/util/dist/pickAttrs'
 import warning from '@v-c/util/dist/warning'
-import { computed, defineComponent, onBeforeUnmount, onMounted, provide, reactive, ref, shallowRef, watch, watchEffect } from 'vue'
+import { computed, defineComponent, onBeforeUnmount, onMounted, provide, reactive, ref, shallowRef, toRaw, watch, watchEffect } from 'vue'
 import { TreeContextKey } from './contextTypes'
 import DropIndicator from './DropIndicator'
 import NodeList, { MOTION_KEY, MotionEntity } from './NodeList'
@@ -1229,7 +1229,7 @@ const Tree = defineComponent<TreeProps>(
     provide(TreeContextKey, contextValue)
 
     return () => {
-      const { treeData } = props
+      const { treeData } = toRaw(props)
       if (!treeData) {
         const parsed = convertTreeToData(slots.default?.())
         const signature = getTreeDataSignature(parsed as any)

@@ -1,5 +1,5 @@
 import { clsx } from '@v-c/util'
-import { defineComponent } from 'vue'
+import { defineComponent, toRaw } from 'vue'
 
 export interface IndentProps {
   prefixCls: string
@@ -11,7 +11,7 @@ export interface IndentProps {
 const Indent = defineComponent<IndentProps>(
   (props) => {
     return () => {
-      const { prefixCls, level, isStart, isEnd } = props
+      const { prefixCls, level, isStart, isEnd } = toRaw(props)
       const baseClassName = `${prefixCls}-indent-unit`
       const list = []
 

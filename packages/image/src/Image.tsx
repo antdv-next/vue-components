@@ -7,7 +7,7 @@ import { clsx, isVueRenderable, omit, useScopeIdAttrs } from '@v-c/util'
 import useMergedState from '@v-c/util/dist/hooks/useMergedState'
 import pickAttrs from '@v-c/util/dist/pickAttrs'
 import { getAttrStyleAndClass, getStylePxValue } from '@v-c/util/dist/props-util'
-import { computed, defineComponent, shallowRef } from 'vue'
+import { computed, defineComponent, shallowRef, toRaw } from 'vue'
 import { COMMON_PROPS } from './common'
 import { usePreviewGroupContext } from './context'
 import useRegisterImage from './hooks/useRegisterImage'
@@ -222,7 +222,7 @@ const Image = defineComponent<ImageProps>(
 
     // =========================== Render ===========================
     return () => {
-      const { width, height } = props
+      const { width, height } = toRaw(props)
       const { className, style: attrStyle, restAttrs } = getAttrStyleAndClass(attrs)
       const rootAttrs = pickAttrs(omit(restAttrs, COMMON_PROPS), false)
 

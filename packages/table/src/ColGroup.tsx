@@ -1,5 +1,5 @@
 import type { ColumnType } from './interface'
-import { defineComponent } from 'vue'
+import { defineComponent, toRaw } from 'vue'
 import { useInjectTableContext } from './context/TableContext'
 import { INTERNAL_COL_DEFINE } from './utils/legacyUtil'
 
@@ -15,7 +15,7 @@ const ColGroup = defineComponent<ColGroupProps<any>>({
   setup(props) {
     const context = useInjectTableContext()
     return () => {
-      const { colWidths, columns, columCount } = props
+      const { colWidths, columns, columCount } = toRaw(props)
       const cols: any[] = []
       const len = columCount || columns?.length || 0
 

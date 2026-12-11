@@ -1,7 +1,7 @@
 import type { CSSProperties } from 'vue'
 import type { Status } from './Steps'
 import { clsx } from '@v-c/util'
-import { defineComponent } from 'vue'
+import { defineComponent, toRaw } from 'vue'
 
 export interface RailProps {
   prefixCls: string
@@ -13,7 +13,7 @@ export interface RailProps {
 const Rail = defineComponent<RailProps>(
   (props) => {
     return () => {
-      const { prefixCls, className, status, style } = props
+      const { prefixCls, className, status, style } = toRaw(props)
       const railCls = `${prefixCls}-rail`
 
       // ============================= render =============================

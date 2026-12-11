@@ -1,6 +1,6 @@
 import type { GenerateConfig } from '../../generate'
 import type { DisabledDate, SharedPanelProps } from '../../interface'
-import { computed, defineComponent } from 'vue'
+import { computed, defineComponent, toRaw } from 'vue'
 import { formatValue, isInRange, isSameYear } from '../../utils/dateUtil'
 import { providePanelContext, useInfo, useSharedPanelContext } from '../context'
 import PanelBody from '../PanelBody'
@@ -25,7 +25,7 @@ const YearPanel = defineComponent<SharedPanelProps>(
         disabledDate,
         onPickerValueChange,
         onModeChange,
-      } = props
+      } = toRaw(props)
       const panelPrefixCls = `${prefixCls}-year-panel`
       const cellYearFormat = locale.cellYearFormat || 'YYYY'
       const yearFormat = locale.yearFormat || 'YYYY'

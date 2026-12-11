@@ -1,12 +1,10 @@
-import type { CSSProperties, TransitionGroupProps } from 'vue'
 import type { VueNode } from '@v-c/util/dist/type'
+import type { CSSProperties, TransitionGroupProps } from 'vue'
 import type { InnerOpenConfig, Key, NotificationListConfig, Placement, Placements, StackConfig } from './interface'
 import type { ComponentsType } from './Notification'
-import { defineComponent, shallowRef, Teleport, watch } from 'vue'
-import NotificationList, {
-  type NotificationClassNames,
-  type NotificationStyles,
-} from './NotificationList'
+import type { NotificationClassNames, NotificationStyles } from './NotificationList'
+import { defineComponent, shallowRef, Teleport, toRaw, watch } from 'vue'
+import NotificationList from './NotificationList'
 
 export interface NotificationsProps {
   prefixCls?: string
@@ -108,7 +106,7 @@ const Notifications = defineComponent<NotificationsProps>(
     })
 
     return () => {
-      const { container } = props
+      const { container } = toRaw(props)
       const prefixCls = props.prefixCls ?? defaults.prefixCls!
       if (!container) {
         return null

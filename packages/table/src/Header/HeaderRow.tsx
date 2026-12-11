@@ -7,7 +7,7 @@ import type {
 } from '../interface'
 import type { TableProps } from '../Table'
 import { clsx } from '@v-c/util'
-import { defineComponent } from 'vue'
+import { defineComponent, toRaw } from 'vue'
 import Cell from '../Cell'
 import { useInjectTableContext } from '../context/TableContext'
 import { getCellFixedInfo } from '../utils/fixUtil'
@@ -55,7 +55,7 @@ const HeaderRow = defineComponent<RowProps<any>>({
         index,
         classNames,
         styles,
-      } = props
+      } = toRaw(props)
 
       let rowProps: Record<string, any> | undefined
       const rowColumns = cells.map(cell => cell.column).filter(Boolean) as ColumnType<any>[]

@@ -2,7 +2,7 @@ import type { KeyboardEventHandler, MouseEventHandler } from '@v-c/util/dist/Eve
 import type { VueNode } from '@v-c/util/dist/type'
 import type { Status, StepItem, StepsProps } from './Steps'
 import { clsx, isNonNullable, isVueRenderable } from '@v-c/util'
-import { defineComponent } from 'vue'
+import { defineComponent, toRaw } from 'vue'
 import { useStepsContext } from './Context'
 import Rail from './Rail.tsx'
 import StepIcon, { StepIconSemanticContextProvider } from './StepIcon.tsx'
@@ -57,7 +57,7 @@ const Step = defineComponent<StepProps>(
 
         // events
         onClick,
-      } = props
+      } = toRaw(props)
       const itemCls = `${prefixCls}-item`
 
       // ========================== Data ==========================

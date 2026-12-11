@@ -3,7 +3,7 @@ import type { ListComponentProps } from '../interface'
 import type { KeyType } from '../util'
 import { clsx } from '@v-c/util'
 import { getAttrStyleAndClass } from '@v-c/util/dist/props-util'
-import { defineComponent, ref } from 'vue'
+import { defineComponent, ref, toRaw } from 'vue'
 import GroupHeader from '../GroupHeader'
 import useGroupSegments from '../hooks/useGroupSegments'
 import useItemKey from '../hooks/useItemKey'
@@ -41,7 +41,7 @@ export default defineComponent<ListComponentProps>((props, { expose, attrs }) =>
       direction,
       classNames,
       styles,
-    } = props
+    } = toRaw(props)
     const { className, style, restAttrs } = getAttrStyleAndClass(attrs)
 
     const renderItem = (item: unknown, index: number) => {

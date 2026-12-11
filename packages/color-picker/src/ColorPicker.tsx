@@ -4,7 +4,7 @@ import type { BaseColorPickerProps, ColorFormatType, ColorGenInput, ColorPickerL
 import { classNames } from '@v-c/util'
 
 import { toPropsRefs } from '@v-c/util/dist/props-util'
-import { computed, defineComponent } from 'vue'
+import { computed, defineComponent, toRaw } from 'vue'
 import { Color } from './color'
 import ColorBlock from './components/ColorBlock'
 
@@ -161,7 +161,7 @@ const ColorPicker = defineComponent({
         panelRender,
         disabledAlpha = false,
         disabled = false,
-      } = props
+      } = toRaw(props)
       const [Slider] = useComponent(props.components)
 
       // ============================ Render ============================

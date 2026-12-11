@@ -1,6 +1,6 @@
 import type { PanelMode, SharedPanelProps } from '../../interface'
 import { clsx } from '@v-c/util'
-import { computed, defineComponent } from 'vue'
+import { computed, defineComponent, toRaw } from 'vue'
 import {
   formatValue,
   getWeekStartDate,
@@ -43,7 +43,7 @@ const DatePanel = defineComponent<DatePanelProps>(
         onSelect,
         onHover,
         showWeek,
-      } = props
+      } = toRaw(props)
 
       const panelPrefixCls = `${prefixCls}-${panelName}-panel`
       const cellPrefixCls = `${prefixCls}-cell`

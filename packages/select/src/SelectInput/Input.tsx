@@ -1,6 +1,6 @@
 import { clsx } from '@v-c/util'
 import { KeyCodeStr } from '@v-c/util/dist/KeyCode'
-import { createVNode, defineComponent, isVNode, nextTick, shallowRef, watch } from 'vue'
+import { createVNode, defineComponent, isVNode, nextTick, shallowRef, toRaw, watch } from 'vue'
 import useBaseProps from '../hooks/useBaseProps'
 import { useSelectInputContext } from './context'
 
@@ -149,7 +149,7 @@ const Input = defineComponent<InputProps>(
         className,
         value,
         readOnly,
-      } = props
+      } = toRaw(props)
       const {
         prefixCls,
         autoFocus,

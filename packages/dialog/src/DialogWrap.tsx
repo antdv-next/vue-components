@@ -1,7 +1,7 @@
 import type { PortalProps } from '@v-c/portal'
 import type { IDialogPropTypes } from './IDialogPropTypes'
 import Portal from '@v-c/portal'
-import { defineComponent, shallowRef, watch } from 'vue'
+import { defineComponent, shallowRef, toRaw, watch } from 'vue'
 import { useRefProvide } from './context'
 import Dialog from './Dialog'
 
@@ -57,8 +57,8 @@ const DialogWrap = defineComponent<IDialogPropTypes>(
         destroyOnHidden = false,
         scrollLock = true,
         afterClose,
-      } = props
-      const { scrollLock: _, ...restProps } = props
+      } = toRaw(props)
+      const { scrollLock: _, ...restProps } = toRaw(props)
 
       // Destroy on close will remove wrapped div
       if (!forceRender && destroyOnHidden && !animatedVisible.value) {

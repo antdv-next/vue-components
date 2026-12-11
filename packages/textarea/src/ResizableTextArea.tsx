@@ -5,7 +5,7 @@ import { clsx } from '@v-c/util'
 import omit from '@v-c/util/dist/omit'
 import { getAttrStyleAndClass } from '@v-c/util/dist/props-util'
 import raf from '@v-c/util/dist/raf'
-import { computed, defineComponent, nextTick, onUnmounted, ref, shallowRef, watch } from 'vue'
+import { computed, defineComponent, nextTick, onUnmounted, ref, shallowRef, toRaw, watch } from 'vue'
 import calculateAutoSizeStyle from './calculateNodeHeight'
 
 const RESIZE_START = 0 as const
@@ -159,7 +159,7 @@ const ResizableTextArea = defineComponent<
         prefixCls,
         disabled,
         readOnly,
-      } = props
+      } = toRaw(props)
       const { style, restAttrs, className } = getAttrStyleAndClass(attrs, {
         omits: ['onKeydown'],
       })

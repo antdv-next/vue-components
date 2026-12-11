@@ -1,7 +1,7 @@
 import type { VueNode } from '@v-c/util/dist/type'
 import type { CSSProperties } from 'vue'
 import { clsx, isVueRenderable } from '@v-c/util'
-import { defineComponent } from 'vue'
+import { defineComponent, toRaw } from 'vue'
 import { usePickerContext } from '../context'
 
 export interface IconProps {
@@ -12,7 +12,7 @@ const Icon = defineComponent<IconProps>((props, { attrs }) => {
   const ctx = usePickerContext()
 
   return () => {
-    const { icon } = props
+    const { icon } = toRaw(props)
 
     if (!isVueRenderable(icon)) {
       return null

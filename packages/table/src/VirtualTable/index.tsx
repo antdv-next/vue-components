@@ -1,7 +1,7 @@
 import type { CustomizeScrollBody, GetComponent, Reference } from '../interface'
 import type { TableProps } from '../Table'
 import { clsx, get, warning } from '@v-c/util'
-import { computed, defineComponent, isRef, reactive, ref, watchEffect } from 'vue'
+import { computed, defineComponent, isRef, reactive, ref, toRaw, watchEffect } from 'vue'
 import { INTERNAL_HOOKS } from '../constant'
 import Table, { DEFAULT_PREFIX } from '../Table'
 import BodyGrid from './BodyGrid'
@@ -73,7 +73,7 @@ const VirtualTable = defineComponent<VirtualTableProps<any>>(
     })
 
     return () => {
-      const { scroll, listItemHeight, components, ...restProps } = props
+      const { scroll, listItemHeight, components, ...restProps } = toRaw(props)
       const mergedClassName = clsx(restProps.className, `${props.prefixCls || DEFAULT_PREFIX}-virtual`)
       void listItemHeight
       const renderBody: CustomizeScrollBody<any> = (rawData, info) => {

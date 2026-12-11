@@ -1,6 +1,6 @@
 import type { SetupContext } from 'vue'
 import { clsx } from '@v-c/util'
-import { computed, defineComponent } from 'vue'
+import { computed, defineComponent, toRaw } from 'vue'
 import { isSameOrAfter } from '../utils/dateUtil'
 import { usePanelContext, usePickerHackContext } from './context'
 
@@ -105,7 +105,7 @@ const PanelHeader = defineComponent<PanelHeaderProps<any>>(
       } = context.value
 
       const { hidePrev, hideNext, hideHeader } = pickerHackContext?.value || {}
-      const { offset, superOffset } = props
+      const { offset, superOffset } = toRaw(props)
 
       if (hideHeader) {
         return null
@@ -185,7 +185,7 @@ const PanelHeader = defineComponent<PanelHeaderProps<any>>(
   },
   {
     name: 'PanelHeader',
-    inheritAttrs: false
+    inheritAttrs: false,
   },
 )
 

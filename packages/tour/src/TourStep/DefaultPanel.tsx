@@ -1,7 +1,7 @@
 import type { TourStepProps } from '../interface'
 import { clsx } from '@v-c/util'
 import pickAttrs from '@v-c/util/dist/pickAttrs'
-import { defineComponent } from 'vue'
+import { defineComponent, toRaw } from 'vue'
 
 export type DefaultPanelProps = Omit<TourStepProps, 'closable'> & {
   closable?: Exclude<TourStepProps['closable'], boolean> | null
@@ -23,7 +23,7 @@ const DefaultPanel = defineComponent<DefaultPanelProps>(
         closable,
         classNames: tourClassNames,
         styles,
-      } = props
+      } = toRaw(props)
       const ariaProps = pickAttrs(closable || {}, { aria: true, data: true })
       const closeIcon = closable?.closeIcon ?? (
         <span class={`${prefixCls}-close-x`}>&times;</span>

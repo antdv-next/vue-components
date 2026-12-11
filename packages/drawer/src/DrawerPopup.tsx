@@ -6,7 +6,7 @@ import { clsx } from '@v-c/util'
 import pickAttrs from '@v-c/util/dist/pickAttrs'
 import { getAttrStyleAndClass, toPropsRefs } from '@v-c/util/dist/props-util'
 import { getTransitionProps } from '@v-c/util/dist/utils/transition'
-import { computed, defineComponent, onBeforeUnmount, shallowRef, Transition, watch } from 'vue'
+import { computed, defineComponent, onBeforeUnmount, shallowRef, toRaw, Transition, watch } from 'vue'
 import { useDrawerContext, useDrawerProvide } from './context'
 import DrawerPanel from './DrawerPanel'
 import useDrag from './hooks/useDrag.ts'
@@ -242,7 +242,7 @@ const DrawerPopup = defineComponent<DrawerPopupProps>(
         zIndex,
         inline,
         mask,
-      } = props
+      } = toRaw(props)
       const { className, style, restAttrs } = getAttrStyleAndClass(attrs)
 
       const maskMotionProps = getTransitionProps(maskMotion?.name, maskMotion)

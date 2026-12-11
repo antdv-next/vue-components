@@ -4,7 +4,7 @@ import type { TreeNodeRequiredProps } from './utils/treeUtil'
 import { clsx } from '@v-c/util'
 import omit from '@v-c/util/dist/omit'
 import { getTransitionProps } from '@v-c/util/dist/utils/transition'
-import { computed, defineComponent, inject, onBeforeUnmount, ref, Transition, watch } from 'vue'
+import { computed, defineComponent, inject, onBeforeUnmount, ref, toRaw, Transition, watch } from 'vue'
 import { TreeContextKey } from './contextTypes'
 import TreeNode from './TreeNode'
 import { getTreeNodeProps } from './utils/treeUtil'
@@ -105,7 +105,7 @@ const MotionTreeNode = defineComponent<MotionTreeNodeProps>(
       }
     }
     return () => {
-      const { motionNodes, treeNodeRequiredProps, active, motion, motionType, treeId } = props
+      const { motionNodes, treeNodeRequiredProps, active, motion, motionType, treeId } = toRaw(props)
       if (motionNodes) {
         const _motionNodes = motionNodes ?? []
         const requiredProps = treeNodeRequiredProps

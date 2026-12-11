@@ -11,7 +11,7 @@ import { classNames } from '@v-c/util'
 import { getShadowRoot } from '@v-c/util/dist/Dom/shadow'
 import { filterEmpty } from '@v-c/util/dist/props-util'
 import { createElementRef } from '@v-c/util/dist/vnode'
-import { computed, createVNode, defineComponent, effectScope, nextTick, onBeforeUnmount, reactive, ref, shallowRef, toRef, useId, watch, watchEffect } from 'vue'
+import { computed, createVNode, defineComponent, effectScope, nextTick, onBeforeUnmount, reactive, ref, shallowRef, toRaw, toRef, useId, watch, watchEffect } from 'vue'
 import { TriggerContextProvider, useTriggerContext, useUniqueContext } from './context.ts'
 import useAction from './hooks/useAction.ts'
 import useAlign from './hooks/useAlign.ts'
@@ -897,7 +897,7 @@ export function generateTrigger(PortalComponent: any = Portal) {
           getPopupContainer,
           stretch,
           mobile,
-        } = props
+        } = toRaw(props)
         return (
           <>
             {triggerNode}

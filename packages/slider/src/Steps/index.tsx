@@ -1,6 +1,6 @@
 import type { CSSProperties } from 'vue'
 import type { InternalMarkObj } from '../Marks'
-import { computed, defineComponent } from 'vue'
+import { computed, defineComponent, toRaw } from 'vue'
 import { useInjectSlider } from '../context'
 import Dot from './Dot'
 
@@ -39,7 +39,7 @@ const Steps = defineComponent<StepsProps>((props, { attrs }) => {
   })
 
   return () => {
-    const { prefixCls, activeStyle } = props
+    const { prefixCls, activeStyle } = toRaw(props)
 
     return (
       <div class={`${prefixCls}-step`}>

@@ -1,6 +1,6 @@
 import type { PropType } from 'vue'
 import type { HsbaColorType } from '../interface'
-import { defineComponent } from 'vue'
+import { defineComponent, toRaw } from 'vue'
 import { Color } from '../color'
 import { generateColor } from '../util'
 
@@ -19,7 +19,7 @@ export default defineComponent({
   inheritAttrs: false,
   setup(props, { slots }) {
     return () => {
-      const { colors, direction = 'to right', type, prefixCls } = props
+      const { colors, direction = 'to right', type, prefixCls } = toRaw(props)
       const gradientColors = colors
         .map((color, idx) => {
           let result = generateColor(color)

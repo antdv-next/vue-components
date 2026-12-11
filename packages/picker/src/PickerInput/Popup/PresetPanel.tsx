@@ -1,5 +1,5 @@
 import type { ValueDate } from '../../interface'
-import { defineComponent } from 'vue'
+import { defineComponent, toRaw } from 'vue'
 
 export interface PresetPanelProps<ValueType extends object = any> {
   prefixCls: string | undefined
@@ -16,7 +16,7 @@ const PresetPanel = defineComponent(<ValueType extends object = any>(
   props: PresetPanelProps<ValueType>,
 ) => {
   return () => {
-    const { prefixCls, presets, onClick, onHover } = props
+    const { prefixCls, presets, onClick, onHover } = toRaw(props)
 
     if (!presets.length) {
       return null

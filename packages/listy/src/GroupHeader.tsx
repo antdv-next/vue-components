@@ -1,7 +1,7 @@
 import type { CSSProperties } from 'vue'
 import type { Group } from './interface'
 import { clsx } from '@v-c/util'
-import { defineComponent } from 'vue'
+import { defineComponent, toRaw } from 'vue'
 
 // ============================== Types ===============================
 export interface GroupHeaderProps {
@@ -26,7 +26,7 @@ export default defineComponent<GroupHeaderProps>((props) => {
       sticky,
       className: customClassName,
       style,
-    } = props
+    } = toRaw(props)
 
     const className = clsx(
       `${prefixCls}-group-header`,

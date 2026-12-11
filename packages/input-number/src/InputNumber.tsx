@@ -11,7 +11,7 @@ import { clsx, isVueRenderable, useAllowClear } from '@v-c/util'
 import { triggerFocus } from '@v-c/util/dist/Dom/focus'
 import { KeyCodeStr } from '@v-c/util/dist/KeyCode'
 import omit from '@v-c/util/dist/omit'
-import { computed, defineComponent, shallowRef, watch, watchEffect } from 'vue'
+import { computed, defineComponent, shallowRef, toRaw, watch, watchEffect } from 'vue'
 import useCursor from './hooks/useCursor'
 import useFrame from './hooks/useFrame'
 import StepHandler from './StepHandler'
@@ -619,7 +619,7 @@ const InputNumber = defineComponent<InputNumberProps>(
         controls = defaults.controls,
         mode = defaults.mode,
         placeholder,
-      } = props
+      } = toRaw(props)
 
       const mergedPrefixCls = prefixCls || defaults.prefixCls!
 

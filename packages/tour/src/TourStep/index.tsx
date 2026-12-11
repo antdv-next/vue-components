@@ -1,11 +1,11 @@
 import type { DefaultPanelProps } from './DefaultPanel.tsx'
-import { defineComponent } from 'vue'
+import { defineComponent, toRaw } from 'vue'
 import DefaultPanel from './DefaultPanel.tsx'
 
 const TourStep = defineComponent<DefaultPanelProps>(
   (props, { attrs }) => {
     return () => {
-      const { current, renderPanel } = props
+      const { current, renderPanel } = toRaw(props)
       return (
         <>
           {

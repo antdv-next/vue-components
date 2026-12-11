@@ -3,7 +3,7 @@ import type { PosInfo } from './hooks/useTarget'
 import type { SemanticName, TourProps } from './interface'
 import Portal from '@v-c/portal'
 import { clsx } from '@v-c/util'
-import { defineComponent, useId } from 'vue'
+import { defineComponent, toRaw, useId } from 'vue'
 
 const COVER_PROPS: SVGAttributes = {
   'fill': 'transparent',
@@ -46,7 +46,7 @@ const Mask = defineComponent<MaskProps>(
         classNames: tourClassNames,
         getPopupContainer,
         onEsc,
-      } = props
+      } = toRaw(props)
       const maskId = `${prefixCls}-mask-${id}`
       const mergedAnimated = typeof animated === 'object' ? animated?.placeholder : animated
 

@@ -4,7 +4,7 @@ import { clsx, useAllowClear } from '@v-c/util'
 import { KeyCodeStr } from '@v-c/util/dist/KeyCode'
 import omit from '@v-c/util/dist/omit'
 import { getAttrStyleAndClass, toPropsRefs } from '@v-c/util/dist/props-util'
-import { computed, defineComponent, nextTick, shallowRef, watch } from 'vue'
+import { computed, defineComponent, nextTick, shallowRef, toRaw, watch } from 'vue'
 import ResizableTextArea from './ResizableTextArea.tsx'
 
 const defaults = {
@@ -248,7 +248,7 @@ const TextArea = defineComponent<TextAreaProps>(
         readOnly,
         onClear,
         maxLength,
-      } = props
+      } = toRaw(props)
       const { style, restAttrs, className } = getAttrStyleAndClass(attrs)
       delete restAttrs.valueModifiers
       let suffixNode: any = suffix

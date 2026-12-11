@@ -21,7 +21,7 @@ import useId from '@v-c/util/dist/hooks/useId'
 import isEqual from '@v-c/util/dist/isEqual'
 import { filterEmpty } from '@v-c/util/dist/props-util'
 import { createElementRef } from '@v-c/util/dist/vnode'
-import { computed, defineComponent, nextTick, onMounted, onUnmounted, ref, shallowRef, watch } from 'vue'
+import { computed, defineComponent, nextTick, onMounted, onUnmounted, ref, shallowRef, toRaw, watch } from 'vue'
 import { useIdContextProvide } from './context/IdContext'
 import InheritableContextProvider, { useMenuContextProvider } from './context/MenuContext'
 import { MeasureProvider, PathUserProvider } from './context/PathContext'
@@ -558,7 +558,7 @@ const Menu = defineComponent<MenuProps>(
     })
 
     return () => {
-      const { prefixCls, rootClass } = props
+      const { prefixCls, rootClass } = toRaw(props)
       // 在 render 函数中获取 slots
       const children = filterEmpty(slots.default?.())
 

@@ -6,7 +6,7 @@ import useMergedState from '@v-c/util/dist/hooks/useMergedState'
 import KeyCode from '@v-c/util/dist/KeyCode'
 import pickAttrs from '@v-c/util/dist/pickAttrs'
 import { getAttrStyleAndClass } from '@v-c/util/dist/props-util'
-import { computed, defineComponent, onMounted, ref } from 'vue'
+import { computed, defineComponent, onMounted, ref, toRaw } from 'vue'
 import Star from './Star'
 import useRefs from './useRefs'
 import { getOffsetLeft } from './util'
@@ -190,7 +190,7 @@ export default defineComponent<RateProps>(
         characterRender,
         tabIndex,
         ...restProps
-      } = props
+      } = toRaw(props)
       const { className, style, restAttrs } = getAttrStyleAndClass(attrs)
       const classString = clsx(prefixCls, className, {
         [`${prefixCls}-disabled`]: disabled,

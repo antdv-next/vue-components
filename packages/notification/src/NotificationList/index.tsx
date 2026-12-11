@@ -9,7 +9,7 @@ import type {
 import { clsx } from '@v-c/util'
 import { createElementRef } from '@v-c/util/dist/vnode'
 import { unrefElement } from '@v-c/util/dist/vueuse/unref-element'
-import { computed, defineComponent, ref, shallowRef, toRef, TransitionGroup, watch, watchEffect } from 'vue'
+import { computed, defineComponent, ref, shallowRef, toRaw, toRef, TransitionGroup, watch, watchEffect } from 'vue'
 import useListPosition from '../hooks/useListPosition'
 import useStack from '../hooks/useStack'
 import Notification from '../Notification'
@@ -208,7 +208,7 @@ const NotificationList = defineComponent<NotificationListProps>(
         className,
         style,
         onNoticeClose,
-      } = props
+      } = toRaw(props)
 
       const listPrefixCls = `${prefixCls}-list`
       const positionResult = position.value

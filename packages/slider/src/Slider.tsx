@@ -11,7 +11,7 @@ import type { InternalMarkObj, MarkObj } from './Marks'
 import { classNames as cls, isVueRenderable } from '@v-c/util'
 import isEqual from '@v-c/util/dist/isEqual'
 import warning from '@v-c/util/dist/warning'
-import { computed, defineComponent, isVNode, ref, shallowRef, watch } from 'vue'
+import { computed, defineComponent, isVNode, ref, shallowRef, toRaw, watch } from 'vue'
 import { useProviderSliderContext } from './context'
 import Handles from './Handles'
 import useDisabled from './hooks/useDisabled'
@@ -651,7 +651,7 @@ const Slider = defineComponent<SliderProps>((props = sliderDefaults, {
       activeHandleRender,
       classNames,
       styles,
-    } = props
+    } = toRaw(props)
 
     const mergedClassName = cls(prefixCls.value, props.className, (attrs as any).class, {
       [`${prefixCls.value}-disabled`]: disabled.value,

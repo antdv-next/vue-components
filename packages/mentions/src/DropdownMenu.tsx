@@ -2,7 +2,7 @@ import type { MenuRef } from '@v-c/menu'
 import type { DataDrivenOptionProps } from './Mentions'
 import Menu, { Item as MenuItem } from '@v-c/menu'
 import { getDOM } from '@v-c/util/dist/Dom/findDOMNode'
-import { computed, defineComponent, nextTick, onBeforeUnmount, shallowRef, watch } from 'vue'
+import { computed, defineComponent, nextTick, onBeforeUnmount, shallowRef, toRaw, watch } from 'vue'
 import { useMentionsContext } from './MentionsContext'
 
 export interface DropdownMenuProps {
@@ -105,7 +105,7 @@ const DropdownMenu = defineComponent<DropdownMenuProps>(
         setActiveIndex,
         selectOption,
       } = mentionsContext.value
-      const { prefixCls, options } = props
+      const { prefixCls, options } = toRaw(props)
       const activeKey = activeOptionKey.value
 
       return (

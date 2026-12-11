@@ -1,7 +1,7 @@
 import type { SharedTimeProps } from '../../../interface'
 import type { Unit } from './TimeColumn'
 import { clsx, isNonNullable } from '@v-c/util'
-import { computed, defineComponent } from 'vue'
+import { computed, defineComponent, toRaw } from 'vue'
 import useTimeInfo from '../../../hooks/useTimeInfo'
 import { formatValue } from '../../../utils/dateUtil'
 import { usePanelContext, usePickerHackContext } from '../../context'
@@ -43,7 +43,7 @@ const TimePanelBody = defineComponent<SharedTimeProps<any>>(
         onHover,
       } = context.value
 
-      const { showHour, showMinute, showSecond, showMillisecond, use12Hours: showMeridiem, changeOnScroll } = props
+      const { showHour, showMinute, showSecond, showMillisecond, use12Hours: showMeridiem, changeOnScroll } = toRaw(props)
       const { onCellDblClick } = pickerHackContext?.value || {}
 
       const [hour, pickerHour] = getUnitValue('getHour')

@@ -1,6 +1,6 @@
 import type { CSSProperties } from 'vue'
 import { classNames } from '@v-c/util'
-import { defineComponent } from 'vue'
+import { defineComponent, toRaw } from 'vue'
 import { useInjectSlider } from '../context'
 import { getDirectionStyle } from '../util'
 
@@ -14,7 +14,7 @@ export interface MarkProps {
 const Mark = defineComponent<MarkProps>((props, { slots }) => {
   const sliderContext = useInjectSlider()
   return () => {
-    const { prefixCls, value } = props
+    const { prefixCls, value } = toRaw(props)
     const { min, max, direction, includedStart, includedEnd, included } = sliderContext.value
 
     const textCls = `${prefixCls}-text`

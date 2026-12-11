@@ -1,7 +1,7 @@
 import type { CSSProperties, PropType } from 'vue'
 import type { OnStartMove } from '../interface'
 import { classNames as cls } from '@v-c/util'
-import { defineComponent } from 'vue'
+import { defineComponent, toRaw } from 'vue'
 import { useInjectSlider } from '../context'
 import { getOffset } from '../util'
 
@@ -37,7 +37,7 @@ const Track = defineComponent({
 
     // ============================ Render ============================
     return () => {
-      const { prefixCls, index, onStartMove, replaceCls, start, end } = props
+      const { prefixCls, index, onStartMove, replaceCls, start, end } = toRaw(props)
       const { direction, min, max, range, classNames } = sliderContext.value
 
       const offsetStart = getOffset(start, min, max)

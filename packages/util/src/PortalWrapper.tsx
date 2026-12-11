@@ -1,6 +1,6 @@
 import type { CSSProperties, SlotsType } from 'vue'
 import type { PortalRef } from './Portal'
-import { defineComponent, onBeforeUnmount, onMounted, onUpdated, shallowRef } from 'vue'
+import { defineComponent, onBeforeUnmount, onMounted, onUpdated, shallowRef, toRaw } from 'vue'
 import canUseDom from './Dom/canUseDom'
 import ScrollLocker from './Dom/scrollLocker'
 import Portal from './Portal'
@@ -197,7 +197,7 @@ const PortalWrapper = defineComponent<PortalWrapperProps, PortalWrapperEmits, st
     }
   }
   return () => {
-    const { forceRender, visible } = props
+    const { forceRender, visible } = toRaw(props)
     let portal = null
     const childProps = {
       getOpenCount,

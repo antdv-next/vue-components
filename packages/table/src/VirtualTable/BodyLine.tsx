@@ -1,7 +1,7 @@
 import type { CSSProperties } from 'vue'
 import type { FlattenData } from '../hooks/useFlattenRecords'
 import { clsx } from '@v-c/util'
-import { computed, defineComponent } from 'vue'
+import { computed, defineComponent, toRaw } from 'vue'
 import Cell from '../Cell'
 import { provideRowHover } from '../Cell/useHoverState'
 import useRowInfo from '../hooks/useRowInfo'
@@ -37,7 +37,7 @@ const BodyLine = defineComponent<BodyLineProps<any>>({
     provideRowHover(rowIndex, rowInfo.tableContext)
 
     return () => {
-      const { data, index, className, rowKey, style, extra, getHeight } = props
+      const { data, index, className, rowKey, style, extra, getHeight } = toRaw(props)
       const { record, indent, index: renderIndex } = data
 
       const tableContext = rowInfo.tableContext

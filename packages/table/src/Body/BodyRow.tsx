@@ -2,7 +2,7 @@ import type { CSSProperties } from 'vue'
 import type { ColumnType, CustomizeComponent } from '../interface'
 import type { TableProps } from '../Table'
 import { clsx } from '@v-c/util'
-import { defineComponent, ref, toRef, watchEffect } from 'vue'
+import { defineComponent, ref, toRaw, toRef, watchEffect } from 'vue'
 import Cell from '../Cell'
 import { provideRowHover } from '../Cell/useHoverState'
 import useRowInfo from '../hooks/useRowInfo'
@@ -194,7 +194,7 @@ const BodyRow = defineComponent<BodyRowProps<any>>({
         cellComponent: BodyCellComponent,
         scopeCellComponent,
         expandedRowInfo,
-      } = props
+      } = toRaw(props)
 
       const { tableContext, rowProps, expanded, rowSupportExpand } = rowInfo
       const prefixCls = tableContext.prefixCls

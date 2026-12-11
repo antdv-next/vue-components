@@ -1,5 +1,5 @@
 import type { CustomizeComponent } from '../interface'
-import { defineComponent } from 'vue'
+import { defineComponent, toRaw } from 'vue'
 import Cell from '../Cell'
 import { useInjectTableContext } from '../context/TableContext'
 
@@ -40,7 +40,7 @@ const ExpandedRow = defineComponent<ExpandedRowProps>({
         colSpan,
         isEmpty,
         stickyOffset = 0,
-      } = props
+      } = toRaw(props)
 
       let contentNode: any = slots.default?.()
 

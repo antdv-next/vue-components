@@ -2,7 +2,7 @@ import type { Key, VueNode } from '@v-c/util/dist/type'
 import type { CSSProperties, HTMLAttributes, PropType } from 'vue'
 import ResizeObserver from '@v-c/resize-observer'
 import { classNames, isVueRenderable } from '@v-c/util'
-import { computed, defineComponent, ref, watchEffect } from 'vue'
+import { computed, defineComponent, ref, toRaw, watchEffect } from 'vue'
 import { OverflowContextProvider } from './context'
 import useEffectState, { useBatcher } from './hooks/useEffectState'
 import Item from './Item'
@@ -295,7 +295,7 @@ const OverflowImpl = defineComponent({
         prefixCls = 'vc-overflow',
         component: Component = 'div',
         itemComponent,
-      } = props
+      } = toRaw(props)
 
       const renderItem = slots?.renderItem ?? props?.renderItem
       const renderRawItem: any = slots?.renderRawItem ?? props?.renderRawItem

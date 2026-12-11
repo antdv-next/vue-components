@@ -3,7 +3,7 @@ import type { Component, CSSProperties, HTMLAttributes } from 'vue'
 import type { ClosableType } from './hooks/useClosable'
 import type { NotificationProgressProps } from './Progress'
 import { clsx, isNonNullable, isVueRenderable } from '@v-c/util'
-import { computed, defineComponent, onBeforeUnmount, ref, shallowRef, watch } from 'vue'
+import { computed, defineComponent, onBeforeUnmount, ref, shallowRef, toRaw, watch } from 'vue'
 import useClosable from './hooks/useClosable'
 import useNoticeTimer from './hooks/useNoticeTimer'
 import DefaultProgress from './Progress'
@@ -198,7 +198,7 @@ const Notification = defineComponent<NotificationProps>(
         props: rootProps,
         showProgress,
         duration,
-      } = props
+      } = toRaw(props)
 
       const noticePrefixCls = `${prefixCls}-notice`
 

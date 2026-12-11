@@ -1,6 +1,6 @@
 import type { VNode } from 'vue'
 import type { QRPropsSVG } from './interface.ts'
-import { computed, defineComponent, shallowRef, watchEffect } from 'vue'
+import { computed, defineComponent, shallowRef, toRaw, watchEffect } from 'vue'
 import { useQRCode } from './hooks/useQRCode'
 import { defaults } from './interface.ts'
 import {
@@ -77,7 +77,7 @@ export const QRCodeSVG = defineComponent<QRPropsSVG>({
         fgColor = DEFAULT_FRONT_COLOR,
         size,
         title,
-      } = props
+      } = toRaw(props)
       return (
         <svg
           {...attrs}

@@ -2,7 +2,7 @@ import type { PropType } from 'vue'
 import type { HsbaColorType, TransformOffset } from '../interface'
 import { classNames } from '@v-c/util'
 import useEvent from '@v-c/util/dist/hooks/useEvent'
-import { computed, defineComponent, ref } from 'vue'
+import { computed, defineComponent, ref, toRaw } from 'vue'
 
 import { Color } from '../color'
 import useColorDrag from '../hooks/useColorDrag'
@@ -119,7 +119,7 @@ export default defineComponent({
         max,
         value,
         ariaLabel,
-      } = props
+      } = toRaw(props)
 
       // ========================= Gradient =========================
       const gradientList = colors.map(info => `${info.color} ${info.percent}%`)

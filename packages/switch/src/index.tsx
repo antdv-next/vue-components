@@ -2,7 +2,7 @@ import type { KeyboardEventHandler } from '@v-c/util/dist/EventInterface'
 import type { CSSProperties, VNodeChild } from 'vue'
 import useMergedState from '@v-c/util/dist/hooks/useMergedState'
 import KeyCode from '@v-c/util/dist/KeyCode'
-import { computed, defineComponent, shallowRef } from 'vue'
+import { computed, defineComponent, shallowRef, toRaw } from 'vue'
 
 export type SwitchChangeEventHandler = (
   checked: boolean,
@@ -92,7 +92,7 @@ const Switch = defineComponent<SwitchProps>(
         onKeyDown: _onKeyDown,
         'onUpdate:checked': _onUpdateChecked,
         ...restProps
-      } = props
+      } = toRaw(props)
       const switchClassName = [
         prefixCls,
         className,

@@ -3,7 +3,7 @@ import type { CSSProperties } from 'vue'
 import type { TourProps, TourStepInfo } from './interface'
 import { Trigger } from '@v-c/trigger'
 import { clsx } from '@v-c/util'
-import { computed, defineComponent, nextTick, onBeforeUnmount, shallowRef, unref, watch } from 'vue'
+import { computed, defineComponent, nextTick, onBeforeUnmount, shallowRef, toRaw, unref, watch } from 'vue'
 import { useClosable } from './hooks/useClosable'
 import useTarget from './hooks/useTarget'
 import Mask from './Mask'
@@ -252,7 +252,7 @@ const Tour = defineComponent<TourProps>(
         style,
         disabledInteraction,
         onPopupAlign,
-      } = props
+      } = toRaw(props)
       const {
         class: attrClass,
         style: attrStyle,

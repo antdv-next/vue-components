@@ -1,6 +1,6 @@
 import type { Locale } from '../../../interface'
 import { clsx } from '@v-c/util'
-import { computed, defineComponent, onBeforeUnmount, onMounted, ref, shallowRef, watch } from 'vue'
+import { computed, defineComponent, onBeforeUnmount, onMounted, ref, shallowRef, toRaw, watch } from 'vue'
 import { usePanelContext } from '../../context'
 import useScrollTo from './useScrollTo'
 
@@ -177,7 +177,7 @@ const TimeColumn = defineComponent<TimeColumnProps>(
     }
 
     return () => {
-      const { units, value, type, onChange, onHover, onDblClick } = props
+      const { units, value, type, onChange, onHover, onDblClick } = toRaw(props)
       const { prefixCls, cellRender, now, locale, classNames: panelClassNames, styles } = context!.value
 
       const panelPrefixCls = `${prefixCls}-time-panel`

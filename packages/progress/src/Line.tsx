@@ -2,7 +2,7 @@ import type { CSSProperties } from 'vue'
 import type { ProgressProps } from './interface.ts'
 import { getDOM } from '@v-c/util/dist/Dom/findDOMNode'
 import { getAttrStyleAndClass } from '@v-c/util/dist/props-util'
-import { defineComponent } from 'vue'
+import { defineComponent, toRaw } from 'vue'
 import { defaultProps, useTransitionDuration } from './common.ts'
 import useId from './hooks/useId.ts'
 import getIndeterminateLine from './utils/getIndeterminateLine'
@@ -28,7 +28,7 @@ const Line = defineComponent<ProgressProps>(
         transition,
         loading,
         ...restProps
-      } = props
+      } = toRaw(props)
 
       delete restProps.gapPosition
       const { restAttrs, style } = getAttrStyleAndClass(attrs)

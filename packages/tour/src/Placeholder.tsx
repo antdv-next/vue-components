@@ -1,7 +1,7 @@
 import type { PortalProps } from '@v-c/portal'
 import type { Ref } from 'vue'
 import Portal from '@v-c/portal'
-import { computed, defineComponent } from 'vue'
+import { computed, defineComponent, toRaw } from 'vue'
 
 export interface PlaceholderProps
   extends Pick<PortalProps, 'open' | 'autoLock' | 'getContainer'> {
@@ -18,7 +18,7 @@ const Placeholder = defineComponent<PlaceholderProps>(
       __$el: computed(() => props?.domRef?.value ?? props?.fallbackDOM?.()),
     })
     return () => {
-      const { open, autoLock, getContainer } = props
+      const { open, autoLock, getContainer } = toRaw(props)
       return (
         <Portal open={open} autoLock={autoLock} getContainer={getContainer}>
           <div ref={props.domRef} {...attrs} />

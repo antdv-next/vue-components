@@ -7,7 +7,7 @@ import type { FooterProps } from './Footer'
 import type { PopupPanelProps } from './PopupPanel'
 import { useResizeObserver } from '@v-c/resize-observer'
 import { clsx, omit } from '@v-c/util'
-import { computed, defineComponent, nextTick, ref, watch } from 'vue'
+import { computed, defineComponent, nextTick, ref, toRaw, watch } from 'vue'
 import { toArray } from '../../utils/miscUtil'
 import { usePickerContext } from '../context'
 import Footer from './Footer'
@@ -203,7 +203,7 @@ const Popup = defineComponent<PopupProps>(
         onFocus,
         onBlur,
         onPanelMouseDown,
-      } = props
+      } = toRaw(props)
 
       const onPanelFocusIn = (event: FocusEvent) => {
         onFocus?.(event)

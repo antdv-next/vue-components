@@ -17,7 +17,7 @@ import { clsx, isNonNullable, isVueRenderable, useScopeIdAttrs } from '@v-c/util
 import { getDOM } from '@v-c/util/dist/Dom/findDOMNode'
 import { KeyCodeStr } from '@v-c/util/dist/KeyCode'
 import pickDefined from '@v-c/util/dist/pickDefined'
-import { computed, defineComponent, shallowRef, watch } from 'vue'
+import { computed, defineComponent, shallowRef, toRaw, watch } from 'vue'
 import { useAllowClear, useBaseSelectProvider } from '../hooks'
 import useComponents from '../hooks/useComponents'
 import useLock from '../hooks/useLock'
@@ -730,7 +730,7 @@ export const BaseSelect = defineComponent<
         builtinPlacements,
         getPopupContainer,
         emptyOptions,
-      } = props
+      } = toRaw(props)
       const mergedAllowClear = allowClearConfig.value.allowClear
       const clearNode = allowClearConfig.value.clearIcon
       const clearLabel = allowClearConfig.value.label

@@ -2,7 +2,7 @@ import type { PropType } from 'vue'
 import type { Color } from '../color'
 import type { BaseColorPickerProps, ColorPickerLocale, TransformOffset } from '../interface'
 import useEvent from '@v-c/util/dist/hooks/useEvent'
-import { defineComponent, ref } from 'vue'
+import { defineComponent, ref, toRaw } from 'vue'
 import useColorDrag from '../hooks/useColorDrag'
 
 import { calcOffset, calculateColor, generateColor, mergeLocale } from '../util'
@@ -86,7 +86,7 @@ export default defineComponent({
         color,
         prefixCls,
         disabled,
-      } = props
+      } = toRaw(props)
       // Fall back to the default labels when `Picker` is used on its own.
       const locale = mergeLocale(props.locale)
       const hsb = color.toHsb()
