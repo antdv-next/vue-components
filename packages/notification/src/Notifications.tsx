@@ -106,8 +106,9 @@ const Notifications = defineComponent<NotificationsProps>(
     })
 
     return () => {
-      const { container } = toRaw(props)
-      const prefixCls = props.prefixCls ?? defaults.prefixCls!
+      const rawProps = toRaw(props)
+      const { container } = rawProps
+      const prefixCls = rawProps.prefixCls ?? defaults.prefixCls!
       if (!container) {
         return null
       }
@@ -123,20 +124,20 @@ const Notifications = defineComponent<NotificationsProps>(
                 configList={placementConfigList}
                 placement={placement}
                 prefixCls={prefixCls}
-                pauseOnHover={props.pauseOnHover}
-                classNames={props.classNames}
-                styles={props.styles}
-                components={props.components}
-                className={props.className?.(placement)}
-                style={props.style?.(placement)}
-                motion={props.motion}
-                stack={props.stack}
+                pauseOnHover={rawProps.pauseOnHover}
+                classNames={rawProps.classNames}
+                styles={rawProps.styles}
+                components={rawProps.components}
+                className={rawProps.className?.(placement)}
+                style={rawProps.style?.(placement)}
+                motion={rawProps.motion}
+                stack={rawProps.stack}
                 onAllRemoved={onAllNoticeRemoved}
                 onNoticeClose={onNoticeClose}
               />
             )
-            return props.renderNotifications
-              ? props.renderNotifications(list, { prefixCls, key: placement })
+            return rawProps.renderNotifications
+              ? rawProps.renderNotifications(list, { prefixCls, key: placement })
               : list
           })}
         </Teleport>
