@@ -93,6 +93,25 @@ describe('useExpand expanded keys identity', () => {
     expect([...expandedKeys.value]).toEqual(['2'])
   })
 
+  it('does not treat duplicate keys as an unchanged key set', async () => {
+    const props = reactive<Record<string, any>>({
+      data: [{ key: 'a' }, { key: 'b' }],
+      expandable: { expandedRowKeys: ['a', 'b'] },
+    })
+    const { expandedKeys } = setup(props)
+    expect([...expandedKeys.value]).toEqual(['a', 'b'])
+
+    props.expandable = { expandedRowKeys: ['a', 'a'] }
+    await nextTick()
+    expect([...expandedKeys.value]).toEqual(['a'])
+
+    // Same keys with a duplicate still reuse the Set.
+    const before = expandedKeys.value
+    props.expandable = { expandedRowKeys: ['a'] }
+    await nextTick()
+    expect(expandedKeys.value).toBe(before)
+  })
+
   it('keeps the custom expand icon renderer when `components` changes but `ExpandIcon` does not', async () => {
     const ExpandIcon = () => null
     const props = reactive<Record<string, any>>({

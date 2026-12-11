@@ -101,11 +101,14 @@ export default function useExpand<RecordType>(
   let lastExpandedKeys: Set<Key> | undefined
   const mergedExpandedKeys = computed(() => {
     const source: readonly Key[] = expandableConfig.value.expandedRowKeys || innerExpandedKeys.value || []
+    // Build the Set first so duplicate keys in `source` cannot make a different key set
+    // look unchanged (e.g. ['a', 'b'] -> ['a', 'a']).
+    const next = new Set(source)
     const prev = lastExpandedKeys
-    if (prev && source.length === prev.size && source.every(key => prev.has(key))) {
+    if (prev && next.size === prev.size && [...next].every(key => prev.has(key))) {
       return prev
     }
-    lastExpandedKeys = new Set(source)
+    lastExpandedKeys = next
     return lastExpandedKeys
   })
 
