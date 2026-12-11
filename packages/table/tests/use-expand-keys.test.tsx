@@ -13,8 +13,8 @@ function setup(props: Record<string, any>) {
       return () => h('div')
     },
   }))
-  const [, , expandedKeys, , , onTriggerExpand] = result
-  return { expandedKeys, onTriggerExpand }
+  const [, , expandedKeys, expandIcon, , onTriggerExpand] = result
+  return { expandedKeys, expandIcon, onTriggerExpand }
 }
 
 describe('useExpand expanded keys identity', () => {
@@ -91,5 +91,24 @@ describe('useExpand expanded keys identity', () => {
     keys.value.splice(0, 1)
     await nextTick()
     expect([...expandedKeys.value]).toEqual(['2'])
+  })
+
+  it('keeps the custom expand icon renderer when `components` changes but `ExpandIcon` does not', async () => {
+    const ExpandIcon = () => null
+    const props = reactive<Record<string, any>>({
+      data: [{ key: '1' }],
+      components: { ExpandIcon },
+    })
+    const { expandIcon } = setup(props)
+    const before = expandIcon.value
+
+    props.components = { ExpandIcon }
+    await nextTick()
+    expect(expandIcon.value).toBe(before)
+
+    const NextExpandIcon = () => null
+    props.components = { ExpandIcon: NextExpandIcon }
+    await nextTick()
+    expect(expandIcon.value).not.toBe(before)
   })
 })

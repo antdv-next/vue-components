@@ -35,10 +35,19 @@ export default function useExpand<RecordType>(
 ] {
   const expandableConfig = computed(() => getExpandableProps(props))
 
+  // `components` is often a new object on every parent render (VirtualTable always passes
+  // one). Keep the wrapper for the same `ExpandIcon`, otherwise every render hands every
+  // cell a new `expandIcon` and re-renders them all.
+  let lastCustomizeExpandIcon: unknown
+  let lastCustomizeExpandIconRender: RenderExpandIcon<RecordType> | undefined
   const mergedExpandIcon = computed<RenderExpandIcon<RecordType>>(() => {
     const customizeExpandIcon = props.components?.ExpandIcon
     if (customizeExpandIcon) {
-      return iconProps => renderRowExpandIcon(customizeExpandIcon, iconProps)
+      if (!lastCustomizeExpandIconRender || customizeExpandIcon !== lastCustomizeExpandIcon) {
+        lastCustomizeExpandIcon = customizeExpandIcon
+        lastCustomizeExpandIconRender = iconProps => renderRowExpandIcon(customizeExpandIcon, iconProps)
+      }
+      return lastCustomizeExpandIconRender
     }
     return expandableConfig.value.expandIcon || renderExpandIcon
   })
