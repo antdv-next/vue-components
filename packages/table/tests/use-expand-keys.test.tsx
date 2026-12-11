@@ -2,7 +2,7 @@
 
 import { mount } from '@vue/test-utils'
 import { describe, expect, it } from 'vitest'
-import { computed, defineComponent, h, nextTick, reactive } from 'vue'
+import { computed, defineComponent, h, nextTick, reactive, ref } from 'vue'
 import useExpand from '../src/hooks/useExpand'
 
 function setup(props: Record<string, any>) {
@@ -69,5 +69,27 @@ describe('useExpand expanded keys identity', () => {
     await nextTick()
     expect(expandedKeys.value).not.toBe(uncontrolledBefore)
     expect([...expandedKeys.value]).toEqual(['1'])
+  })
+
+  it('tracks in-place mutations of a reactive controlled keys array', async () => {
+    const keys = ref<string[]>([])
+    const props = reactive<Record<string, any>>({
+      data: [{ key: '1' }, { key: '2' }],
+      expandable: { expandedRowKeys: keys.value },
+    })
+    const { expandedKeys } = setup(props)
+
+    keys.value.push('1')
+    await nextTick()
+    expect([...expandedKeys.value]).toEqual(['1'])
+
+    // A later mutation must still be tracked after a recompute.
+    keys.value.push('2')
+    await nextTick()
+    expect([...expandedKeys.value]).toEqual(['1', '2'])
+
+    keys.value.splice(0, 1)
+    await nextTick()
+    expect([...expandedKeys.value]).toEqual(['2'])
   })
 })

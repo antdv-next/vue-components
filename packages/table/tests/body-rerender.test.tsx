@@ -2,7 +2,7 @@
 
 import { mount } from '@vue/test-utils'
 import { describe, expect, it } from 'vitest'
-import { h, nextTick } from 'vue'
+import { h, nextTick, ref } from 'vue'
 import Table from '../src'
 
 // Counts component re-renders (`updated` hooks) by component name, so the tests
@@ -136,6 +136,28 @@ describe('table body re-render', () => {
     const expanded = wrapper.findAll('.vc-table-expanded-row')
     expect(expanded).toHaveLength(2)
     expect(expanded[1].text()).toContain('detail 2')
+  })
+
+  it('expands rows when a reactive controlled keys array is mutated in place', async () => {
+    const keys = ref<string[]>([])
+    const expandedRowRender = (record: any) => h('div', `detail ${record.key}`)
+    const wrapper = mount(Table, {
+      props: {
+        columns: makeColumns(),
+        data: makeData(),
+        expandable: { expandedRowKeys: keys.value, expandedRowRender },
+      },
+    })
+    await nextTick()
+    expect(wrapper.findAll('.vc-table-expanded-row')).toHaveLength(0)
+
+    keys.value.push('1')
+    await nextTick()
+    expect(wrapper.findAll('.vc-table-expanded-row')).toHaveLength(1)
+
+    keys.value.push('2')
+    await nextTick()
+    expect(wrapper.findAll('.vc-table-expanded-row')).toHaveLength(2)
   })
 
   it('does not re-render cells of untouched rows with a stable `onCell` result', async () => {

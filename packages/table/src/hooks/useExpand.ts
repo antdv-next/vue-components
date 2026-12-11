@@ -85,18 +85,18 @@ export default function useExpand<RecordType>(
 
   // `expandableConfig` is rebuilt whenever any prop changes (including `data`), because
   // `getExpandableProps` spreads all props, so this computed re-runs on every data update.
-  // Keep the Set identity until the source keys array itself changes; otherwise every data
-  // update hands every row a new Set and re-renders them all. Checking the source (rather
-  // than relying on computed value equality) also works on Vue < 3.4.
-  let lastExpandedKeysSource: readonly Key[] | undefined
+  // Reuse the previous Set while the keys' contents are unchanged; otherwise every data
+  // update hands every row a new Set and re-renders them all. Comparing contents (not the
+  // array reference) iterates the source on every run, so in-place mutations of a reactive
+  // keys array stay tracked, and it does not rely on computed value equality (Vue < 3.4).
   let lastExpandedKeys: Set<Key> | undefined
   const mergedExpandedKeys = computed(() => {
-    const source = expandableConfig.value.expandedRowKeys || innerExpandedKeys.value
-    if (lastExpandedKeys && source === lastExpandedKeysSource) {
-      return lastExpandedKeys
+    const source: readonly Key[] = expandableConfig.value.expandedRowKeys || innerExpandedKeys.value || []
+    const prev = lastExpandedKeys
+    if (prev && source.length === prev.size && source.every(key => prev.has(key))) {
+      return prev
     }
-    lastExpandedKeysSource = source
-    lastExpandedKeys = new Set(source || [])
+    lastExpandedKeys = new Set(source)
     return lastExpandedKeys
   })
 
