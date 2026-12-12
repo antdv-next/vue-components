@@ -131,9 +131,10 @@ const OptionList = defineComponent({
         if (val) {
           searchExpandedKeys.value = getAllKeys(memoTreeData.value, context.value?.fieldNames || {})
         }
-        else if (prevVal && !expandedKeys.value) {
+        else if (prevVal && !expandedKeys.value && memoTreeData.value.length) {
           // Searching controlled the tree, and handing `undefined` back would
-          // collapse it. Restore the expand-all state explicitly.
+          // collapse it. Restore the expand-all state explicitly. Without data the
+          // tree isn't mounted yet and will apply `defaultExpandAll` by itself.
           expandedKeys.value = getAllKeys(memoTreeData.value, context.value?.fieldNames || {})
         }
       },

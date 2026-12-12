@@ -67,6 +67,17 @@ describe('treeSelect treeDefaultExpandAll', () => {
     wrapper.unmount()
   })
 
+  it('expands data that arrives after a search was cleared', async () => {
+    const wrapper = mountSelect({ treeDefaultExpandAll: true, showSearch: true, searchValue: 'a11', treeData: [] })
+    await flush()
+    await wrapper.setProps({ searchValue: '' })
+    await flush()
+    await wrapper.setProps({ treeData })
+    await flush()
+    expect(titles()).toEqual(['A', 'A1', 'A11', 'B', 'B1'])
+    wrapper.unmount()
+  })
+
   it('gives way to explicit keys', async () => {
     const controlled = mountSelect({ treeDefaultExpandAll: true, treeExpandedKeys: ['b'] })
     await flush()
