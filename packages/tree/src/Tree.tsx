@@ -291,7 +291,8 @@ const Tree = defineComponent<TreeProps>(
     }
     // `undefined` means uncontrolled. Controlled -> uncontrolled resets to empty,
     // while toggling `autoExpandParent` in uncontrolled mode leaves state alone.
-    watch(() => [props.expandedKeys, props.autoExpandParent] as const, ([keys], [prevKeys]) => {
+    // Copying the keys also tracks an in-place mutation of them.
+    watch(() => [props.expandedKeys && [...props.expandedKeys], props.autoExpandParent] as const, ([keys], [prevKeys]) => {
       if (keys === undefined) {
         if (prevKeys !== undefined) {
           expandedKeys.value = []
@@ -313,7 +314,8 @@ const Tree = defineComponent<TreeProps>(
       props?.selectedKeys || props.defaultSelectedKeys || [],
       { multiple: mergedMultiple.value },
     ) || [])
-    watch(() => props.selectedKeys, () => {
+    // Copy in the getter so an in-place mutation (`keys.splice()`) is tracked too.
+    watch(() => props.selectedKeys && [...props.selectedKeys], () => {
       // Controlled -> uncontrolled resets to empty
       selectedKeys.value = calcSelectedKeys(props.selectedKeys ?? [], { multiple: mergedMultiple.value }) || []
     })
