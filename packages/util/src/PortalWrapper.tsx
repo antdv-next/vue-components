@@ -77,33 +77,34 @@ const PortalWrapper = defineComponent<PortalWrapperProps, PortalWrapperEmits, st
     container.value?.parentNode?.removeChild(container.value)
   }
 
-  const updateOpenCount = (prevProps?: Partial<PortalWrapperProps>) => {
-    const { visible: prevVisible, getContainer: prevGetContainer }
-      = prevProps || {}
-    const { visible, getContainer } = props
-
-    // Update count
-    if (
-      visible !== prevVisible
-      && supportDom
-      && getParent(getContainer!) === document.body
-    ) {
-      if (visible && !prevVisible)
-        openCount += 1
-      else if (prevProps)
-        openCount -= 1
+  // Whether this instance is part of `openCount`. Counting the current state instead of
+  // the `visible` edges keeps the count balanced when the container changes while open.
+  let counted = false
+  const syncOpenCount = (visible = props.visible) => {
+    const nextCounted = supportDom && !!visible && getParent(props.getContainer!) === document.body
+    if (nextCounted !== counted) {
+      openCount += nextCounted ? 1 : -1
+      counted = nextCounted
     }
+  }
 
-    // Clean up container if needed
-    const getContainerIsFunc
-      = typeof getContainer === 'function'
-        && typeof prevGetContainer === 'function'
-    if (
-      getContainerIsFunc
-        ? getContainer.toString() !== prevGetContainer.toString()
-        : getContainer !== prevGetContainer
-    ) {
-      removeCurrentContainer()
+  let prevGetContainer = props.getContainer
+  const moveToContainer = () => {
+    if (props.getContainer === prevGetContainer) {
+      return
+    }
+    prevGetContainer = props.getContainer
+
+    // An inline getter is a new function on every render, only a new parent matters
+    const parent = getParent(props.getContainer!) as HTMLElement | null
+    if (!parent) {
+      return
+    }
+    if (container.value && container.value.parentNode !== parent) {
+      parent.appendChild(container.value)
+    }
+    if (scrollLocker.value && scrollLocker.value.getContainer() !== parent) {
+      scrollLocker.value.reLock({ container: parent })
     }
   }
 
@@ -120,18 +121,18 @@ const PortalWrapper = defineComponent<PortalWrapperProps, PortalWrapperEmits, st
 
     return true
   }
-  // Only a class this component applied may be cleared again
-  let appliedClassName = ''
+  // Swap only the classes this component applied, others may have added their own
+  let appliedClassNames: string[] = []
   const setWrapperClassName = () => {
-    const wrapperClassName = props.wrapperClassName || ''
-    if (
-      container.value
-      && (wrapperClassName || appliedClassName)
-      && wrapperClassName !== container.value.className
-    ) {
-      container.value.className = wrapperClassName
+    if (!container.value) {
+      return
     }
-    appliedClassName = wrapperClassName
+    const classNames = (props.wrapperClassName || '').split(/\s+/).filter(Boolean)
+    if (classNames.join(' ') !== appliedClassNames.join(' ')) {
+      container.value.classList.remove(...appliedClassNames)
+      container.value.classList.add(...classNames)
+      appliedClassNames = classNames
+    }
   }
 
   const getContainer = () => {
@@ -146,18 +147,11 @@ const PortalWrapper = defineComponent<PortalWrapperProps, PortalWrapperEmits, st
     return container.value
   }
 
-  // `props` is updated in place, so keep the previous values by hand
-  let prevProps: Partial<PortalWrapperProps> = {}
-  const syncPrevProps = () => {
-    prevProps = { visible: props.visible, getContainer: props.getContainer }
-  }
-
   onMounted(() => {
     scrollLocker.value = new ScrollLocker({
       container: getParent(props.getContainer!) as HTMLElement,
     })
-    updateOpenCount()
-    syncPrevProps()
+    syncOpenCount()
     if (!attachToParent()) {
       rafId.value = raf(() => {
         // 对组件执行强制更新 forceUpdate,准备采用改变key的方式来实现
@@ -166,18 +160,14 @@ const PortalWrapper = defineComponent<PortalWrapperProps, PortalWrapperEmits, st
   })
 
   onUpdated(() => {
-    updateOpenCount(prevProps)
-    syncPrevProps()
+    moveToContainer()
+    syncOpenCount()
     setWrapperClassName()
     attachToParent()
   })
 
   onBeforeUnmount(() => {
-    const { visible, getContainer } = props
-    if (supportDom && getParent(getContainer!) === document.body) {
-      // 离开时不会 render， 导到离开时数值不变，改用 func 。。
-      openCount = visible && openCount ? openCount - 1 : openCount
-    }
+    syncOpenCount(false)
     removeCurrentContainer()
     raf.cancel(rafId.value!)
   })
