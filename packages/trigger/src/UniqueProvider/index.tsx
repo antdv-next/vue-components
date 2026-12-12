@@ -19,7 +19,7 @@ export interface UniqueProviderProps {
 
 const UniqueProvider = defineComponent<UniqueProviderProps>(
   (props, { slots }) => {
-    const [trigger, open, options, onTargetVisibleChanged] = useTargetState()
+    const [trigger, open, options, onTargetVisibleChanged, updateTarget] = useTargetState()
     // ========================== Options ===========================
     const mergedOptions = computed<UniqueShowOptions>(() => {
       if (!options.value || !props.postTriggerProps) {
@@ -51,16 +51,30 @@ const UniqueProvider = defineComponent<UniqueProviderProps>(
     // Store the isOpen function from the latest show call
     const isOpenRef = shallowRef<(() => boolean) | null>()
     const delayInvoke = useDelay()
+    // Options of a `show` still waiting for its delay
+    let waitingOptions: UniqueShowOptions | null = null
     const show = (showOptions: UniqueShowOptions, isOpen: () => boolean) => {
       // Store the isOpen function for later use in hide
       isOpenRef.value = isOpen
 
+      waitingOptions = showOptions
       delayInvoke(() => {
-        trigger(showOptions)
+        const nextOptions = waitingOptions || showOptions
+        waitingOptions = null
+        trigger(nextOptions)
       }, showOptions.delay)
     }
 
+    const update = (nextOptions: UniqueShowOptions) => {
+      if (waitingOptions?.id === nextOptions.id) {
+        waitingOptions = nextOptions
+      }
+      updateTarget(nextOptions)
+    }
+
     const hide = (delay: number) => {
+      // Scheduling a hide cancels the waiting show
+      waitingOptions = null
       delayInvoke(() => {
         // Check if we should still hide by calling the isOpen function
         // If isOpen returns true, it means another trigger wants to keep it open
@@ -143,6 +157,7 @@ const UniqueProvider = defineComponent<UniqueProviderProps>(
     const contextValue = {
       show,
       hide,
+      update,
     }
     // =========================== Align ============================
     // When target changes, align immediately - don't check inMotion
@@ -183,85 +198,93 @@ const UniqueProvider = defineComponent<UniqueProviderProps>(
         },
       }
     })
-    return () => {
-      // =========================== Render ===========================
-      const prefixCls = mergedOptions?.value?.prefixCls
+    // =========================== Render ===========================
+    // Own component, so a popup change (align, options) never re-renders the
+    // provider's children. The triggers among them would push new options again
+    // and loop.
+    const UniquePopup = () => {
+      if (!mergedOptions.value) {
+        return null
+      }
+      const prefixCls = mergedOptions.value.prefixCls
       return (
-        <UniqueContextProvider {...contextValue}>
-          {slots?.default?.()}
-          {!!mergedOptions.value && (
-            <TriggerContextProvider {...triggerContextValue.value}>
-              <Popup
-                ref={setPopupRef}
-                portal={Portal}
-                prefixCls={prefixCls!}
-                popup={mergedOptions.value?.popup}
-                onEsc={mergedOptions.value?.onEsc}
-                className={classNames(
-                  mergedOptions.value?.popupClassName,
-                  alignedClassName.value,
-                  `${prefixCls}-unique-controlled`,
-                )}
-                style={mergedOptions.value?.popupStyle}
-                target={mergedOptions.value?.target}
-                open={open.value}
-                keepDom={true}
-                fresh={true}
-                autoDestroy={false}
-                onVisibleChanged={onVisibleChanged}
-                ready={ready.value}
-                offsetX={offsetX.value}
-                offsetY={offsetY.value}
-                offsetR={offsetR.value}
-                offsetB={offsetB.value}
-                onAlign={triggerAlign}
-                onPrepare={onPrepare}
-                onResize={(size) => {
-                  popupSize.value = {
-                    width: size.offsetWidth,
-                    height: size.offsetHeight,
-                  }
-                }}
-                arrowPos={{
-                  x: arrowX.value,
-                  y: arrowY.value,
-                }}
-                align={alignInfo.value}
-                zIndex={mergedOptions.value?.zIndex}
-                mask={mergedOptions.value?.mask}
-                arrow={mergedOptions.value?.arrow}
-                motion={mergedOptions.value?.popupMotion}
-                maskMotion={mergedOptions.value?.maskMotion}
-                getPopupContainer={mergedOptions.value.getPopupContainer}
-              >
-                <UniqueContainer
-                  prefixCls={prefixCls!}
-                  isMobile={false}
-                  ready={ready.value}
-                  open={open.value}
-                  align={alignInfo.value}
-                  offsetX={offsetX.value}
-                  offsetY={offsetY.value}
-                  offsetR={offsetR.value}
-                  offsetB={offsetB.value}
-                  arrowPos={{
-                    x: arrowX.value,
-                    y: arrowY.value,
-                  }}
-                  popupSize={popupSize.value!}
-                  motion={mergedOptions.value?.popupMotion}
-                  uniqueContainerClassName={classNames(
-                    mergedOptions.value?.uniqueContainerClassName,
-                    alignedClassName.value,
-                  )}
-                  uniqueContainerStyle={mergedOptions?.value?.uniqueContainerStyle}
-                />
-              </Popup>
-            </TriggerContextProvider>
-          )}
-        </UniqueContextProvider>
+        <TriggerContextProvider {...triggerContextValue.value}>
+          <Popup
+            ref={setPopupRef}
+            portal={Portal}
+            prefixCls={prefixCls!}
+            popup={mergedOptions.value?.popup}
+            onEsc={mergedOptions.value?.onEsc}
+            className={classNames(
+              mergedOptions.value?.popupClassName,
+              alignedClassName.value,
+              `${prefixCls}-unique-controlled`,
+            )}
+            style={mergedOptions.value?.popupStyle}
+            target={mergedOptions.value?.target}
+            open={open.value}
+            keepDom={true}
+            fresh={true}
+            autoDestroy={false}
+            onVisibleChanged={onVisibleChanged}
+            ready={ready.value}
+            offsetX={offsetX.value}
+            offsetY={offsetY.value}
+            offsetR={offsetR.value}
+            offsetB={offsetB.value}
+            onAlign={triggerAlign}
+            onPrepare={onPrepare}
+            onResize={(size) => {
+              popupSize.value = {
+                width: size.offsetWidth,
+                height: size.offsetHeight,
+              }
+            }}
+            arrowPos={{
+              x: arrowX.value,
+              y: arrowY.value,
+            }}
+            align={alignInfo.value}
+            zIndex={mergedOptions.value?.zIndex}
+            mask={mergedOptions.value?.mask}
+            arrow={mergedOptions.value?.arrow}
+            motion={mergedOptions.value?.popupMotion}
+            maskMotion={mergedOptions.value?.maskMotion}
+            getPopupContainer={mergedOptions.value.getPopupContainer}
+          >
+            <UniqueContainer
+              prefixCls={prefixCls!}
+              isMobile={false}
+              ready={ready.value}
+              open={open.value}
+              align={alignInfo.value}
+              offsetX={offsetX.value}
+              offsetY={offsetY.value}
+              offsetR={offsetR.value}
+              offsetB={offsetB.value}
+              arrowPos={{
+                x: arrowX.value,
+                y: arrowY.value,
+              }}
+              popupSize={popupSize.value!}
+              motion={mergedOptions.value?.popupMotion}
+              uniqueContainerClassName={classNames(
+                mergedOptions.value?.uniqueContainerClassName,
+                alignedClassName.value,
+              )}
+              uniqueContainerStyle={mergedOptions?.value?.uniqueContainerStyle}
+            />
+          </Popup>
+        </TriggerContextProvider>
       )
     }
+
+    return () => (
+      <UniqueContextProvider {...contextValue}>
+        {slots?.default?.()}
+        <UniquePopup />
+      </UniqueContextProvider>
+    )
   },
 )
 

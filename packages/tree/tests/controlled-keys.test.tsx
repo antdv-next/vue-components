@@ -1,5 +1,6 @@
 import { mount } from '@vue/test-utils'
 import { describe, expect, it, vi } from 'vitest'
+import { nextTick, reactive } from 'vue'
 import Tree from '../src'
 
 const treeData = [
@@ -24,6 +25,22 @@ function checkboxes(wrapper: ReturnType<typeof mount>) {
 }
 
 describe('tree controlled selectedKeys', () => {
+  it('follows an in-place mutation of selectedKeys', async () => {
+    const keys = reactive(['parent'])
+    const wrapper = mount(() => (
+      <Tree treeData={treeData as any} multiple selectedKeys={keys} />
+    ))
+    expect(selectedTitles(wrapper)).toEqual(['parent'])
+
+    keys.splice(0, 1, 'other')
+    await nextTick()
+    expect(selectedTitles(wrapper)).toEqual(['other'])
+
+    keys.push('parent')
+    await nextTick()
+    expect(selectedTitles(wrapper)).toEqual(['parent', 'other'])
+  })
+
   it('does not select a node while the parent ignores onSelect', async () => {
     const onSelect = vi.fn()
     const wrapper = mount(() => (

@@ -85,6 +85,7 @@ const Body = defineComponent<BodyProps<any>>({
               scopeCellComponent={thComponent}
               indent={indent}
               expandedRowInfo={expandedRowInfo.value}
+              flattenData={flattenData}
             />
           )
         })

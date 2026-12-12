@@ -55,5 +55,19 @@ export default function useTargetState() {
       pendingOptionsRef.value = null
     }
   }
-  return [trigger, open, options, onVisibleChanged] as const
+
+  /** Refresh what the current (or queued) target shows. Never opens or switches. */
+  const update = (nextOptions: UniqueShowOptions) => {
+    if (!open.value) {
+      return
+    }
+    if (pendingOptionsRef.value?.id === nextOptions.id) {
+      pendingOptionsRef.value = nextOptions
+    }
+    if (options.value?.id === nextOptions.id) {
+      options.value = nextOptions
+    }
+  }
+
+  return [trigger, open, options, onVisibleChanged, update] as const
 }

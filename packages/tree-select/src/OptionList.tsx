@@ -85,7 +85,12 @@ const OptionList = defineComponent({
     }
 
     // =========================== Keys ===========================
-    const expandedKeys = ref<Key[]>(legacyContext.value?.treeDefaultExpandedKeys || [])
+    // `undefined` leaves the tree uncontrolled, which is what lets it apply
+    // `defaultExpandAll`. The first expand / collapse turns it controlled.
+    const expandedKeys = ref<Key[] | undefined>(
+      legacyContext.value?.treeDefaultExpandedKeys
+      || (legacyContext.value?.treeDefaultExpandAll ? undefined : []),
+    )
     const searchExpandedKeys = ref<Key[] | null>(null)
 
     const mergedExpandedKeys = computed<Key[] | undefined>(() => {
@@ -122,9 +127,15 @@ const OptionList = defineComponent({
 
     watch(
       () => baseProps.value?.searchValue,
-      (val) => {
+      (val, prevVal) => {
         if (val) {
           searchExpandedKeys.value = getAllKeys(memoTreeData.value, context.value?.fieldNames || {})
+        }
+        else if (prevVal && !expandedKeys.value && memoTreeData.value.length) {
+          // Searching controlled the tree, and handing `undefined` back would
+          // collapse it. Restore the expand-all state explicitly. Without data the
+          // tree isn't mounted yet and will apply `defaultExpandAll` by itself.
+          expandedKeys.value = getAllKeys(memoTreeData.value, context.value?.fieldNames || {})
         }
       },
       { immediate: true },

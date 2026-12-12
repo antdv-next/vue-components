@@ -9,7 +9,7 @@ export interface LegacyContextProps {
   checkedKeys: Key[]
   halfCheckedKeys: Key[]
   treeExpandedKeys?: Key[]
-  treeDefaultExpandedKeys: Key[]
+  treeDefaultExpandedKeys?: Key[]
   onTreeExpand?: (keys: Key[]) => void
   treeDefaultExpandAll?: boolean
   treeIcon?: IconType

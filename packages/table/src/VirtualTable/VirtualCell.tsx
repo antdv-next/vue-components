@@ -1,5 +1,6 @@
 import type { CSSProperties } from 'vue'
 import type { CellPropsCache } from '../Body/BodyRow'
+import type { FlattenData } from '../hooks/useFlattenRecords'
 import type useRowInfo from '../hooks/useRowInfo'
 import type { ColumnType, CustomizeComponent } from '../interface'
 import { clsx } from '@v-c/util'
@@ -24,6 +25,11 @@ export interface VirtualCellProps<RecordType> {
 
   inverse?: boolean
   getHeight?: (rowSpan: number) => number
+  /**
+   * Only passed for columns with `onCell`. Replaced together with the table data, so the
+   * cell calls `onCell` again even if the record was mutated in place.
+   */
+  flattenItem?: FlattenData<RecordType>
 }
 
 export function getColumnWidth(colIndex: number, colSpan: number, columnsOffset: number[]) {
@@ -46,10 +52,11 @@ const VirtualCell = defineComponent<VirtualCellProps<any>>({
     'className',
     'inverse',
     'getHeight',
+    'flattenItem',
   ] as any,
   setup(props) {
     const gridContext = useInjectGridContext()
-    const cellPropsCache: CellPropsCache = new Map()
+    const cellPropsCache: CellPropsCache = []
 
     return () => {
       const {

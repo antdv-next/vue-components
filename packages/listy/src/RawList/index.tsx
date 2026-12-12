@@ -13,12 +13,16 @@ import useRawListScroll from './useRawListScroll'
 export default defineComponent<ListComponentProps>((props, { expose, attrs }) => {
   // =============================== Refs ===============================
   const holderRef = ref<HTMLDivElement | null>(null)
-  const scrollTo = useRawListScroll(holderRef, props.prefixCls, !!(props.sticky && props.group))
+  const scrollTo = useRawListScroll(
+    holderRef,
+    () => props.prefixCls,
+    () => !!(props.sticky && props.group),
+  )
   // =============================== Data ===============================
-  const groupData = useGroupSegments(props.data, props.group)
+  const groupData = useGroupSegments(() => props.data, () => props.group)
 
   // ============================== Utils ===============================
-  const getItemKey = useItemKey(props.rowKey)
+  const getItemKey = useItemKey(() => props.rowKey)
 
   const getScrollTargetProps = (key: Key, type: KeyType) => ({
     'data-key': toTaggedKey(key, type),
