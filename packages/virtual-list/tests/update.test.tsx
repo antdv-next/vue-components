@@ -64,6 +64,37 @@ describe('virtual list updates', () => {
     expect(slot).not.toHaveBeenCalled()
   })
 
+  it.each([true, false])('keeps the rendered rows when only other props change, virtual=%s', async (virtual) => {
+    const slot = vi.fn(({ item }: any) => h('div', item.id))
+    const style = shallowRef({ color: 'red' })
+    const list = { data, height: 100, itemHeight: 20, itemKey: 'id', virtual }
+
+    // Vue wraps this function again on every render of the parent
+    const plain = mount(defineComponent(() => () => h(VirtualList as any, { ...list, style: style.value }, { default: slot })))
+    // The parent passes a new function on every render, but the slot is stable
+    const content = '<VirtualList v-bind="list" :style="style"><template #default="{ item }"><component :is="slot({ item })" /></template></VirtualList>'
+    const Wrapper = defineComponent((_, { slots }) => () => h('section', slots.default?.()))
+    const gen = (template: string) => mount(defineComponent({
+      components: { VirtualList, Wrapper },
+      setup: () => ({ list, style, slot }),
+      template,
+    } as any))
+    const template = gen(content)
+    // Vue doesn't keep stable slots inside the slot of a render function component
+    const nested = gen(`<Wrapper>${content}</Wrapper>`)
+    await nextTick()
+    await nextTick()
+    expect(slot).toHaveBeenCalled()
+    slot.mockClear()
+
+    style.value = { color: 'blue' }
+    await nextTick()
+    expect(plain.attributes('style')).toContain('blue')
+    expect(template.attributes('style')).toContain('blue')
+    expect(nested.find('section > div').attributes('style')).toContain('blue')
+    expect(slot).not.toHaveBeenCalled()
+  })
+
   it('follows showScrollBar changes', async () => {
     const wrapper = mount(VirtualList as any, {
       props: { data, height: 100, itemHeight: 20, itemKey: 'id', showScrollBar: true },

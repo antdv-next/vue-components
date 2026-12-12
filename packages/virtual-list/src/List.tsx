@@ -7,7 +7,7 @@ import type { ExtraRenderInfo } from './interface'
 import type { ScrollBarDirectionType, ScrollBarRef } from './ScrollBar'
 import ResizeObserver from '@v-c/resize-observer'
 import { pureAttrs } from '@v-c/util/dist/props-util'
-import { computed, defineComponent, onBeforeUpdate, ref, shallowRef, toRaw, toRef, unref, watch } from 'vue'
+import { computed, defineComponent, getCurrentInstance, onBeforeUpdate, ref, shallowRef, toRaw, toRef, unref, watch } from 'vue'
 import Filler from './Filler'
 import useChildren from './hooks/useChildren'
 import useDiffItem from './hooks/useDiffItem'
@@ -612,12 +612,26 @@ export default defineComponent({
       },
     )
 
-    // `slots` is not reactive and the children are cached in a computed, so a
-    // replaced default slot has to invalidate them explicitly. Only the parent
-    // replaces slots, scrolling keeps the same function and the cache.
-    const renderSlot = shallowRef(slots.default)
+    // `slots` is not reactive and the children are cached in a computed, so a replaced
+    // default slot has to invalidate them explicitly. `slots.default` alone doesn't tell:
+    // Vue wraps a plain function again on every parent render, and a compiled template
+    // passes a new function each time, flagged as stable (`_: 1`) if it is the same slot.
+    const instance = getCurrentInstance()!
+    const getSlotSource = () => (instance.vnode.children as any)?.default ?? slots.default
+    const isStableSlot = () => (instance.vnode.children as any)?._ === 1
+    let currentSlot = slots.default
+    let stable = isStableSlot()
+    const slotSource = shallowRef(getSlotSource())
     onBeforeUpdate(() => {
-      renderSlot.value = slots.default
+      if (slots.default !== currentSlot) {
+        const wasStable = stable
+        const hadSlot = !!currentSlot
+        currentSlot = slots.default
+        stable = isStableSlot()
+        if (!(wasStable && stable && hadSlot && currentSlot)) {
+          slotSource.value = getSlotSource()
+        }
+      }
     })
 
     const listChildren = useChildren(
@@ -627,7 +641,10 @@ export default defineComponent({
       contentScrollWidth,
       offsetLeft,
       setInstanceRef,
-      (item: any, index: number, props: any) => renderSlot.value?.({ item, index, ...props }),
+      (item: any, index: number, props: any) => {
+        void slotSource.value
+        return slots.default?.({ item, index, ...props })
+      },
       { getKey },
     )
 
