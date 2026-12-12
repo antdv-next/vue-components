@@ -120,15 +120,18 @@ const PortalWrapper = defineComponent<PortalWrapperProps, PortalWrapperEmits, st
 
     return true
   }
+  // Only a class this component applied may be cleared again
+  let appliedClassName = ''
   const setWrapperClassName = () => {
-    const { wrapperClassName } = props
+    const wrapperClassName = props.wrapperClassName || ''
     if (
       container.value
-      && wrapperClassName
+      && (wrapperClassName || appliedClassName)
       && wrapperClassName !== container.value.className
     ) {
       container.value.className = wrapperClassName
     }
+    appliedClassName = wrapperClassName
   }
 
   const getContainer = () => {
@@ -143,11 +146,18 @@ const PortalWrapper = defineComponent<PortalWrapperProps, PortalWrapperEmits, st
     return container.value
   }
 
+  // `props` is updated in place, so keep the previous values by hand
+  let prevProps: Partial<PortalWrapperProps> = {}
+  const syncPrevProps = () => {
+    prevProps = { visible: props.visible, getContainer: props.getContainer }
+  }
+
   onMounted(() => {
     scrollLocker.value = new ScrollLocker({
       container: getParent(props.getContainer!) as HTMLElement,
     })
     updateOpenCount()
+    syncPrevProps()
     if (!attachToParent()) {
       rafId.value = raf(() => {
         // 对组件执行强制更新 forceUpdate,准备采用改变key的方式来实现
@@ -156,8 +166,8 @@ const PortalWrapper = defineComponent<PortalWrapperProps, PortalWrapperEmits, st
   })
 
   onUpdated(() => {
-    updateOpenCount(props)
-    updateOpenCount(props)
+    updateOpenCount(prevProps)
+    syncPrevProps()
     setWrapperClassName()
     attachToParent()
   })
