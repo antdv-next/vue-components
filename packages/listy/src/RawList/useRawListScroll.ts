@@ -4,18 +4,19 @@ import { toTaggedKey } from '../util'
 
 export default function useRawListScroll(
   ref: Ref,
-  prefixCls: string,
-  stickyGroup: boolean,
+  getPrefixCls: () => string,
+  isStickyGroup: () => boolean,
 ) {
   // =============================== Refs ===============================
   const holderRef = ref
 
   // ============================== Utils ===============================
   const getStickyHeaderHeight = (targetElement: HTMLElement) => {
-    if (!stickyGroup) {
+    if (!isStickyGroup()) {
       return 0
     }
 
+    const prefixCls = getPrefixCls()
     const groupSection = targetElement.closest<HTMLElement>(
       `.${CSS.escape(`${prefixCls}-group-section`)}`,
     )
