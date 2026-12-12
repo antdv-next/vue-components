@@ -1,8 +1,9 @@
 // @vitest-environment jsdom
 
 import { mount } from '@vue/test-utils'
-import { describe, expect, it } from 'vitest'
+import { describe, expect, it, vi } from 'vitest'
 import { computed, defineComponent, h, nextTick, reactive, ref } from 'vue'
+import Table from '../src'
 import useExpand from '../src/hooks/useExpand'
 
 function setup(props: Record<string, any>) {
@@ -129,5 +130,35 @@ describe('useExpand expanded keys identity', () => {
     props.components = { ExpandIcon: NextExpandIcon }
     await nextTick()
     expect(expandIcon.value).not.toBe(before)
+  })
+
+  it('emits keys in the latest controlled order', async () => {
+    const onExpandedRowsChange = vi.fn()
+    const onUpdate = vi.fn()
+    const getProps = (expandedRowKeys: string[]) => ({
+      'columns': [{ title: 'Key', dataIndex: 'key', key: 'key' }],
+      'data': [{ key: 'a' }, { key: 'b' }, { key: 'c' }],
+      'expandable': {
+        expandedRowKeys,
+        expandedRowRender: () => 'detail',
+        showExpandAll: true,
+        onExpandedRowsChange,
+      },
+      'onUpdate:expandedRowKeys': onUpdate,
+    })
+    const wrapper = mount(Table, { props: getProps(['a', 'b']) as any })
+    await nextTick()
+
+    // Same keys, new order: the lookup Set is reused, the events must not be.
+    await wrapper.setProps(getProps(['b', 'a']) as any)
+    await wrapper.find('tr[data-row-key="c"] .vc-table-row-expand-icon').trigger('click')
+    expect(onExpandedRowsChange).toHaveBeenLastCalledWith(['b', 'a', 'c'])
+    expect(onUpdate).toHaveBeenLastCalledWith(['b', 'a', 'c'])
+
+    onExpandedRowsChange.mockClear()
+    onUpdate.mockClear()
+    await wrapper.find('thead .vc-table-row-expand-icon').trigger('click')
+    expect(onExpandedRowsChange).toHaveBeenLastCalledWith(['b', 'a', 'c'])
+    expect(onUpdate).toHaveBeenLastCalledWith(['b', 'a', 'c'])
   })
 })

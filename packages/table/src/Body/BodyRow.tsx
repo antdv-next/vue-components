@@ -1,8 +1,9 @@
-import type { CSSProperties } from 'vue'
+import type { ComputedRef, CSSProperties, Ref } from 'vue'
+import type { FlattenData } from '../hooks/useFlattenRecords'
 import type { ColumnType, CustomizeComponent } from '../interface'
 import type { TableProps } from '../Table'
 import { clsx } from '@v-c/util'
-import { defineComponent, ref, toRaw, toRef, watchEffect } from 'vue'
+import { computed, defineComponent, ref, toRaw, toRef, watchEffect } from 'vue'
 import Cell from '../Cell'
 import { provideRowHover } from '../Cell/useHoverState'
 import useRowInfo from '../hooks/useRowInfo'
@@ -28,19 +29,52 @@ export interface BodyRowProps<RecordType> {
     colSpan: number
     sticky: number
   }
+  /** Stable ref to the row list; its value is replaced whenever the table data is. */
+  flattenData?: Ref<FlattenData<RecordType>[]>
 }
 
 const EMPTY_CELL_PROPS: Record<string, any> = Object.freeze({}) as Record<string, any>
 
-/** Last cell props handed to each Cell, keyed by column key. One per row (or virtual cell). */
-export type CellPropsCache = Map<string | number, Record<string, any>>
+/** Last cell props handed to each Cell, by column index. One per row (or virtual cell). */
+export type CellPropsCache = (Record<string, any> | undefined)[]
 
-function shallowEqualProps(a: Record<string, any>, b: Record<string, any>) {
-  const aKeys = Object.keys(a)
-  if (aKeys.length !== Object.keys(b).length) {
-    return false
+// The values of `onCell`'s result that Vue reads into: users may mutate them in place, so
+// they are copied into the snapshot and compared by content. Other values go by identity.
+const NESTED_CELL_PROPS = new Set(['style', 'class', 'className'])
+
+function snapshotNested(value: any): any {
+  if (Array.isArray(value)) {
+    return value.map(snapshotNested)
   }
-  return aKeys.every(key => Object.prototype.hasOwnProperty.call(b, key) && Object.is(a[key], b[key]))
+  return value && typeof value === 'object' ? { ...value } : value
+}
+
+function isSameNested(prev: any, next: any): boolean {
+  if (!prev || !next || typeof prev !== 'object' || typeof next !== 'object') {
+    return Object.is(prev, next)
+  }
+  if (Array.isArray(prev) || Array.isArray(next)) {
+    return Array.isArray(prev)
+      && Array.isArray(next)
+      && prev.length === next.length
+      && prev.every((item, i) => isSameNested(item, next[i]))
+  }
+  return isSameRecord(prev, next, Object.is)
+}
+
+function isSameRecord(
+  prev: Record<string, any>,
+  next: Record<string, any>,
+  isSameValue: (prev: any, next: any, key: string) => boolean,
+) {
+  const prevKeys = Object.keys(prev)
+  return prevKeys.length === Object.keys(next).length
+    && prevKeys.every(key =>
+      Object.prototype.hasOwnProperty.call(next, key) && isSameValue(prev[key], next[key], key))
+}
+
+function isSameCellProp(prev: any, next: any, key: string) {
+  return NESTED_CELL_PROPS.has(key) ? isSameNested(prev, next) : Object.is(prev, next)
 }
 
 // Give Cell a stable props object while the values are unchanged, so it can skip
@@ -49,19 +83,28 @@ function shallowEqualProps(a: Record<string, any>, b: Record<string, any>) {
 // with mutated values, and keeps an `onCell` returning fresh-but-equal objects stable.
 function stabilizeCellProps(
   cache: CellPropsCache | undefined,
-  key: string | number,
+  colIndex: number,
   next: Record<string, any>,
 ) {
   if (next === EMPTY_CELL_PROPS) {
-    cache?.delete(key)
+    if (cache?.[colIndex]) {
+      cache[colIndex] = undefined
+    }
     return next
   }
-  const prev = cache?.get(key)
-  if (prev && shallowEqualProps(prev, next)) {
+  const prev = cache?.[colIndex]
+  if (prev && isSameRecord(prev, next, isSameCellProp)) {
     return prev
   }
   const snapshot = { ...next }
-  cache?.set(key, snapshot)
+  NESTED_CELL_PROPS.forEach((key) => {
+    if (key in snapshot) {
+      snapshot[key] = snapshotNested(snapshot[key])
+    }
+  })
+  if (cache) {
+    cache[colIndex] = snapshot
+  }
   return snapshot
 }
 
@@ -134,7 +177,7 @@ export function getCellProps<RecordType>(
     key,
     fixedInfo,
     appendCellNode,
-    additionalCellProps: stabilizeCellProps(cellPropsCache, key, additionalCellProps),
+    additionalCellProps: stabilizeCellProps(cellPropsCache, colIndex, additionalCellProps),
     hoverRowSpan,
   }
 }
@@ -156,6 +199,7 @@ const BodyRow = defineComponent<BodyRowProps<any>>({
     'rowKey',
     'rowKeys',
     'expandedRowInfo',
+    'flattenData',
   ] as any,
   setup(props) {
     // Keep the expanded row mounted after it has been expanded
@@ -170,7 +214,40 @@ const BodyRow = defineComponent<BodyRowProps<any>>({
     )
     // One hover memo per row, shared by every cell of the row.
     provideRowHover(rowIndex, rowInfo.tableContext)
-    const cellPropsCache: CellPropsCache = new Map()
+    const cellPropsCache: CellPropsCache = []
+
+    // A row skips re-rendering while its record keeps its identity, but `onCell` may read
+    // values Vue can't track, such as a plain record mutated before the data array is
+    // replaced. So each data replacement re-checks `onCell`, and the row only re-renders if
+    // a result changed. Handlers are ignored: `onCell` usually creates them on every call.
+    const createOnCellVersion = () => {
+      let version = 0
+      let initialized = false
+      return computed(() => {
+        // Subscribe to data replacement.
+        void props.flattenData?.value
+        // The render that creates this computed has just filled the cache.
+        if (!initialized) {
+          initialized = true
+          return version
+        }
+        // With `expandedRowOffset`, rows get new `rowKeys` and re-render anyway.
+        if (!props.expandedRowInfo?.offset) {
+          const changed = rowInfo.tableContext.flattenColumns.some((column: ColumnType<any>, colIndex) =>
+            column.onCell && !isSameRecord(
+              cellPropsCache[colIndex] ?? EMPTY_CELL_PROPS,
+              column.onCell(props.record, props.index) ?? EMPTY_CELL_PROPS,
+              (prev, next, key) => (typeof prev === 'function' && typeof next === 'function')
+                || isSameCellProp(prev, next, key),
+            ))
+          if (changed) {
+            version += 1
+          }
+        }
+        return version
+      })
+    }
+    let onCellVersion: ComputedRef<number> | undefined
 
     watchEffect(() => {
       if (rowInfo.expanded.value) {
@@ -277,6 +354,12 @@ const BodyRow = defineComponent<BodyRowProps<any>>({
           })}
         </RowComponent>
       )
+
+      cellPropsCache.length = Math.min(cellPropsCache.length, flattenColumns.length)
+      if (flattenColumns.some((column: ColumnType<any>) => column.onCell)) {
+        onCellVersion ??= createOnCellVersion()
+        void onCellVersion.value
+      }
 
       let expandRowNode: any
       if (rowSupportExpand.value && (forceRender || expandedRef.value || expanded.value)) {

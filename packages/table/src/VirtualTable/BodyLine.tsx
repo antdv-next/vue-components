@@ -147,6 +147,7 @@ const BodyLine = defineComponent<BodyLineProps<any>>({
                 getHeight={getHeight}
                 className={tableClassNames?.body?.cell}
                 style={tableStyles?.body?.cell}
+                flattenItem={column.onCell ? data : undefined}
               />
             )
           })}

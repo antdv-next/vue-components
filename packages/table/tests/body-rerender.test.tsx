@@ -2,8 +2,9 @@
 
 import { mount } from '@vue/test-utils'
 import { describe, expect, it } from 'vitest'
-import { h, nextTick, ref } from 'vue'
+import { h, nextTick, ref, shallowRef, triggerRef } from 'vue'
 import Table from '../src'
+import { getCellProps } from '../src/Body/BodyRow'
 
 // Counts component re-renders (`updated` hooks) by component name, so the tests
 // can assert that a single-record change only re-renders the row it touched.
@@ -220,5 +221,94 @@ describe('table body re-render', () => {
 
     expect(wrapper.find('tbody td').attributes('data-cell')).toBe('b')
     expect(cellProps).toEqual({ 'data-cell': 'b' })
+  })
+
+  it('applies `onCell` values read from a plain record mutated before the data is replaced', async () => {
+    const counter = createUpdateCounter()
+    const data = makeData()
+    const onCell = (record: any) => ({ 'data-name': record.c0, 'onClick': () => record })
+    const wrapper = mount(Table, {
+      props: { columns: makeColumns({ onCell }), data },
+      global: { mixins: [counter.mixin] },
+    })
+    await nextTick()
+    counter.reset()
+
+    data[3].c0 = 'mutated'
+    await wrapper.setProps({ data: data.slice() })
+    await nextTick()
+
+    const names = wrapper.findAll('tbody tr').map(row => row.find('td').attributes('data-name'))
+    expect(names.slice(2, 5)).toEqual(['2-0', 'mutated', '4-0'])
+    // The other rows' results only differ by a fresh handler, so they are left alone.
+    expect(counter.counts.TableBodyRow).toBe(1)
+    expect(counter.counts.TableCell).toBe(COLUMN_COUNT)
+
+    // Not just the first time.
+    data[4].c0 = 'mutated again'
+    await wrapper.setProps({ data: data.slice() })
+    await nextTick()
+    expect(wrapper.findAll('tbody tr')[4].find('td').attributes('data-name')).toBe('mutated again')
+  })
+
+  it('applies a nested `style` / `class` from `onCell` that was mutated in place', async () => {
+    const cell = shallowRef({ style: { color: 'red' }, class: ['a', { b: false }] as any[] })
+    const wrapper = mount(Table, {
+      props: {
+        columns: makeColumns({ onCell: () => ({ style: cell.value.style, class: cell.value.class }) }),
+        data: makeData(),
+      },
+    })
+    await nextTick()
+    const td = () => wrapper.find<HTMLTableCellElement>('tbody td')
+    expect(td().element.style.color).toBe('red')
+    expect(td().classes()).not.toContain('b')
+
+    cell.value.style.color = 'green'
+    triggerRef(cell)
+    await nextTick()
+    expect(td().element.style.color).toBe('green')
+
+    cell.value.class[1].b = true
+    triggerRef(cell)
+    await nextTick()
+    expect(td().classes()).toContain('b')
+  })
+
+  it('skips cell updates when `onCell` returns an equal nested `style`', async () => {
+    const counter = createUpdateCounter()
+    const wrapper = mount(Table, {
+      props: {
+        columns: makeColumns({ onCell: () => ({ style: { color: 'red' } }) }),
+        data: makeData(),
+        rowClassName: () => 'a',
+      },
+      global: { mixins: [counter.mixin] },
+    })
+    await nextTick()
+    counter.reset()
+
+    await wrapper.setProps({ rowClassName: () => 'b' })
+    await nextTick()
+
+    expect(counter.counts.TableBodyRow).toBe(ROW_COUNT)
+    expect(counter.counts.TableCell ?? 0).toBe(0)
+  })
+
+  it('does not keep cell props of removed columns', () => {
+    const cache: any[] = []
+    const rowInfo: any = {
+      columnsKey: { value: ['day-1'] },
+      nestExpandable: { value: false },
+      expandable: { value: false },
+      tableContext: { fixedInfoList: [{}], expandIconColumnIndex: 0 },
+    }
+    for (let day = 1; day <= 30; day += 1) {
+      rowInfo.columnsKey.value = [`day-${day}`]
+      const column = { onCell: () => ({ 'data-day': day }) } as any
+      const { additionalCellProps } = getCellProps(rowInfo, {}, column, 0, 0, 0, undefined, undefined, cache)
+      expect(additionalCellProps).toEqual({ 'data-day': day })
+    }
+    expect(cache).toEqual([{ 'data-day': 30 }])
   })
 })

@@ -77,4 +77,25 @@ describe('virtual table re-render', () => {
     expect(wrapper.text()).toContain('a3-next')
     expect(counts.TableVirtualCell ?? 0).toBeLessThanOrEqual(columns.length)
   })
+
+  it('applies `onCell` values read from a plain record mutated before the data is replaced', async () => {
+    const data = makeData()
+    const wrapper = mount(VirtualTable, {
+      props: {
+        columns: [{ ...columns[0], onCell: (record: any) => ({ 'data-name': record.a }) }, columns[1]],
+        data,
+        scroll: { x: 200, y: 120 },
+        listItemHeight: 20,
+      },
+    })
+    await nextTick()
+    expect(wrapper.find('[data-name="a3"]').exists()).toBe(true)
+
+    data[3].a = 'mutated'
+    await wrapper.setProps({ data: data.slice() })
+    await nextTick()
+
+    expect(wrapper.find('[data-name="a3"]').exists()).toBe(false)
+    expect(wrapper.find('[data-name="mutated"]').exists()).toBe(true)
+  })
 })
