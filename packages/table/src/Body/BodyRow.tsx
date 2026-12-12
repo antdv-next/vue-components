@@ -35,8 +35,17 @@ export interface BodyRowProps<RecordType> {
 
 const EMPTY_CELL_PROPS: Record<string, any> = Object.freeze({}) as Record<string, any>
 
+interface CellPropsEntry {
+  /** A removed column may still call its handlers while unmounting, so never retarget those. */
+  columnKey: any
+  /** What Cell receives. Event handlers are replaced by proxies that call `handlers`. */
+  props: Record<string, any>
+  /** The latest event handlers returned by `onCell`. */
+  handlers: Record<string, (...args: any[]) => any>
+}
+
 /** Last cell props handed to each Cell, by column index. One per row (or virtual cell). */
-export type CellPropsCache = (Record<string, any> | undefined)[]
+export type CellPropsCache = (CellPropsEntry | undefined)[]
 
 // The values of `onCell`'s result that Vue reads into: users may mutate them in place, so
 // they are copied into the snapshot and compared by content. Other values go by identity.
@@ -73,8 +82,33 @@ function isSameRecord(
       Object.prototype.hasOwnProperty.call(next, key) && isSameValue(prev[key], next[key], key))
 }
 
+// Functions named `on*` are event handlers: replacing one doesn't render the cell again.
+function isEventHandler(key: string, value: any) {
+  return typeof value === 'function' && /^on[A-Z]/.test(key)
+}
+
 function isSameCellProp(prev: any, next: any, key: string) {
+  // `onCell` usually creates its handlers on every call. The proxy Cell holds stays the same.
+  if (isEventHandler(key, prev) && isEventHandler(key, next)) {
+    return true
+  }
   return NESTED_CELL_PROPS.has(key) ? isSameNested(prev, next) : Object.is(prev, next)
+}
+
+/**
+ * Whether Cell can keep the props it has for this `onCell` result. If so, its event
+ * handlers are pointed at the new ones, which needs no render.
+ */
+function reuseCellProps(entry: CellPropsEntry | undefined, columnKey: any, next: Record<string, any>) {
+  if ((entry && entry.columnKey !== columnKey) || !isSameRecord(entry?.props ?? EMPTY_CELL_PROPS, next, isSameCellProp)) {
+    return false
+  }
+  if (entry) {
+    Object.keys(entry.handlers).forEach((key) => {
+      entry.handlers[key] = next[key]
+    })
+  }
+  return true
 }
 
 // Give Cell a stable props object while the values are unchanged, so it can skip
@@ -82,30 +116,32 @@ function isSameCellProp(prev: any, next: any, key: string) {
 // snapshot (not `onCell`'s object) also catches an `onCell` that returns the same object
 // with mutated values, and keeps an `onCell` returning fresh-but-equal objects stable.
 function stabilizeCellProps(
-  cache: CellPropsCache | undefined,
+  cache: CellPropsCache,
   colIndex: number,
+  columnKey: any,
   next: Record<string, any>,
 ) {
   if (next === EMPTY_CELL_PROPS) {
-    if (cache?.[colIndex]) {
-      cache[colIndex] = undefined
-    }
+    cache[colIndex] = undefined
     return next
   }
-  const prev = cache?.[colIndex]
-  if (prev && isSameRecord(prev, next, isSameCellProp)) {
-    return prev
+  const prev = cache[colIndex]
+  if (prev && reuseCellProps(prev, columnKey, next)) {
+    return prev.props
   }
-  const snapshot = { ...next }
-  NESTED_CELL_PROPS.forEach((key) => {
-    if (key in snapshot) {
-      snapshot[key] = snapshotNested(snapshot[key])
+  const props = { ...next }
+  const handlers: CellPropsEntry['handlers'] = {}
+  Object.keys(props).forEach((key) => {
+    if (NESTED_CELL_PROPS.has(key)) {
+      props[key] = snapshotNested(props[key])
+    }
+    else if (isEventHandler(key, props[key])) {
+      handlers[key] = props[key]
+      props[key] = (...args: any[]) => handlers[key]!(...args)
     }
   })
-  if (cache) {
-    cache[colIndex] = snapshot
-  }
-  return snapshot
+  cache[colIndex] = { columnKey, props, handlers }
+  return props
 }
 
 export function getCellProps<RecordType>(
@@ -117,7 +153,7 @@ export function getCellProps<RecordType>(
   index: number,
   rowKeys: (string | number)[] = [],
   expandedRowOffset = 0,
-  cellPropsCache?: CellPropsCache,
+  cellPropsCache: CellPropsCache = [],
 ) {
   const { columnsKey, nestExpandable, expanded, hasNestChildren, expandable } = rowInfo
   const tableContext = rowInfo.tableContext
@@ -177,7 +213,7 @@ export function getCellProps<RecordType>(
     key,
     fixedInfo,
     appendCellNode,
-    additionalCellProps: stabilizeCellProps(cellPropsCache, colIndex, additionalCellProps),
+    additionalCellProps: stabilizeCellProps(cellPropsCache, colIndex, key, additionalCellProps),
     hoverRowSpan,
   }
 }
@@ -219,7 +255,7 @@ const BodyRow = defineComponent<BodyRowProps<any>>({
     // A row skips re-rendering while its record keeps its identity, but `onCell` may read
     // values Vue can't track, such as a plain record mutated before the data array is
     // replaced. So each data replacement re-checks `onCell`, and the row only re-renders if
-    // a result changed. Handlers are ignored: `onCell` usually creates them on every call.
+    // a result changed. New event handlers are applied here without a render.
     const createOnCellVersion = () => {
       let version = 0
       let initialized = false
@@ -234,11 +270,10 @@ const BodyRow = defineComponent<BodyRowProps<any>>({
         // With `expandedRowOffset`, rows get new `rowKeys` and re-render anyway.
         if (!props.expandedRowInfo?.offset) {
           const changed = rowInfo.tableContext.flattenColumns.some((column: ColumnType<any>, colIndex) =>
-            column.onCell && !isSameRecord(
-              cellPropsCache[colIndex] ?? EMPTY_CELL_PROPS,
+            column.onCell && !reuseCellProps(
+              cellPropsCache[colIndex],
+              rowInfo.columnsKey.value[colIndex],
               column.onCell(props.record, props.index) ?? EMPTY_CELL_PROPS,
-              (prev, next, key) => (typeof prev === 'function' && typeof next === 'function')
-                || isSameCellProp(prev, next, key),
             ))
           if (changed) {
             version += 1

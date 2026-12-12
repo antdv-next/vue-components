@@ -1,8 +1,8 @@
 // @vitest-environment jsdom
 
 import { mount } from '@vue/test-utils'
-import { describe, expect, it } from 'vitest'
-import { h, nextTick, ref, shallowRef, triggerRef } from 'vue'
+import { describe, expect, it, vi } from 'vitest'
+import { defineComponent, h, nextTick, onBeforeUnmount, ref, shallowRef, triggerRef } from 'vue'
 import Table from '../src'
 import { getCellProps } from '../src/Body/BodyRow'
 
@@ -251,6 +251,120 @@ describe('table body re-render', () => {
     expect(wrapper.findAll('tbody tr')[4].find('td').attributes('data-name')).toBe('mutated again')
   })
 
+  it('calls the latest `onCell` handler after a plain record was mutated and the data replaced', async () => {
+    const { counts, mixin } = createUpdateCounter()
+    const calls: string[] = []
+    const record: Record<string, any> = { key: 'a', name: 'a' }
+    const data = shallowRef([record])
+    const columns = [{ dataIndex: 'name', onCell: (item: any) => ({ onClick: item.handler }) }]
+    const wrapper = mount(
+      () => h(Table, { data: data.value, columns } as any),
+      { global: { mixins: [mixin] } },
+    )
+    const clickWith = async (handler?: () => void) => {
+      record.handler = handler
+      data.value = [...data.value]
+      await nextTick()
+      await wrapper.find('tbody td').trigger('click')
+    }
+
+    await clickWith(() => calls.push('first'))
+    const updates = counts.TableCell
+    await clickWith(() => calls.push('second'))
+    expect(calls).toEqual(['first', 'second'])
+    // Swapping a handler doesn't need a render
+    expect(counts.TableCell).toBe(updates)
+
+    await clickWith(undefined)
+    expect(calls).toEqual(['first', 'second'])
+    await clickWith(() => calls.push('third'))
+    expect(calls).toEqual(['first', 'second', 'third'])
+  })
+
+  it('tracks a reactive value that `onCell` reads only after the data was replaced', async () => {
+    const active = ref(false)
+    const record: Record<string, any> = { key: 'a', name: 'a' }
+    const data = shallowRef([record])
+    const columns = [{ dataIndex: 'name', onCell: (item: any) => ({ class: item.flag && active.value ? 'on' : 'off' }) }]
+    const wrapper = mount(() => h(Table, { data: data.value, columns } as any))
+
+    record.flag = true
+    data.value = [...data.value]
+    await nextTick()
+    expect(wrapper.find('tbody td').classes()).toContain('off')
+
+    active.value = true
+    await nextTick()
+    expect(wrapper.find('tbody td').classes()).toContain('on')
+  })
+
+  it('reports an error of `onCell` after the data was replaced and keeps updating', async () => {
+    const errorHandler = vi.fn()
+    const label = ref('before')
+    const record: Record<string, any> = { key: 'a', name: 'a' }
+    const data = shallowRef([record])
+    const columns = [{
+      dataIndex: 'name',
+      onCell: (item: any) => {
+        if (item.broken) {
+          throw new Error('onCell')
+        }
+        return {}
+      },
+    }]
+    const wrapper = mount(
+      () => h('div', [h('i', label.value), h(Table, { data: data.value, columns } as any)]),
+      { global: { config: { errorHandler } } },
+    )
+
+    record.broken = true
+    data.value = [...data.value]
+    await nextTick()
+    expect(errorHandler).toHaveBeenCalled()
+
+    record.broken = false
+    label.value = 'after'
+    await nextTick()
+    expect(wrapper.find('i').text()).toBe('after')
+  })
+
+  it('keeps the handlers of a removed column while its cell unmounts', async () => {
+    const saved: string[] = []
+    const BodyCell = defineComponent({
+      emits: ['save'],
+      setup(_, { emit, slots }) {
+        onBeforeUnmount(() => emit('save'))
+        return () => h('td', slots.default?.())
+      },
+    })
+    const gen = (name: string) => ({ dataIndex: name, key: name, onCell: () => ({ onSave: () => saved.push(name) }) })
+    const columns = shallowRef(['a', 'b', 'c'].map(gen))
+    mount(() => h(Table, {
+      data: [{ key: 1 }],
+      columns: columns.value,
+      components: { body: { cell: BodyCell } },
+    } as any))
+
+    columns.value = columns.value.slice(1)
+    await nextTick()
+    expect(saved).toEqual(['a'])
+  })
+
+  it('applies a replaced function from `onCell` that is not an event handler', async () => {
+    const record: Record<string, any> = { key: 'a', name: 'a', format: () => 'first' }
+    const data = shallowRef([record])
+    const BodyCell = (props: any) => h('td', props.format())
+    BodyCell.props = ['format']
+    const columns = [{ dataIndex: 'name', onCell: (item: any) => ({ format: item.format }) }]
+    const wrapper = mount(() => h(Table, { data: data.value, columns, components: { body: { cell: BodyCell } } } as any))
+    expect(wrapper.find('tbody td').text()).toBe('first')
+
+    record.format = () => 'second'
+    data.value = [...data.value]
+    await nextTick()
+    expect(wrapper.find('tbody td').text()).toBe('second')
+  })
+
   it('applies a nested `style` / `class` from `onCell` that was mutated in place', async () => {
     const cell = shallowRef({ style: { color: 'red' }, class: ['a', { b: false }] as any[] })
     const wrapper = mount(Table, {
@@ -309,6 +423,6 @@ describe('table body re-render', () => {
       const { additionalCellProps } = getCellProps(rowInfo, {}, column, 0, 0, 0, undefined, undefined, cache)
       expect(additionalCellProps).toEqual({ 'data-day': day })
     }
-    expect(cache).toEqual([{ 'data-day': 30 }])
+    expect(cache).toHaveLength(1)
   })
 })
