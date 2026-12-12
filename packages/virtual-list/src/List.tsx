@@ -7,7 +7,7 @@ import type { ExtraRenderInfo } from './interface'
 import type { ScrollBarDirectionType, ScrollBarRef } from './ScrollBar'
 import ResizeObserver from '@v-c/resize-observer'
 import { pureAttrs } from '@v-c/util/dist/props-util'
-import { computed, defineComponent, ref, shallowRef, toRaw, toRef, unref, watch } from 'vue'
+import { computed, defineComponent, onBeforeUpdate, ref, shallowRef, toRaw, toRef, unref, watch } from 'vue'
 import Filler from './Filler'
 import useChildren from './hooks/useChildren'
 import useDiffItem from './hooks/useDiffItem'
@@ -612,6 +612,14 @@ export default defineComponent({
       },
     )
 
+    // `slots` is not reactive and the children are cached in a computed, so a
+    // replaced default slot has to invalidate them explicitly. Only the parent
+    // replaces slots, scrolling keeps the same function and the cache.
+    const renderSlot = shallowRef(slots.default)
+    onBeforeUpdate(() => {
+      renderSlot.value = slots.default
+    })
+
     const listChildren = useChildren(
       mergedData,
       start,
@@ -619,7 +627,7 @@ export default defineComponent({
       contentScrollWidth,
       offsetLeft,
       setInstanceRef,
-      (item: any, index: number, props: any) => slots.default?.({ item, index, ...props }),
+      (item: any, index: number, props: any) => renderSlot.value?.({ item, index, ...props }),
       { getKey },
     )
 
