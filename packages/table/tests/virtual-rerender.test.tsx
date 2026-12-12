@@ -2,7 +2,7 @@
 
 import { mount } from '@vue/test-utils'
 import { describe, expect, it, vi } from 'vitest'
-import { defineComponent, h, nextTick } from 'vue'
+import { defineComponent, h, nextTick, ref } from 'vue'
 import { VirtualTable } from '../src'
 
 // Render every row so the counts do not depend on real windowing.
@@ -43,6 +43,28 @@ function makeData() {
 }
 
 describe('virtual table re-render', () => {
+  it('refreshes the expanded content when expandedRowRender reads new state', async () => {
+    const label = ref('first')
+    const wrapper = mount(VirtualTable, {
+      props: {
+        columns,
+        data: makeData(),
+        rowKey: 'key',
+        scroll: { x: 200, y: 200 },
+        expandable: {
+          defaultExpandedRowKeys: ['0'],
+          expandedRowRender: () => h('p', { class: 'detail' }, label.value),
+        },
+      } as any,
+    })
+    await nextTick()
+    expect(wrapper.findAll('.detail').map(node => node.text())).toEqual(['first'])
+
+    label.value = 'second'
+    await nextTick()
+    expect(wrapper.findAll('.detail').map(node => node.text())).toEqual(['second'])
+  })
+
   it('re-renders only the changed row\'s cells with a custom `components.ExpandIcon`', async () => {
     const counts: Record<string, number> = {}
     const data = makeData()
