@@ -32,13 +32,6 @@ function getDotCount(spec: {
 }
 
 const Dots = defineComponent<DotsProps>((props) => {
-  const getCustomPaging = props.customPaging
-    ?? defaultProps.customPaging
-    ?? ((index: number) => <button type="button">{index + 1}</button>)
-  const appendDots = props.appendDots
-    ?? defaultProps.appendDots
-    ?? ((dots: VNodeChild[]) => <ul style={{ display: 'block' }}>{dots}</ul>)
-
   const clickHandler = (options: any, e?: MouseEvent) => {
     e?.preventDefault()
     props.clickHandler?.(options, e)
@@ -55,6 +48,12 @@ const Dots = defineComponent<DotsProps>((props) => {
       slideCount,
       currentSlide,
     } = toRaw(props)
+    const getCustomPaging = props.customPaging
+      ?? defaultProps.customPaging
+      ?? ((index: number) => <button type="button">{index + 1}</button>)
+    const appendDots = props.appendDots
+      ?? defaultProps.appendDots
+      ?? ((dots: VNodeChild[]) => <ul style={{ display: 'block' }}>{dots}</ul>)
     const dotCount = getDotCount({
       slideCount,
       slidesToScroll,
