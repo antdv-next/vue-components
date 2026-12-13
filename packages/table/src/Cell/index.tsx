@@ -334,7 +334,9 @@ const Cell = defineComponent<CellProps<any>>({
       // Default path: a computed auto-tracks the reactive state actually read while
       // rendering (record fields, slot deps, ...), so it never goes stale yet skips
       // recomputation when nothing relevant changed.
-      const contentMemo = computed<CellContent>((prev) => {
+      let contentFresh = false
+      const createContentMemo = () => computed<CellContent>((prev) => {
+        contentFresh = true
         const next = renderContent()
         // A new `render` with the same result is no change for `bodyCell`
         return prev
@@ -344,15 +346,45 @@ const Cell = defineComponent<CellProps<any>>({
           ? prev
           : next
       })
-      let customMemo: ComputedRef<any> | undefined
-      readContent = () => {
-        const content = contentMemo.value
-        // Most cells have no `bodyCell`, so don't create the second computed for them
-        if (!getRenderCell()) {
-          return content
+      let contentMemo = createContentMemo()
+      // A record that isn't reactive may have been changed in place, which the memo can't
+      // see. So whenever `bodyCell` runs again, the content it goes with is read again too,
+      // unless that has just happened.
+      const refreshContent = () => {
+        if (!contentFresh) {
+          contentMemo = createContentMemo()
         }
-        customMemo ??= computed(() => renderCustomContent(() => contentMemo.value.rawChildNode))
-        return { ...content, rawChildNode: customMemo.value ?? content.rawChildNode }
+      }
+      let hasCellProps = false
+      let customMemo: ComputedRef<{ node: any }> | undefined
+      // Vue may run this before the render, to find out whether one is needed. The new object
+      // makes sure that it is: the content may differ even if `bodyCell` returns the same.
+      const createCustomMemo = () => computed(() => {
+        let running = true
+        const node = renderCustomContent(() => {
+          if (running) {
+            refreshContent()
+          }
+          return contentMemo.value.rawChildNode
+        })
+        running = false
+        if (node === undefined || hasCellProps) {
+          refreshContent()
+        }
+        return { node }
+      })
+      readContent = () => {
+        let content = contentMemo.value
+        // Most cells have no `bodyCell`, so don't create the second computed for them
+        if (getRenderCell()) {
+          customMemo ??= createCustomMemo()
+          const { node } = customMemo.value
+          content = contentMemo.value
+          hasCellProps = !!content.legacyCellProps
+          content = { ...content, rawChildNode: node ?? content.rawChildNode }
+        }
+        contentFresh = false
+        return content
       }
     }
 

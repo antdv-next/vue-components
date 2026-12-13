@@ -327,6 +327,48 @@ describe.each([
     expect(spy).not.toHaveBeenCalled()
   })
 
+  // Vue can't track a plain record, but `bodyCell` must not get an old `text` next to it.
+  it.each([
+    ['is replaced', true],
+    ['depends on a changed value', false],
+  ])('reads a plain record again when `bodyCell` %s', async (_, replaced) => {
+    const render = vi.fn((value: string) => `[${value}]`)
+    const usesText = ({ text, record }: any) => `${text}/${record.a}`
+    const usesDefault = () => undefined
+
+    const run = async (extra: Record<string, any>, cell: (ctx: any) => any) => {
+      const version = ref(0)
+      const createBodyCell = () => (ctx: any) => {
+        void version.value
+        return cell(ctx)
+      }
+      const rows = [{ key: '0', a: 'old' }]
+      const columns = [{ title: 'A', dataIndex: 'a', key: 'a', width: 100, ...extra }]
+      const wrapper = mount(Component, { props: { ...extraProps, columns, data: rows, bodyCell: createBodyCell() } })
+      const result = [] as string[]
+      for (const value of ['new', 'newer']) {
+        rows[0].a = value
+        if (replaced) {
+          await wrapper.setProps({ data: [...rows], bodyCell: createBodyCell() })
+        }
+        else {
+          version.value += 1
+          await nextTick()
+        }
+        result.push(wrapper.find('[data-row-key="0"] .vc-table-cell').text())
+      }
+      return result
+    }
+
+    expect(await run({}, usesText)).toEqual(['new/new', 'newer/newer'])
+    expect(await run({}, usesDefault)).toEqual(['new', 'newer'])
+    expect(await run({ render }, usesText)).toEqual(['[new]/new', '[newer]/newer'])
+    render.mockClear()
+    expect(await run({ render }, usesDefault)).toEqual(['[new]', '[newer]'])
+    // Once for the mount and once for each update
+    expect(render).toHaveBeenCalledTimes(3)
+  })
+
   it('asks `shouldCellUpdate` when a column changes', async () => {
     const make = (title: string, update: boolean) =>
       [{ title, dataIndex: 'a', key: 'a', width: 100, shouldCellUpdate: () => update }]
