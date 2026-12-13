@@ -83,6 +83,7 @@ const VirtualCell = defineComponent<VirtualCellProps<any>>({
         colIndex,
         indent,
         index,
+        component,
         undefined,
         undefined,
         cellPropsCache,

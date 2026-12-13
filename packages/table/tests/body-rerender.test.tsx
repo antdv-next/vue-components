@@ -2,8 +2,8 @@
 
 import { mount } from '@vue/test-utils'
 import { describe, expect, it, vi } from 'vitest'
-import { defineComponent, h, nextTick, onBeforeUnmount, ref, shallowRef, triggerRef } from 'vue'
-import Table from '../src'
+import { computed, defineComponent, h, nextTick, onBeforeUnmount, ref, shallowRef, triggerRef } from 'vue'
+import Table, { VirtualTable } from '../src'
 import { getCellProps } from '../src/Body/BodyRow'
 
 // Counts component re-renders (`updated` hooks) by component name, so the tests
@@ -389,6 +389,53 @@ describe('table body re-render', () => {
     expect(td().classes()).toContain('b')
   })
 
+  it('applies a fallback array in `onCell` `style` that was mutated in place', async () => {
+    const style = shallowRef({ color: ['red', 'green'] })
+    const columns = makeColumns({ onCell: () => ({ style: style.value }) })
+    const data = makeData()
+    const wrapper = mount(() => h(Table, { columns, data } as any))
+    const color = () => wrapper.find<HTMLTableCellElement>('tbody td').element.style.color
+    expect(color()).toBe('green')
+
+    style.value.color[1] = 'blue'
+    triggerRef(style)
+    await nextTick()
+    expect(color()).toBe('blue')
+  })
+
+  it('applies sparse arrays and inherited keys in `onCell` `class`', async () => {
+    const list: string[] = []
+    list[1] = 'b'
+    const cls = shallowRef([list, Object.create({ base: true }, { own: { value: true, enumerable: true } })])
+    const columns = makeColumns({ onCell: () => ({ class: cls.value }) })
+    const data = makeData()
+    const wrapper = mount(() => h(Table, { columns, data } as any))
+    const classes = () => wrapper.find('tbody td').classes()
+    expect(classes()).toEqual(expect.arrayContaining(['b', 'base', 'own']))
+
+    list[0] = 'a'
+    triggerRef(cls)
+    await nextTick()
+    expect(classes()).toEqual(expect.arrayContaining(['a', 'b']))
+  })
+
+  it('accepts circular values in a `class` object from `onCell`', async () => {
+    const record: Record<string, any> = { key: 'a', c0: 'a' }
+    record.self = record
+    record.children = [record]
+    const onCell = (item: any) => ({ class: { self: item.self, list: item.children, flag: item.flag } })
+    const columns = makeColumns({ onCell })
+    const expandable = { childrenColumnName: 'none' }
+    const data = shallowRef([record])
+    const wrapper = mount(() => h(Table, { columns, data: data.value, expandable } as any))
+    expect(wrapper.find('tbody td').classes()).toEqual(expect.arrayContaining(['self', 'list']))
+
+    record.flag = true
+    data.value = [record]
+    await nextTick()
+    expect(wrapper.find('tbody td').classes()).toContain('flag')
+  })
+
   it('skips cell updates when `onCell` returns an equal nested `style`', async () => {
     const counter = createUpdateCounter()
     const wrapper = mount(Table, {
@@ -420,9 +467,121 @@ describe('table body re-render', () => {
     for (let day = 1; day <= 30; day += 1) {
       rowInfo.columnsKey.value = [`day-${day}`]
       const column = { onCell: () => ({ 'data-day': day }) } as any
-      const { additionalCellProps } = getCellProps(rowInfo, {}, column, 0, 0, 0, undefined, undefined, cache)
+      const { additionalCellProps } = getCellProps(rowInfo, {}, column, 0, 0, 0, 'td', undefined, undefined, cache)
       expect(additionalCellProps).toEqual({ 'data-day': day })
     }
     expect(cache).toHaveLength(1)
+  })
+})
+
+// A custom cell component gets the functions of `onCell` as props, so it may do more with
+// them than listen to an event.
+describe.each([false, true])('custom cell component with `onCell` functions (virtual: %s)', (virtual) => {
+  const tag = virtual ? 'div' : 'td'
+  const Comp: any = virtual ? VirtualTable : Table
+  const column = { key: 'name', dataIndex: 'name', width: 140 }
+
+  function mountTable(getProps: () => Record<string, any>) {
+    return mount(() => h(Comp, { scroll: virtual ? { x: 140, y: 250 } : undefined, ...getProps() }))
+  }
+
+  it('updates a computed that calls the function', async () => {
+    const BodyCell = defineComponent({
+      props: { onFormat: Function },
+      setup(props) {
+        const text = computed(() => props.onFormat?.())
+        return () => h(tag, { class: 'probe' }, text.value)
+      },
+    })
+    const data = shallowRef([{ key: 'a', name: 'first' }])
+    const columns = [{ ...column, onCell: (record: any) => ({ onFormat: () => record.name }) }]
+    const components = { body: { cell: BodyCell } }
+    const wrapper = mountTable(() => ({ columns, data: data.value, components }))
+    await nextTick()
+    expect(wrapper.find('.probe').text()).toBe('first')
+
+    data.value = [{ key: 'a', name: 'second' }]
+    await nextTick()
+    expect(wrapper.find('.probe').text()).toBe('second')
+  })
+
+  it('applies a new function after a plain record was mutated and the data replaced', async () => {
+    const BodyCell = defineComponent({
+      props: { onFormat: Function },
+      setup: props => () => h(tag, { class: 'probe' }, props.onFormat?.()),
+    })
+    const record: Record<string, any> = { key: 'a', format: () => 'first' }
+    const data = shallowRef([record])
+    const columns = ['cell', 'scope'].map(key => ({
+      ...column,
+      key,
+      rowScope: key === 'scope' ? 'row' : undefined,
+      onCell: (item: any) => ({ onFormat: item.format }),
+    }))
+    const components = { body: { cell: BodyCell } }
+    const wrapper = mountTable(() => ({ columns, data: data.value, components }))
+    await nextTick()
+    const read = () => wrapper.findAll('.probe').map(cell => cell.text())
+    expect(read()).toEqual(['first', 'first'])
+
+    record.format = () => 'second'
+    data.value = [record]
+    await nextTick()
+    expect(read()).toEqual(['second', 'second'])
+  })
+
+  it('passes the function itself, with its receiver', async () => {
+    const onFormat = vi.fn(function (this: any, text: string) {
+      return this.prefix + text
+    })
+    const BodyCell = defineComponent({
+      props: { onFormat: Function },
+      setup: props => () => h(tag, { class: 'probe' }, props.onFormat?.call({ prefix: '$' }, '12')),
+    })
+    const columns = [{ ...column, onCell: () => ({ onFormat }) }]
+    const wrapper = mountTable(() => ({ columns, data: [{ key: 'a' }], components: { body: { cell: BodyCell } } }))
+    await nextTick()
+    expect(wrapper.find('.probe').text()).toBe('$12')
+  })
+
+  it('saves through the previous function while the cell component is replaced, then uses the new one', async () => {
+    const saved: string[] = []
+    const Editor = defineComponent({
+      emits: ['click'],
+      setup(_, { emit }) {
+        onBeforeUnmount(() => emit('click'))
+        return () => h(tag, { class: 'editor' })
+      },
+    })
+    const mode = ref('edit')
+    const columns = [{
+      ...column,
+      onCell: () => {
+        const current = mode.value
+        return { 'data-cell': 'a', 'onClick': () => saved.push(current) }
+      },
+    }]
+    const data = [{ key: 'a' }]
+    const wrapper = mountTable(() => ({
+      columns,
+      data,
+      components: { body: { cell: mode.value === 'edit' ? Editor : tag } },
+    }))
+    await nextTick()
+    expect(wrapper.find('.editor').exists()).toBe(true)
+
+    // From a custom cell to a native one
+    mode.value = 'view'
+    await nextTick()
+    expect(wrapper.find('.editor').exists()).toBe(false)
+    expect(saved).toEqual(['edit'])
+
+    await wrapper.find('[data-cell]').trigger('click')
+    expect(saved).toEqual(['edit', 'view'])
+
+    mode.value = 'view again'
+    await nextTick()
+    await wrapper.find('[data-cell]').trigger('click')
+    expect(saved).toEqual(['edit', 'view', 'view again'])
   })
 })
