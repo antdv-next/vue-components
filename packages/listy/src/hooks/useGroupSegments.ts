@@ -18,10 +18,11 @@ export interface GroupSegmentItem {
  * segments representing consecutive runs of items that share the same group key.
  */
 export default function useGroupSegments(
-  data: any[],
-  group: Group | undefined,
+  getData: () => any[],
+  getGroup: () => Group | undefined,
 ): ComputedRef<Map<any, GroupSegmentItem[]>> {
   return computed(() => {
+    const group = getGroup()
     // ============================== Init ================================
     const map = new Map<any, GroupSegmentItem[]>()
     // ============================ No Group ==============================
@@ -30,7 +31,7 @@ export default function useGroupSegments(
     }
 
     // ============================= Collect ==============================
-    data.forEach((item, index) => {
+    getData().forEach((item, index) => {
       const groupKey = typeof group.key === 'function' ? group.key(item) : group.key
       const groupItems = map.get(groupKey)
       const groupSegmentItem = { item, index }

@@ -92,15 +92,20 @@ export default function useExpand<RecordType>(
   })()
   const innerExpandedKeys = ref<Key[]>(initialExpandedKeys)
 
+  const getExpandedKeyList = (): readonly Key[] =>
+    expandableConfig.value.expandedRowKeys || innerExpandedKeys.value || []
+
   // `expandableConfig` is rebuilt whenever any prop changes (including `data`), because
   // `getExpandableProps` spreads all props, so this computed re-runs on every data update.
   // Reuse the previous Set while the keys' contents are unchanged; otherwise every data
   // update hands every row a new Set and re-renders them all. Comparing contents (not the
   // array reference) iterates the source on every run, so in-place mutations of a reactive
   // keys array stay tracked, and it does not rely on computed value equality (Vue < 3.4).
+  // The reused Set may hold an older key order, so only use it for lookups; events start
+  // from `getExpandedKeyList()`.
   let lastExpandedKeys: Set<Key> | undefined
   const mergedExpandedKeys = computed(() => {
-    const source: readonly Key[] = expandableConfig.value.expandedRowKeys || innerExpandedKeys.value || []
+    const source = getExpandedKeyList()
     // Build the Set first so duplicate keys in `source` cannot make a different key set
     // look unchanged (e.g. ['a', 'b'] -> ['a', 'a']).
     const next = new Set(source)
@@ -116,7 +121,7 @@ export default function useExpand<RecordType>(
     const data = unref(mergedData) || []
     const rowKey = unref(getRowKey)(record, data.indexOf(record))
 
-    const newExpandedKeys = new Set(mergedExpandedKeys.value)
+    const newExpandedKeys = new Set(getExpandedKeyList())
     const hasKey = newExpandedKeys.has(rowKey)
     if (hasKey) {
       newExpandedKeys.delete(rowKey)
@@ -165,7 +170,7 @@ export default function useExpand<RecordType>(
     }
 
     const nextExpanded = !allExpanded.value
-    const nextExpandedKeys = new Set(mergedExpandedKeys.value)
+    const nextExpandedKeys = new Set(getExpandedKeyList())
     expandableRows.value.forEach(({ key }) => {
       if (nextExpanded) {
         nextExpandedKeys.add(key)

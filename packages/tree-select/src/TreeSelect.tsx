@@ -684,7 +684,7 @@ const TreeSelect = defineComponent<TreeSelectProps>({
       halfCheckedKeys: rawHalfCheckedValues.value as any,
       treeDefaultExpandAll: props.treeDefaultExpandAll,
       treeExpandedKeys: props.treeExpandedKeys as any,
-      treeDefaultExpandedKeys: props.treeDefaultExpandedKeys || [],
+      treeDefaultExpandedKeys: props.treeDefaultExpandedKeys,
       onTreeExpand: props.onTreeExpand,
       treeIcon: props.treeIcon,
       treeMotion: props.treeMotion,

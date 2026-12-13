@@ -86,9 +86,9 @@ const BodyLine = defineComponent<BodyLineProps<any>>({
               prefixCls={tableContext.prefixCls}
               className={clsx(rowCellCls, { [`${rowCellCls}-fixed`]: tableContext.fixColumn })}
               additionalProps={additionalProps}
-            >
-              {expandContent}
-            </Cell>
+              // A prop, not a slot: the content memo of Cell can't see a slot change
+              children={expandContent}
+            />
           </RowComponent>
         )
       }
@@ -147,6 +147,7 @@ const BodyLine = defineComponent<BodyLineProps<any>>({
                 getHeight={getHeight}
                 className={tableClassNames?.body?.cell}
                 style={tableStyles?.body?.cell}
+                flattenItem={column.onCell ? data : undefined}
               />
             )
           })}

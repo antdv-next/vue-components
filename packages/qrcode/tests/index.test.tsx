@@ -35,4 +35,19 @@ describe('qrcode render', () => {
     })
     expect(wrapper.find('canvas').attributes('aria-label')).toBe('Test QR Code')
   })
+
+  it.each([
+    ['QRCodeSVG', QRCodeSVG, 'image'],
+    ['QRCodeCanvas', QRCodeCanvas, 'img'],
+  ])('%s should remove the image when imageSettings is removed', async (_, Comp, selector) => {
+    const imageSettings = { src: 'data:image/png;base64,', width: 10, height: 10, excavate: true }
+    const wrapper = mount(Comp as any, { props: { value: 'https://www.baidu.com', imageSettings } })
+    expect(wrapper.find(selector).exists()).toBe(true)
+
+    await wrapper.setProps({ imageSettings: undefined })
+    expect(wrapper.find(selector).exists()).toBe(false)
+
+    await wrapper.setProps({ imageSettings })
+    expect(wrapper.find(selector).exists()).toBe(true)
+  })
 })

@@ -19,10 +19,10 @@ export default defineComponent<VirtualListProps>((props, { expose, attrs }) => {
   // =============================== Refs ===============================
   const listRef = ref<VcVirtualListRef | null>(null)
   // =============================== Data ===============================
-  const groupData = useGroupSegments(props.data, props.group)
+  const groupData = useGroupSegments(() => props.data, () => props.group)
 
   // =============================== Keys ===============================
-  const getItemKey = useItemKey(props.rowKey)
+  const getItemKey = useItemKey(() => props.rowKey)
 
   // ============================== Rows ================================
   const flattenRows = computed(() => useFlattenRows(

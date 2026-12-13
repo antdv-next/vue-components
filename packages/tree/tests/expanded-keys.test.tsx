@@ -1,6 +1,6 @@
 import { mount } from '@vue/test-utils'
 import { describe, expect, it, vi } from 'vitest'
-import { nextTick } from 'vue'
+import { nextTick, reactive } from 'vue'
 import Tree from '../src'
 
 const treeData = [
@@ -16,6 +16,18 @@ function visibleNodes(wrapper: ReturnType<typeof mount>) {
 }
 
 describe('tree controlled expandedKeys', () => {
+  it.each([true, false])('follows an in-place mutation of expandedKeys (autoExpandParent: %s)', async (autoExpandParent) => {
+    const keys = reactive<string[]>([])
+    const wrapper = mount(() => (
+      <Tree treeData={treeData as any} expandedKeys={keys} autoExpandParent={autoExpandParent} />
+    ))
+    expect(visibleNodes(wrapper)).toBe(1)
+
+    keys.push('parent')
+    await nextTick()
+    expect(visibleNodes(wrapper)).toBe(2)
+  })
+
   it('expands on click when uncontrolled', async () => {
     const wrapper = mount(() => <Tree treeData={treeData as any} />)
     expect(visibleNodes(wrapper)).toBe(1)

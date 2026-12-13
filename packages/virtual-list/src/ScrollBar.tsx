@@ -65,8 +65,17 @@ export default defineComponent<ScrollBarProps>({
     const thumbRef = shallowRef<HTMLDivElement>()
 
     // ======================= Visible ========================
-    const visible = ref(props.showScrollBar === 'optional' ? true : props.showScrollBar)
+    const getInitVisible = () => props.showScrollBar === 'optional' ? true : props.showScrollBar
+    const visible = ref(getInitVisible())
     let visibleTimeout: ReturnType<typeof setTimeout> | null = null
+
+    watch(() => props.showScrollBar, () => {
+      if (visibleTimeout) {
+        clearTimeout(visibleTimeout)
+        visibleTimeout = null
+      }
+      visible.value = getInitVisible()
+    })
 
     const delayHidden = () => {
       // Don't auto-hide if showScrollBar is explicitly true or false

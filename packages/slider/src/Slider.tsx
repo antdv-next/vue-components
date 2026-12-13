@@ -311,7 +311,6 @@ const Slider = defineComponent<SliderProps>((props = sliderDefaults, {
     if (!isEqual(cloneNextValues, rawValues.value, true)) {
       const triggerValue = getTriggerValue(cloneNextValues)
       emit('change', triggerValue)
-      props.onChange?.(triggerValue)
     }
 
     mergedValue.value = cloneNextValues as ValueType
@@ -324,13 +323,11 @@ const Slider = defineComponent<SliderProps>((props = sliderDefaults, {
 
     const finishValue = getTriggerValue(rawValues.value)
     emit('afterChange', finishValue)
-    props.onAfterChange?.(finishValue)
     warning(
       !props.onAfterChange,
       '[vc-slider] `onAfterChange` is deprecated. Please use `onChangeComplete` instead.',
     )
     emit('changeComplete', finishValue)
-    props.onChangeComplete?.(finishValue)
   }
 
   // rc-slider#1069: derive whole-slider `disabled` and `hasDisabledHandle` from
@@ -354,7 +351,6 @@ const Slider = defineComponent<SliderProps>((props = sliderDefaults, {
 
     const triggerValue = getTriggerValue(cloneNextValues)
     emit('beforeChange', triggerValue)
-    props.onBeforeChange?.(triggerValue)
     triggerChange(cloneNextValues)
 
     const nextFocusIndex = Math.max(0, index - 1)
@@ -455,8 +451,7 @@ const Slider = defineComponent<SliderProps>((props = sliderDefaults, {
       }
 
       const nextValue = getTriggerValue(cloneNextValues)
-      // emit('beforeChange', nextValue)
-      props.onBeforeChange?.(nextValue)
+      emit('beforeChange', nextValue)
       triggerChange(cloneNextValues)
 
       if (e) {
@@ -465,14 +460,12 @@ const Slider = defineComponent<SliderProps>((props = sliderDefaults, {
         onStartDrag(e, focusIndex, cloneNextValues)
       }
       else {
-        // emit('afterChange', nextValue)
-        props.onAfterChange?.(nextValue)
+        emit('afterChange', nextValue)
         warning(
           !props.onAfterChange,
           '[vc-slider] `onAfterChange` is deprecated. Please use `onChangeComplete` instead.',
         )
         emit('changeComplete', nextValue)
-        props.onChangeComplete?.(nextValue)
       }
     }
   }
@@ -523,7 +516,6 @@ const Slider = defineComponent<SliderProps>((props = sliderDefaults, {
 
       const currentValue = getTriggerValue(rawValues.value)
       emit('beforeChange', currentValue)
-      props.onBeforeChange?.(currentValue)
       triggerChange(next.values)
 
       keyboardValue.value = { value: next.value, index: valueIndex }
@@ -558,7 +550,6 @@ const Slider = defineComponent<SliderProps>((props = sliderDefaults, {
     onStartDrag(e, valueIndex)
     const triggerValue = getTriggerValue(rawValues.value)
     emit('beforeChange', triggerValue)
-    props.onBeforeChange?.(triggerValue)
   }
 
   // Auto focus for updated handle

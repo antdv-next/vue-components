@@ -365,6 +365,20 @@ export function generateTrigger(PortalComponent: any = Portal) {
         }
       })
 
+      // `show` hands over a snapshot of the options. Keep the shared popup in sync
+      // when they change while it is open; the provider ignores other triggers.
+      if (uniqueContext?.update) {
+        watch(
+          () => props.unique && targetEle.value && !parentContext?.value ? getUniqueOptions() : null,
+          (nextOptions) => {
+            if (nextOptions) {
+              uniqueContext.update?.(nextOptions as any)
+            }
+          },
+          { flush: 'post' },
+        )
+      }
+
       // Handlers read the open state straight from `mergedOpen`; no mirror ref.
       const openRef = mergedOpen
 

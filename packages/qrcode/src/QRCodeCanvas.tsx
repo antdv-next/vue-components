@@ -38,7 +38,6 @@ export const QRCodeCanvas = defineComponent<QRPropsCanvas>({
       } = props
       return { value, level, minVersion, includeMargin, marginSize, imageSettings, size, boostLevel }
     }))
-    let img: VNode | null = null
 
     watchEffect(() => {
       const {
@@ -130,6 +129,7 @@ export const QRCodeCanvas = defineComponent<QRPropsCanvas>({
       const { size = DEFAULT_SIZE, title } = toRaw(props)
       const canvasStyle = { height: `${size}px`, width: `${size}px` }
 
+      let img: VNode | null = null
       if (imgSrc.value != null) {
         img = (
           <img

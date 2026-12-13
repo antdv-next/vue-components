@@ -67,6 +67,9 @@ export const QRCodeSVG = defineComponent<QRPropsSVG>({
           />
         )
       }
+      else {
+        image.value = null
+      }
 
       fgPath.value = generatePath(cellsToDraw, margin)
     })
