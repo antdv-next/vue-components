@@ -56,7 +56,7 @@ import { getTargetScrollBarSize } from '@v-c/util/dist/getScrollBarSize'
 import isEqual from '@v-c/util/dist/isEqual'
 import pickAttrs from '@v-c/util/dist/pickAttrs'
 import { filterEmpty, getAttrStyleAndClass } from '@v-c/util/dist/props-util'
-import { computed, defineComponent, isVNode, nextTick, onMounted, reactive, ref, shallowRef, watch, watchEffect } from 'vue'
+import { computed, defineComponent, effect, isVNode, nextTick, onMounted, reactive, ref, shallowRef, stop, watch, watchEffect } from 'vue'
 import Body from './Body'
 import ColGroup from './ColGroup'
 import { EXPAND_COLUMN, INTERNAL_HOOKS } from './constant'
@@ -162,39 +162,6 @@ const defaults = {
   rowHoverable: true,
 } as any
 
-function isSameSlotChildren(prev: any, next: any): boolean {
-  if (prev === next) {
-    return true
-  }
-  if (!Array.isArray(prev) || !Array.isArray(next) || prev.length !== next.length) {
-    return false
-  }
-  for (let i = 0; i < prev.length; i += 1) {
-    const a = prev[i]
-    const b = next[i]
-    if (!isVNode(a) || !isVNode(b) || a.type !== b.type || a.key !== b.key) {
-      return false
-    }
-    // Nested column groups carry slot functions as children: those are new on
-    // every render, so a group always counts as changed (same as before).
-    if (a.children !== b.children) {
-      return false
-    }
-    const ap = a.props || {}
-    const bp = b.props || {}
-    const keys = Object.keys(ap)
-    if (keys.length !== Object.keys(bp).length) {
-      return false
-    }
-    for (const key of keys) {
-      if (ap[key] !== bp[key]) {
-        return false
-      }
-    }
-  }
-  return true
-}
-
 const Table = defineComponent<TableProps<DefaultRecordType>>((props = defaults, { attrs, slots, expose }) => {
   const mergedData = shallowRef(props.data || EMPTY_DATA)
   watch(() => props.data, () => {
@@ -245,7 +212,11 @@ const Table = defineComponent<TableProps<DefaultRecordType>>((props = defaults, 
 
   const componentWidth = ref(0)
 
-  const slotChildren = shallowRef<any>(null)
+  // Set by the render function: `slots` is not reactive, and must not be called during setup.
+  // The computed runs the slot again only when the slot itself or something it reads changes,
+  // so inline `render` functions stay the same when only the table renders.
+  const columnsSlot = shallowRef<typeof slots.default>()
+  const slotChildren = computed(() => columnsSlot.value?.())
 
   const fullTableRef = ref<HTMLDivElement | null>(null)
   const scrollHeaderRef = ref<any>(null)
@@ -671,7 +642,7 @@ const Table = defineComponent<TableProps<DefaultRecordType>>((props = defaults, 
   const tableContext = reactive<any>({})
   useProvideTableContext(tableContext)
 
-  watchEffect(() => {
+  const syncTableContext = () => {
     tableContext.scrollX = mergedScrollX.value
     tableContext.scrollInfo = scrollInfo.value
     tableContext.classNames = props.classNames
@@ -718,18 +689,28 @@ const Table = defineComponent<TableProps<DefaultRecordType>>((props = defaults, 
     tableContext.measureRowRender = props.measureRowRender
     tableContext.headerCell = props.headerCell
     tableContext.bodyCell = props.bodyCell
-  })
+  }
+  watchEffect(syncTableContext)
+
+  let currentSlot: typeof slots.default
+  const updateColumnsSlot = () => {
+    // Compare with a plain variable: reading `columnsSlot` would make the render depend on
+    // what it writes, and inline `render` or column groups would then loop forever.
+    if (props.columns || currentSlot === slots.default) {
+      return
+    }
+    currentSlot = slots.default
+    columnsSlot.value = currentSlot
+    // The children of this render need the new columns now. The `watchEffect` above runs
+    // after it, and never on the server. `effect` keeps these reads out of the render's own.
+    stop(effect(syncTableContext))
+  }
+
   const setScrollBodyRef = (el: any) => {
     scrollBodyRef.value = el
   }
   return () => {
-    const nextSlotChildren = slots.default?.()
-    // Column children are vnodes recreated on every render. Rebuilding the
-    // column objects for an unchanged list would re-render every row, so only
-    // publish them when their shape (type / key / props) actually differs.
-    if (!isSameSlotChildren(slotChildren.value, nextSlotChildren)) {
-      slotChildren.value = nextSlotChildren
-    }
+    updateColumnsSlot()
     const { className: attrClassName, style: attrStyle, restAttrs } = getAttrStyleAndClass(attrs)
     const renderFixedHeaderTable = (fixedHolderPassProps: FixedHeaderProps<any>) => {
       return (

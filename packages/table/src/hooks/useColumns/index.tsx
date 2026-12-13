@@ -16,7 +16,7 @@ import type {
 import type { ResizedWidth } from '../useResizableColumns'
 import { warning } from '@v-c/util'
 import { flattenChildren } from '@v-c/util/dist/props-util'
-import { computed, h, isVNode, toRaw, unref } from 'vue'
+import { computed, h, isVNode, toRaw, unref, withCtx } from 'vue'
 import { EXPAND_COLUMN } from '../../constant'
 import { DefaultExpandIcon } from '../../utils/expandUtil'
 import { INTERNAL_COL_DEFINE } from '../../utils/legacyUtil'
@@ -43,12 +43,31 @@ export function convertChildrenToColumns<RecordType>(children: any): ColumnsType
       }
 
       if (nodeChildren?.default) {
-        column.children = convertChildrenToColumns(nodeChildren.default())
+        // The group is never mounted, so Vue did not bind its slot to the owner. The slot
+        // needs that for `resolveComponent` and refs, as it can run outside of a render.
+        column.children = convertChildrenToColumns(withCtx(nodeChildren.default, nodeChildren._ctx)())
       }
 
       return column
     })
     .filter(Boolean)
+}
+
+/** Compare columns converted from children: by field, and groups by their leaves. */
+function isSameColumns(prev: ColumnsType<any>, next: ColumnsType<any>): boolean {
+  return prev.length === next.length && prev.every((prevColumn: any, index) => {
+    const nextColumn: any = next[index]
+    const keys = Object.keys(prevColumn)
+    return keys.length === Object.keys(nextColumn).length && keys.every((key) => {
+      const prevValue = prevColumn[key]
+      const nextValue = nextColumn[key]
+      return Object.is(prevValue, nextValue)
+        || (key === 'children'
+          && Array.isArray(prevValue)
+          && Array.isArray(nextValue)
+          && isSameColumns(prevValue, nextValue))
+    })
+  })
 }
 
 function filterHiddenColumns<RecordType>(columns: ColumnsType<RecordType>): ColumnsType<RecordType> {
@@ -105,7 +124,8 @@ export default function useColumns<RecordType>(
   options: {
     prefixCls?: Ref<string> | string
     columns?: Ref<ColumnsType<RecordType> | undefined> | ColumnsType<RecordType>
-    children?: any
+    /** Column vnodes, used when there are no `columns`. */
+    children?: Ref<any> | any
     expandable: Ref<boolean> | boolean
     expandedKeys: Ref<Set<Key>> | Set<Key>
     columnTitle?: Ref<ExpandColumnTitle | undefined> | ExpandColumnTitle
@@ -133,9 +153,15 @@ export default function useColumns<RecordType>(
   /** Leaf columns before resize widths and scroll-width filling are applied. */
   sourceFlattenColumns: Ref<readonly ColumnType<RecordType>[]>,
 ] {
+  // Column vnodes and group slots are new on every render of the owner. Keep the previous
+  // columns while they are equal: new ones would render every row again.
+  const childrenColumns = computed<ColumnsType<RecordType>>((prev) => {
+    const next = convertChildrenToColumns<RecordType>(unref(options.children))
+    return prev && isSameColumns(prev, next) ? prev : next
+  })
+
   const baseColumns = computed<ColumnsType<RecordType>>(() => {
-    const cols = unref(options.columns)
-    const newColumns = cols || convertChildrenToColumns(options.children) || []
+    const newColumns = unref(options.columns) || childrenColumns.value
     return filterHiddenColumns(newColumns.slice())
   })
 
