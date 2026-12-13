@@ -18,6 +18,7 @@ import type { NodeListRef } from './NodeList'
 import type { AllowDrop } from './util'
 import { clsx } from '@v-c/util'
 import useMergedState from '@v-c/util/dist/hooks/useMergedState'
+import { useSlotData } from '@v-c/util/dist/hooks/useSlotData'
 import KeyCode from '@v-c/util/dist/KeyCode'
 import pickAttrs from '@v-c/util/dist/pickAttrs'
 import warning from '@v-c/util/dist/warning'
@@ -221,21 +222,9 @@ const Tree = defineComponent<TreeProps>(
 
     const mergedFieldNames = computed(() => fillFieldNames(props.fieldNames))
 
-    const slotTreeData = shallowRef<any[]>([])
-    const slotTreeDataSignature = ref('')
+    const { data: slotTreeData, activate: activateSlotTreeData } = useSlotData<any>(slots, convertTreeToData)
 
     const mergedTreeData = computed(() => props.treeData || slotTreeData.value)
-
-    const getTreeDataSignature = (data: any[]) => {
-      const dig = (list: any[]): string => {
-        return (list || []).map((node) => {
-          const key = String(node?.key)
-          const children = node?.children
-          return `${key}{${children?.length ? dig(children) : ''}}`
-        }).join('|')
-      }
-      return dig(data)
-    }
 
     watchEffect(() => {
       warningWithoutKey(mergedTreeData.value as any, mergedFieldNames.value)
@@ -1233,15 +1222,10 @@ const Tree = defineComponent<TreeProps>(
     return () => {
       const { treeData } = toRaw(props)
       if (!treeData) {
-        const parsed = convertTreeToData(slots.default?.())
-        const signature = getTreeDataSignature(parsed as any)
-        if (signature !== slotTreeDataSignature.value) {
-          slotTreeDataSignature.value = signature
-          slotTreeData.value = parsed as any
-          if (pendingSlotInitExpand && parsed.length) {
-            pendingSlotInitExpand = false
-            expandedKeys.value = getInitExpandedKeys()
-          }
+        activateSlotTreeData()
+        if (pendingSlotInitExpand && slotTreeData.value.length) {
+          pendingSlotInitExpand = false
+          expandedKeys.value = getInitExpandedKeys()
         }
       }
       else {

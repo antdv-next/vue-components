@@ -6,8 +6,9 @@ import type { OptionProps } from './Option'
 import { BaseInput } from '@v-c/input'
 import TextArea from '@v-c/textarea'
 import { clsx, isVueRenderable, KeyCode, omit, useAllowClear, useId } from '@v-c/util'
-import { toArray } from '@v-c/util/dist/Children/toArray'
-import { filterEmpty, getAttrStyleAndClass } from '@v-c/util/dist/props-util'
+import { useSlotData } from '@v-c/util/dist/hooks/useSlotData'
+import { getAttrStyleAndClass } from '@v-c/util/dist/props-util'
+import { getNodeChildren, getNodeProps } from '@v-c/util/dist/vnode'
 import { computed, defineComponent, shallowRef, toRaw, watch } from 'vue'
 import { useUnstableContext } from './context'
 import useEffectState from './hooks/useEffectState'
@@ -219,13 +220,11 @@ const InternalMentions = defineComponent<InternalMentionsProps>(
     const mergedMeasurePrefix = computed(() => mergedMeasuringInfo.value[2] as string)
     const mergedMeasureLocation = computed(() => mergedMeasuringInfo.value[3] as number)
 
-    const children = computed(() => {
-      const _child = slots?.default ? slots?.default?.() : []
-      if (_child) {
-        return filterEmpty(_child).filter(Boolean)
-      }
-      return _child
-    })
+    const { data: childrenOptions, activate: activateChildrenOptions } = useSlotData(slots, nodes =>
+      nodes.map((node) => {
+        const nodeProps = getNodeProps(node, ['disabled'])
+        return { ...nodeProps, label: getNodeChildren(node) ?? nodeProps.label, key: node.key } as Record<string, any>
+      }))
 
     // ============================== Option ==============================
     const getOptions = (targetMeasureText: string) => {
@@ -240,16 +239,10 @@ const InternalMentions = defineComponent<InternalMentionsProps>(
         }))
       }
       else {
-        list = toArray(children.value).map(
-          ({
-            props: optionProps,
-            key,
-          }: any) => ({
-            ...optionProps,
-            label: optionProps.children?.default?.(),
-            key: `${key || optionProps.value}-${uniqueKey}`,
-          }),
-        )
+        list = childrenOptions.value.map((option): DataDrivenOptionProps => ({
+          ...option,
+          key: `${option.key || option.value}-${uniqueKey}`,
+        }))
       }
 
       return list.filter((option: OptionProps) => {
@@ -506,6 +499,8 @@ const InternalMentions = defineComponent<InternalMentionsProps>(
       props?.onPopupScroll?.(event)
     }
     return () => {
+      activateChildrenOptions()
+
       const {
         classNames: mentionClassNames,
         styles,
@@ -617,7 +612,7 @@ const InternalMentions = defineComponent<InternalMentionsProps>(
 )
 
 const Mentions = defineComponent<MentionsProps>(
-  (props, { expose, attrs }) => {
+  (props, { expose, attrs, slots }) => {
     const clearConfig = useAllowClear(() => props.allowClear)
     const hasSuffix = computed(() => isVueRenderable(props.suffix) || !clearConfig.value.disabled)
 
@@ -703,6 +698,7 @@ const Mentions = defineComponent<MentionsProps>(
         >
           <InternalMentions
             ref={mentionRef as any}
+            v-slots={slots}
             {...internalProps}
           />
         </BaseInput>

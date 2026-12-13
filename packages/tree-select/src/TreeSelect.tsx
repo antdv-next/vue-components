@@ -1,12 +1,13 @@
 import type { BaseSelectPropsWithoutPrivate, BaseSelectRef, BaseSelectSemanticName } from '@v-c/select'
 import type { ExpandAction, IconType } from '@v-c/tree'
 import type { VueNode } from '@v-c/util'
-import type { CSSProperties, VNode } from 'vue'
+import type { CSSProperties } from 'vue'
 import type { DataNode, DefaultValueType, FieldNames, Key, LabeledValueType, SafeKey, SelectSource, SimpleModeConfig } from './interface'
 import type { CheckedStrategy } from './utils/strategyUtil'
 import { BaseSelect } from '@v-c/select'
 import { conductCheck } from '@v-c/tree'
 import { omit, useId, useMergedState } from '@v-c/util'
+import { useSlotData } from '@v-c/util/dist/hooks/useSlotData'
 import { filterEmpty } from '@v-c/util/dist/props-util'
 import { computed, defineComponent, shallowRef, watch } from 'vue'
 import useCache from './hooks/useCache'
@@ -272,8 +273,7 @@ const TreeSelect = defineComponent<TreeSelectProps>({
     }
 
     // ============================ Data ============================
-    const slotTreeData = shallowRef<DataNode[]>([])
-    const slotTreeDataSignature = shallowRef('')
+    const { data: slotTreeData, activate: activateSlotTreeData } = useSlotData<DataNode>(slots, convertChildrenToData)
 
     const mergedSourceTreeData = computed<DataNode[]>(() => {
       if (props.treeData !== undefined) {
@@ -281,17 +281,6 @@ const TreeSelect = defineComponent<TreeSelectProps>({
       }
       return slotTreeData.value
     })
-
-    const getTreeDataSignature = (data: DataNode[]) => {
-      const dig = (list: DataNode[]): string => {
-        return (list || []).map((node) => {
-          const key = String((node as any)?.key)
-          const children = (node as any)?.children as DataNode[] | undefined
-          return `${key}{${children?.length ? dig(children) : ''}}`
-        }).join('|')
-      }
-      return dig(data)
-    }
 
     const mergedTreeData = useTreeData(
       mergedSourceTreeData,
@@ -698,16 +687,7 @@ const TreeSelect = defineComponent<TreeSelectProps>({
     useLegacyProvider(legacyContext as any)
 
     return () => {
-      // Update slot tree data in render context
-      if (props.treeData === undefined) {
-        const children = (slots.default?.() ?? []) as VNode[]
-        const parsed = convertChildrenToData(children)
-        const signature = getTreeDataSignature(parsed)
-        if (signature !== slotTreeDataSignature.value) {
-          slotTreeDataSignature.value = signature
-          slotTreeData.value = parsed
-        }
-      }
+      activateSlotTreeData()
 
       const restAttrs = { ...attrs }
       const restProps = omit(props, omitKeyList as any)

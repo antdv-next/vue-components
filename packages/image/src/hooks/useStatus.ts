@@ -6,7 +6,7 @@ export type ImageStatus = 'normal' | 'error' | 'loading'
 
 export default function useStatus(options: {
   src: Ref<string | undefined>
-  isCustomPlaceholder?: Ref<boolean>
+  isCustomPlaceholder?: Readonly<Ref<boolean>>
   fallback?: Ref<string | undefined>
 }) {
   const { src, isCustomPlaceholder, fallback } = options

@@ -10,8 +10,8 @@ import type {
 import type { DisplayValueType, FlattenOptionData, RawValueType, RenderNode } from './interface'
 import { isNonNullable } from '@v-c/util'
 import useId from '@v-c/util/dist/hooks/useId'
+import { useSlotData } from '@v-c/util/dist/hooks/useSlotData'
 import pickDefined from '@v-c/util/dist/pickDefined'
-import { filterEmpty } from '@v-c/util/dist/props-util'
 import { computed, defineComponent, shallowRef, toRaw, toRef, watch } from 'vue'
 import {
   BaseSelect,
@@ -267,12 +267,12 @@ const Select = defineComponent<SelectProps>({
     const mergedSearchValue = computed(() => internalSearchValue.value || '')
 
     // =========================== Option ===========================
-    // 存储从 slots 转换的 children options
-    const childrenOptionsRef = shallowRef<any[]>([])
+    // 从 slots 转换的 children options
+    const { data: childrenOptions, activate: activateChildrenOptions } = useSlotData<any>(slots, convertChildrenToData, 'options')
 
     const parsedOptions = useOptions(
       toRef(props, 'options'),
-      childrenOptionsRef,
+      childrenOptions,
       mergedFieldNames,
       normalizedOptionFilterProps,
       toRef(props, 'optionLabelProp'),
@@ -683,24 +683,8 @@ const Select = defineComponent<SelectProps>({
 
     useSelectProvider(selectContext)
 
-    // 用于比较 children 是否变化的缓存
-    let lastChildrenKey = ''
-
     return () => {
-      // 在渲染函数内获取 children 并更新 ref
-      // 这里是在渲染上下文中调用 slots，不会产生警告
-      if (!props.options || props.options.length === 0) {
-        const children = filterEmpty(slots?.default?.() ?? [])
-        const newChildrenOptions = convertChildrenToData(children)
-
-        // 生成一个简单的 key 来比较是否变化
-        const newKey = newChildrenOptions.map((o: any) => `${o.value}`).join(',')
-        if (lastChildrenKey !== newKey) {
-          lastChildrenKey = newKey
-          // 直接更新，因为值确实变化了
-          childrenOptionsRef.value = newChildrenOptions
-        }
-      }
+      activateChildrenOptions()
 
       const restAttrs = { ...attrs }
       // Forward only props that are set: BaseSelect re-normalises every key it receives.
