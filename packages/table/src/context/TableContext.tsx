@@ -62,6 +62,8 @@ export interface TableContextProps<RecordType = any> {
   // Column
   columns: ColumnsType<RecordType>
   flattenColumns: readonly ColumnType<RecordType>[]
+  /** `flattenColumns` for the body cells, see `useCellColumns`. */
+  cellColumns: readonly ColumnType<RecordType>[]
   onColumnResize: (columnKey: string | number, width: number) => void
   colWidths: number[]
   /** Set only when some leaf column is `resizable`; header cells render a handle when present. */

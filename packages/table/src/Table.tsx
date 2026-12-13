@@ -64,6 +64,7 @@ import { useProvideTableContext } from './context/TableContext'
 import FixedHolder from './FixedHolder'
 import Footer, { FooterComponents } from './Footer'
 import Header from './Header/Header'
+import useCellColumns from './hooks/useCellColumns'
 import useColumns from './hooks/useColumns'
 import useExpand from './hooks/useExpand'
 import useFixedInfo from './hooks/useFixedInfo'
@@ -323,6 +324,7 @@ const Table = defineComponent<TableProps<DefaultRecordType>>((props = defaults, 
 
   const colsKeys = computed(() => getColumnsKey(flattenColumns.value))
   const colWidths = computed(() => colsKeys.value.map(columnKey => colsWidths.value.get(columnKey)))
+  const getCellColumns = useCellColumns()
   const stickyRef = ref<any>(null)
   const stickyConfig = useSticky(computed(() => props.sticky), mergedPrefixCls)
 
@@ -700,6 +702,7 @@ const Table = defineComponent<TableProps<DefaultRecordType>>((props = defaults, 
     tableContext.emptyNode = emptyNode.value
     tableContext.columns = columns.value
     tableContext.flattenColumns = flattenColumns.value
+    tableContext.cellColumns = getCellColumns(flattenColumns.value, colsKeys.value)
     tableContext.onColumnResize = onColumnResize
     tableContext.colWidths = colWidths.value as number[]
     tableContext.startColumnResize = hasResizableColumns.value ? startColumnResize : undefined

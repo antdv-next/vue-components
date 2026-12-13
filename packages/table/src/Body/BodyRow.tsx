@@ -383,7 +383,8 @@ const BodyRow = defineComponent<BodyRowProps<any>>({
           style={mergedRowStyle}
         >
           {flattenColumns.map((column: ColumnType<any>, colIndex) => {
-            const { render, dataIndex, className: columnClassName } = column
+            const { render, className: columnClassName } = column
+            const cellColumn = tableContext.cellColumns[colIndex]
             const CellComponent = column.rowScope ? scopeCellComponent : BodyCellComponent
 
             const { key, fixedInfo, appendCellNode, additionalCellProps, hoverRowSpan } = getCellProps(
@@ -412,7 +413,8 @@ const BodyRow = defineComponent<BodyRowProps<any>>({
                 record={record}
                 index={index}
                 renderIndex={renderIndex}
-                dataIndex={dataIndex}
+                // Same array while an inline `dataIndex: ['a', 'b']` is equal
+                dataIndex={cellColumn.dataIndex}
                 render={render}
                 shouldCellUpdate={column.shouldCellUpdate}
                 scope={scope}
@@ -420,7 +422,7 @@ const BodyRow = defineComponent<BodyRowProps<any>>({
                 {...fixedInfo}
                 additionalProps={additionalCellProps}
                 hoverRowSpan={hoverRowSpan}
-                column={column}
+                column={cellColumn}
                 appendNode={appendCellNode}
               />
             )
