@@ -1,4 +1,4 @@
-import type { CSSProperties } from 'vue'
+import type { ComputedRef, CSSProperties } from 'vue'
 import type {
   AlignType,
   CellEllipsisType,
@@ -94,6 +94,11 @@ function getTitleFromCellRenderChildren({
     }
   }
   return undefined
+}
+
+interface CellContent {
+  rawChildNode: any
+  legacyCellProps: CellType<any> | undefined
 }
 
 function isRenderCell<RecordType>(data: any): data is RenderedCell<RecordType> {
@@ -225,62 +230,68 @@ const Cell = defineComponent<CellProps<any>>({
     // table `loading`) re-runs them for every cell. We cache the produced child
     // node and only recompute when the inputs that actually feed the render change.
     // This mirrors rc-table's `useCellRender` + `React.memo(Cell)` behavior.
-    const computeContent = (): { rawChildNode: any, legacyCellProps: CellType<any> | undefined } => {
-      const { record, dataIndex, index, renderIndex, render, rowType } = props
-      // `column` / `colIndex` are only forwarded as context to `bodyCell` /
-      // `headerCell`. Upstream `useColumns` rebuilds the column objects on every
-      // table render, so tracking them would invalidate the memo on unrelated
-      // re-renders (e.g. `loading`). Their content is stable, so read them raw to
-      // avoid tracking their identity churn (rc-table keeps `column` out of the
-      // cell render memo deps for the same reason).
-      const rawProps = toRaw(props)
-      const column = rawProps.column
-      const colIndex = rawProps.colIndex
-      const mergedRenderIndex = renderIndex ?? index ?? 0
-      const slotChildren = props.children ?? slots?.default?.()
-      const [childNode, legacyCellProps] = resolveCellRender({
+    const renderContent = (): CellContent => {
+      const { record, dataIndex, index, renderIndex, render } = props
+      const [rawChildNode, legacyCellProps] = resolveCellRender({
         record,
         dataIndex,
-        renderIndex: mergedRenderIndex,
-        children: slotChildren,
+        renderIndex: renderIndex ?? index ?? 0,
+        children: props.children ?? slots?.default?.(),
         render,
         perfRecord,
       })
-
-      let rawChildNode: any = childNode
-      const renderCell = rowType === 'header'
-        ? tableContext.headerCell
-        : rowType === 'body'
-          ? tableContext.bodyCell
-          : undefined
-
-      if (renderCell && column) {
-        const ctxIndex = rowType === 'header' ? (colIndex ?? 0) : mergedRenderIndex
-        const renderCellNode = rowType === 'body'
-          ? renderCell({ column, index: ctxIndex, text: childNode, record })
-          : renderCell({ column, index: ctxIndex, text: childNode } as any)
-        if (Array.isArray(renderCellNode)) {
-          const filteredNodes = filterEmpty(renderCellNode)
-          if (filteredNodes.length > 0) {
-            rawChildNode = filteredNodes
-          }
-        }
-        else if (renderCellNode !== null && renderCellNode !== undefined) {
-          rawChildNode = renderCellNode
-        }
-      }
-
       return { rawChildNode, legacyCellProps }
     }
 
-    let readContent: () => { rawChildNode: any, legacyCellProps: CellType<any> | undefined }
+    const getRenderCell = () => {
+      if (!props.column) {
+        return undefined
+      }
+      return props.rowType === 'header'
+        ? tableContext.headerCell
+        : props.rowType === 'body'
+          ? tableContext.bodyCell
+          : undefined
+    }
+
+    // Returns `undefined` when `bodyCell` / `headerCell` leaves the cell as it is.
+    const renderCustomContent = (getText: () => any) => {
+      const renderCell = getRenderCell() as ((ctx: any) => any) | undefined
+      if (!renderCell) {
+        return undefined
+      }
+      // In the body `column` is reactive and stays the same object, see `useCellColumns`.
+      // The header gets a new one with each column update, for just one cell per column.
+      const { column, record, rowType, index, renderIndex, colIndex } = props
+      const isHeader = rowType === 'header'
+      const context: Record<string, any> = {
+        column,
+        index: isHeader ? (colIndex ?? 0) : (renderIndex ?? index ?? 0),
+        // Read lazily: inline columns come with a new `render`, which often returns a new
+        // node. That only matters to a `bodyCell` that uses `text`.
+        get text() {
+          return getText()
+        },
+      }
+      if (!isHeader) {
+        context.record = record
+      }
+      const node = renderCell(context)
+      if (Array.isArray(node)) {
+        const filteredNodes = filterEmpty(node)
+        return filteredNodes.length > 0 ? filteredNodes : undefined
+      }
+      return node ?? undefined
+    }
+
+    let readContent: () => CellContent
 
     if (typeof props.shouldCellUpdate === 'function') {
       // Explicit opt-out: recompute only when `shouldCellUpdate(next, prev)` allows
       // it (compared by record), gating every other input as well. Computed lazily
       // during render so slot invocations stay inside the render phase.
       let dirty = true
-      let cached: { rawChildNode: any, legacyCellProps: CellType<any> | undefined }
+      let cached: CellContent
       const tick = shallowRef(0)
       watch(
         [
@@ -291,6 +302,7 @@ const Cell = defineComponent<CellProps<any>>({
           () => props.render,
           () => props.rowType,
           () => props.children,
+          () => tableContext.flattenColumns,
           () => tableContext.bodyCell,
           () => tableContext.headerCell,
         ],
@@ -308,7 +320,11 @@ const Cell = defineComponent<CellProps<any>>({
         // Subscribe the render effect to recompute decisions.
         void tick.value
         if (dirty || !cached) {
-          cached = computeContent()
+          const content = renderContent()
+          cached = {
+            ...content,
+            rawChildNode: renderCustomContent(() => content.rawChildNode) ?? content.rawChildNode,
+          }
           dirty = false
         }
         return cached
@@ -318,8 +334,26 @@ const Cell = defineComponent<CellProps<any>>({
       // Default path: a computed auto-tracks the reactive state actually read while
       // rendering (record fields, slot deps, ...), so it never goes stale yet skips
       // recomputation when nothing relevant changed.
-      const contentMemo = computed(computeContent)
-      readContent = () => contentMemo.value
+      const contentMemo = computed<CellContent>((prev) => {
+        const next = renderContent()
+        // A new `render` with the same result is no change for `bodyCell`
+        return prev
+          && Object.is(prev.rawChildNode, next.rawChildNode)
+          && !prev.legacyCellProps
+          && !next.legacyCellProps
+          ? prev
+          : next
+      })
+      let customMemo: ComputedRef<any> | undefined
+      readContent = () => {
+        const content = contentMemo.value
+        // Most cells have no `bodyCell`, so don't create the second computed for them
+        if (!getRenderCell()) {
+          return content
+        }
+        customMemo ??= computed(() => renderCustomContent(() => contentMemo.value.rawChildNode))
+        return { ...content, rawChildNode: customMemo.value ?? content.rawChildNode }
+      }
     }
 
     return () => {

@@ -73,7 +73,8 @@ const VirtualCell = defineComponent<VirtualCellProps<any>>({
         inverse,
         getHeight,
       } = toRaw(props)
-      const { render, dataIndex, className: columnClassName, width: colWidth } = column
+      const { render, className: columnClassName, width: colWidth } = column
+      const cellColumn = rowInfo.tableContext.cellColumns[colIndex]
       const columnsOffset = gridContext.columnsOffset || []
 
       const { key, fixedInfo, appendCellNode, additionalCellProps, hoverRowSpan } = getCellProps(
@@ -138,9 +139,10 @@ const VirtualCell = defineComponent<VirtualCellProps<any>>({
           record={record}
           index={index}
           renderIndex={renderIndex}
-          dataIndex={dataIndex}
+          // Same array while an inline `dataIndex: ['a', 'b']` is equal
+          dataIndex={cellColumn.dataIndex}
           render={mergedRender}
-          column={column}
+          column={cellColumn}
           rowType="body"
           shouldCellUpdate={column.shouldCellUpdate}
           {...fixedInfo}
