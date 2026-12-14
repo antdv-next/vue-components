@@ -63,6 +63,7 @@ const Tracks = defineComponent({
       // since dragging the track moves every handle in lock-step and we cannot
       // honour the disabled-anchor semantics there.
       const hasDisabledHandle = props.values.some((_, index) => isHandleDisabled(index))
+      const dragDisabled = !!props.onStartMove && hasDisabledHandle
       const trackOnStartMove = hasDisabledHandle ? undefined : props.onStartMove
 
       // ========================== Render ==========================
@@ -76,6 +77,7 @@ const Tracks = defineComponent({
                 end={trackList.value[trackList.value.length - 1].end}
                 replaceCls={cls(classNames.tracks, `${props.prefixCls}-tracks`)}
                 style={styles.tracks}
+                dragDisabled={dragDisabled}
               />
             )
           : null
@@ -90,6 +92,7 @@ const Tracks = defineComponent({
               start={start}
               end={end}
               key={index}
+              dragDisabled={dragDisabled}
               onStartMove={trackOnStartMove}
             />
           ))}

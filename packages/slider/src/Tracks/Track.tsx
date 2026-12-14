@@ -13,6 +13,7 @@ export interface TrackProps {
   end: number
   index: number
   onStartMove?: OnStartMove
+  dragDisabled?: boolean
 }
 
 const Track = defineComponent({
@@ -24,12 +25,18 @@ const Track = defineComponent({
     end: { type: Number, required: true },
     index: { type: Number, default: () => null },
     onStartMove: { type: Function as PropType<OnStartMove> },
+    dragDisabled: { type: Boolean },
   },
   setup(props, { attrs }) {
     const sliderContext = useInjectSlider()
 
     // ============================ Events ============================
     const onInternalStartMove = (e: MouseEvent | TouchEvent) => {
+      if (props.dragDisabled) {
+        // Don't let a blocked track drag start a single-handle drag on the slider.
+        e.stopPropagation()
+        return
+      }
       if (!sliderContext.value.disabled && props.onStartMove) {
         props.onStartMove(e, -1)
       }
@@ -37,7 +44,7 @@ const Track = defineComponent({
 
     // ============================ Render ============================
     return () => {
-      const { prefixCls, index, onStartMove, replaceCls, start, end } = toRaw(props)
+      const { prefixCls, index, onStartMove, dragDisabled, replaceCls, start, end } = toRaw(props)
       const { direction, min, max, range, classNames } = sliderContext.value
 
       const offsetStart = getOffset(start, min, max)
@@ -80,7 +87,7 @@ const Track = defineComponent({
         <div
           class={className}
           style={{ ...positionStyle, ...attrs.style as CSSProperties }}
-          onMousedown={onStartMove ? onInternalStartMove : undefined}
+          onMousedown={onStartMove || dragDisabled ? onInternalStartMove : undefined}
         />
       )
     }
