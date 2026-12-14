@@ -141,9 +141,8 @@ const Image = defineComponent<ImageProps>(
     )
 
     const src = computed(() => previewSrc.value ?? props.src)
-    const [getImgRef, srcAndOnload, status] = useStatus({
+    const [getImgRef, srcAndOnload, status, isError] = useStatus({
       src: computed(() => props.src),
-      isCustomPlaceholder,
       fallback: computed(() => props.fallback),
     })
 
@@ -256,7 +255,7 @@ const Image = defineComponent<ImageProps>(
         props.rootClassName,
         props.classNames?.root,
         {
-          [`${prefixCls.value}-error`]: status.value === 'error',
+          [`${prefixCls.value}-error`]: isError.value,
         },
       )
 
@@ -318,7 +317,8 @@ const Image = defineComponent<ImageProps>(
               onError={onImgError}
             />
 
-            {status.value === 'loading' && isCustomPlaceholder.value && (
+            {/* Check the placeholder first, so images without one don't render again once loaded */}
+            {isCustomPlaceholder.value && status.value === 'loading' && (
               <div aria-hidden="true" class={`${prefixCls.value}-placeholder`}>
                 {placeholderNode}
               </div>

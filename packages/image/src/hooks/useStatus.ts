@@ -6,13 +6,13 @@ export type ImageStatus = 'normal' | 'error' | 'loading'
 
 export default function useStatus(options: {
   src: Ref<string | undefined>
-  isCustomPlaceholder?: Readonly<Ref<boolean>>
   fallback?: Ref<string | undefined>
 }) {
-  const { src, isCustomPlaceholder, fallback } = options
+  const { src, fallback } = options
 
-  const status = shallowRef<ImageStatus>(isCustomPlaceholder?.value ? 'loading' : 'normal')
-  const isLoaded = shallowRef(false)
+  // Only tracks the image itself. Whether a placeholder is shown meanwhile is up to the render,
+  // so that one added while the image is loading still shows up.
+  const status = shallowRef<ImageStatus>('loading')
 
   const isError = computed(() => status.value === 'error')
 
@@ -36,30 +36,22 @@ export default function useStatus(options: {
   watch(
     () => src.value,
     () => {
-      isLoaded.value = false
-      if (isCustomPlaceholder?.value && !isLoaded.value) {
-        status.value = 'loading'
-      }
-      else if (isError.value) {
-        status.value = 'normal'
-      }
+      status.value = 'loading'
     },
-    { immediate: true },
   )
 
   const onLoad = () => {
-    isLoaded.value = true
     status.value = 'normal'
   }
 
   const getImgRef = (img?: HTMLImageElement | null) => {
-    isLoaded.value = false
+    // Runs while rendering, so what it reads can render the component again. `isError` stays
+    // the same when the image is loaded, `status` does not.
     if (
-      status.value === 'loading'
+      !isError.value
       && img?.complete
       && (img.naturalWidth || img.naturalHeight)
     ) {
-      isLoaded.value = true
       onLoad()
     }
   }
@@ -71,5 +63,5 @@ export default function useStatus(options: {
     return { onLoad, src: src.value }
   })
 
-  return [getImgRef, srcAndOnload, status] as const
+  return [getImgRef, srcAndOnload, status, isError] as const
 }
