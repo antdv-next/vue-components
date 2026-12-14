@@ -12,7 +12,7 @@ function getActiveKeysArray(activeKey: Key | Array<Key>) {
   if (!Array.isArray(currentActiveKey)) {
     const activeKeyType = typeof currentActiveKey
     currentActiveKey
-      = activeKeyType === 'number' || activeKeyType === 'string'
+      = activeKeyType === 'number' || activeKeyType === 'string' || activeKeyType === 'bigint'
         ? [currentActiveKey]
         : []
   }

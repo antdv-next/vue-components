@@ -284,6 +284,21 @@ describe('collapse', () => {
       expect(wrapper.findAll('.vc-collapse-panel-active')).toHaveLength(1)
     })
 
+    // react-component/collapse#460
+    it('should support scalar bigint activeKey', () => {
+      const items = [
+        { label: 'collapse 1', key: '1', children: 'first' },
+        { label: 'collapse 2', key: '2', children: 'second' },
+      ]
+      const wrapper = mount(
+        <Collapse activeKey={BigInt(2) as any} items={items} />,
+      )
+
+      const active = wrapper.findAll('.vc-collapse-panel-active')
+      expect(active).toHaveLength(1)
+      expect(active[0]!.text()).toContain('second')
+    })
+
     it('click should toggle panel state', async () => {
       const items = [
         {
