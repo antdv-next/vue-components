@@ -97,7 +97,7 @@ const ColorPicker = defineComponent({
 
     // ============================ Color =============================
     const [colorValue, setColorValue] = useColorState(
-      props.defaultValue || defaultColor,
+      props.defaultValue || props.defaultValue === 0 ? props.defaultValue : defaultColor,
       value,
     )
 
@@ -113,7 +113,7 @@ const ColorPicker = defineComponent({
       data: Color,
       type?: { type?: HsbaColorType, value?: number },
     ) => {
-      if (!value.value) {
+      if (value.value === undefined) {
         setColorValue(data)
       }
       const formattedValue = formatOutput(data)

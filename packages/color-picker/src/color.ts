@@ -5,6 +5,9 @@ import { FastColor } from '@ant-design/fast-color'
 export const getRoundNumber = (value: number) => Math.round(Number(value || 0))
 
 function convertHsb2Hsv(color: ColorGenInput): ColorInput {
+  if (typeof color === 'number') {
+    return { r: color >> 16, g: (color & 0xFF00) >> 8, b: color & 0xFF }
+  }
   if (color instanceof FastColor) {
     return color
   }
