@@ -1,6 +1,6 @@
 import type { Slots, VNode, VNodeArrayChildren, VNodeProps } from 'vue'
 import type { RefObject } from './createRef'
-import { cloneVNode, Comment, Fragment, isVNode, nextTick, render as VueRender } from 'vue'
+import { camelize, cloneVNode, Comment, Fragment, isVNode, nextTick, render as VueRender } from 'vue'
 import { isDOM } from './Dom/findDOMNode'
 import { filterEmpty } from './props-util'
 import warning from './warning'
@@ -27,6 +27,32 @@ export function cloneElement<T, U>(
   node.props = (override ? { ...node.props, ...nodeProps } : node.props) as any
   warning(typeof node.props.class !== 'object', 'class must be string')
   return node
+}
+
+/**
+ * The props of a node that is only read as data and never rendered (`<Option>`,
+ * `<TreeNode>`...). Such a node keeps what the template wrote: `disable-checkbox` is not
+ * camelized, and a bare `disabled` is an empty string.
+ */
+export function getNodeProps(node: VNode, booleanKeys: readonly string[] = []): Record<string, any> {
+  const nodeProps: Record<string, any> = {}
+  Object.entries(node.props || {}).forEach(([key, value]) => {
+    const name = /^(?:data|aria)-/.test(key) ? key : camelize(key)
+    nodeProps[name] = value === '' && booleanKeys.includes(name) ? true : value
+  })
+  return nodeProps
+}
+
+/** The content of a node that is only read as data, whatever way it was passed. */
+export function getNodeChildren(node: VNode): any {
+  const children = node.children as any
+  if (typeof children === 'function') {
+    return children()
+  }
+  if (children && typeof children === 'object' && 'default' in children) {
+    return typeof children.default === 'function' ? children.default() : children.default
+  }
+  return children
 }
 
 export function cloneVNodes(vnodes: any, nodeProps = {}, override = true) {

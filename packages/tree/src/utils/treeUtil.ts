@@ -13,6 +13,7 @@ import type {
 } from '../interface'
 import { toArray } from '@v-c/util/dist/Children/toArray'
 import { omit } from '@v-c/util/dist/utils/omit'
+import { getNodeProps } from '@v-c/util/dist/vnode'
 import warning from '@v-c/util/dist/warning'
 import getEntity from './keyUtil'
 
@@ -67,6 +68,8 @@ export function warningWithoutKey(treeData: DataNode[], fieldNames: FieldNames) 
   dig(treeData)
 }
 
+const BOOLEAN_PROPS = ['disabled', 'checkable', 'selectable', 'disableCheckbox', 'isLeaf']
+
 export function convertTreeToData(rootNodes: any): DataNode[] {
   function dig(node: any): DataNode[] {
     const treeNodes = toArray(node) as NodeElement[]
@@ -78,7 +81,7 @@ export function convertTreeToData(rootNodes: any): DataNode[] {
         }
 
         const key = treeNode.key as any as Key
-        const props = (treeNode.props || {}) as any
+        const props = getNodeProps(treeNode as any, BOOLEAN_PROPS)
         const dataNode: DataNode = {
           key,
           ...props,

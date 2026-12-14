@@ -1,34 +1,25 @@
 import type { VNode } from 'vue'
 import type { ChangeEventExtra, DataNode, FieldNames, LegacyCheckedNode, SafeKey } from '../interface'
+import { filterEmpty } from '@v-c/util/dist/props-util'
+import { getNodeChildren, getNodeProps } from '@v-c/util/dist/vnode'
 import warning from '@v-c/util/dist/warning'
-import { createVNode, isVNode, toRaw } from 'vue'
+import { createVNode, isVNode, Text, toRaw } from 'vue'
 import TreeNode from '../TreeNode'
 
-function getNodeChildren(children: any): VNode[] {
-  let finalChildren = children
-  if (typeof children === 'function') {
-    finalChildren = children()
-  }
-  else if (children && typeof children === 'object' && 'default' in children) {
-    finalChildren = typeof children.default === 'function' ? children.default() : children.default
-  }
-  return Array.isArray(finalChildren) ? finalChildren : []
-}
+const BOOLEAN_PROPS = ['disabled', 'checkable', 'selectable', 'disableCheckbox', 'isLeaf']
 
 export function convertChildrenToData(nodes: VNode[] = []): DataNode[] {
   return toRaw(nodes)
     .map((node: VNode) => {
-      if (!isVNode(node) || !node.type) {
+      if (!isVNode(node) || !node.type || node.type === Text) {
         return null
       }
 
       const {
         key,
-        props,
-        children,
       } = node as any
 
-      const { value, ...restProps } = props || {}
+      const { value, ...restProps } = getNodeProps(node, BOOLEAN_PROPS)
 
       const data: DataNode = {
         key,
@@ -36,7 +27,7 @@ export function convertChildrenToData(nodes: VNode[] = []): DataNode[] {
         ...restProps,
       }
 
-      const childData = convertChildrenToData(getNodeChildren(children))
+      const childData = convertChildrenToData(filterEmpty(getNodeChildren(node) ?? []))
       if (childData.length) {
         data.children = childData
       }

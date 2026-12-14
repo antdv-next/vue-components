@@ -15,7 +15,7 @@ export interface OptionsResult<OptionType> {
  */
 export default function useOptions<OptionType extends DefaultOptionType = DefaultOptionType>(
   options: Ref<OptionType[] | undefined>,
-  childrenOptions: ShallowRef<OptionType[]>,
+  childrenOptions: Readonly<ShallowRef<OptionType[]>>,
   fieldNames: Ref<FieldNames>,
   optionFilterProp: Ref<string[] | undefined>,
   optionLabelProp: Ref<string | undefined>,

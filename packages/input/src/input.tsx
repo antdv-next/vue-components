@@ -265,7 +265,8 @@ const Input = defineComponent<
       }
     }
 
-    const mergedAllowClear = computed(() => {
+    // `slots` is not reactive, so this has to be read in render
+    const getMergedAllowClear = () => {
       if (!props.allowClear) {
         return props.allowClear
       }
@@ -280,7 +281,7 @@ const Input = defineComponent<
       }
 
       return props.allowClear
-    })
+    }
 
     return () => {
       const {
@@ -422,7 +423,7 @@ const Input = defineComponent<
           prefixCls={prefixCls}
           class={clsx(mergedClassName as any, isOutOfRange.value && `${prefixCls}-out-of-range`)}
           style={mergedStyle as any}
-          allowClear={mergedAllowClear.value as any}
+          allowClear={getMergedAllowClear() as any}
           handleReset={handleReset}
           suffix={mergedSuffix}
           prefix={prefixNode}

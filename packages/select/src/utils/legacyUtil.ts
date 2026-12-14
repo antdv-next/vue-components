@@ -1,27 +1,19 @@
 import type { VNode } from 'vue'
 import type { BaseOptionType, DefaultOptionType } from '../Select'
-import { isVNode, toRaw } from 'vue'
+import { filterEmpty } from '@v-c/util/dist/props-util'
+import { getNodeChildren, getNodeProps } from '@v-c/util/dist/vnode'
+import { isVNode, Text, toRaw } from 'vue'
+
+const BOOLEAN_PROPS = ['disabled']
 
 function convertNodeToOption<OptionType extends BaseOptionType = DefaultOptionType>(
   node: VNode,
 ): OptionType {
-  const {
-    key,
-    props,
-    children,
-  } = node as any
+  const { key } = node as any
 
-  const { value, label, ...restProps } = props || {}
+  const { value, label, ...restProps } = getNodeProps(node, BOOLEAN_PROPS) as any
 
-  // children 可能是函数（slot）或者直接的内容
-  let finalChildren = children
-  if (typeof children === 'function') {
-    finalChildren = children()
-  }
-  else if (children && typeof children === 'object' && 'default' in children) {
-    // 如果 children 是 slots 对象
-    finalChildren = typeof children.default === 'function' ? children.default() : children.default
-  }
+  const finalChildren = getNodeChildren(node)
 
   // 使用 label > props.children > children 作为 label
   const finalLabel = label ?? restProps.children ?? finalChildren
@@ -40,14 +32,13 @@ export function convertChildrenToData<OptionType extends BaseOptionType = Defaul
 ): OptionType[] {
   return toRaw(nodes)
     .map((node: VNode, index: number): OptionType | null => {
-      if (!isVNode(node) || !node.type) {
+      if (!isVNode(node) || !node.type || node.type === Text) {
         return null
       }
 
       const {
         type,
         key,
-        props,
       } = node as VNode & { type: { isSelectOptGroup?: boolean } }
 
       const isSelectOptGroup = (type as any)?.isSelectOptGroup
@@ -56,13 +47,13 @@ export function convertChildrenToData<OptionType extends BaseOptionType = Defaul
         return convertNodeToOption<OptionType>(node)
       }
 
-      const { children, ...restProps } = (props || {}) as any
+      const { children, ...restProps } = getNodeProps(node, BOOLEAN_PROPS) as any
 
       return {
         key: `__VC_SELECT_GRP__${key === null ? index : String(key)}__`,
         label: key,
         ...restProps,
-        options: convertChildrenToData(children || []),
+        options: convertChildrenToData(filterEmpty(children ?? getNodeChildren(node) ?? [])),
       } as OptionType
     })
     .filter((data): data is OptionType => data !== null)
