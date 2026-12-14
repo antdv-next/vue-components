@@ -545,6 +545,26 @@ describe('collapse', () => {
     expect(wrapper.findAll('.vc-collapse-panel-active')).toHaveLength(1)
   })
 
+  // react-component/collapse#461
+  it('should toggle a panel once when holding Enter or Space', async () => {
+    const items: CollapseProps['items'] = [
+      { label: 'collapse 1', key: '1', children: 'first' },
+    ]
+    const wrapper = mount(<Collapse items={items} />)
+    const header = wrapper.find('.vc-collapse-header')
+
+    await header.trigger('keydown', { key: 'Enter' })
+    await header.trigger('keydown', { key: 'Enter', repeat: true })
+    await header.trigger('keydown', { key: 'Enter', repeat: true })
+    expect(wrapper.findAll('.vc-collapse-panel-active')).toHaveLength(1)
+
+    const repeatSpace = new KeyboardEvent('keydown', { key: ' ', repeat: true, bubbles: true, cancelable: true })
+    wrapper.find('.vc-collapse-header').element.dispatchEvent(repeatSpace)
+    await wrapper.vm.$nextTick()
+    expect(repeatSpace.defaultPrevented).toBe(true)
+    expect(wrapper.findAll('.vc-collapse-panel-active')).toHaveLength(1)
+  })
+
   it('should ignore keyboard events from nested header controls', async () => {
     const items: CollapseProps['items'] = [
       { label: <button class="nested">nested</button>, key: '1', children: 'first' },
