@@ -1,4 +1,4 @@
-import type { ComputedRef } from 'vue'
+import type { ComputedRef, WatchSource } from 'vue'
 import { onScopeDispose, shallowRef, watch } from 'vue'
 
 /**
@@ -10,6 +10,7 @@ export default function useNoticeTimer(
   duration: ComputedRef<number | false | null | undefined>,
   onClose: () => void,
   onUpdate: (percent: number) => void,
+  times?: WatchSource<number | undefined>,
 ): [() => void, () => void] {
   const durationMs = shallowRef(0)
   const walking = shallowRef(false)
@@ -51,16 +52,27 @@ export default function useNoticeTimer(
     }
   }
 
-  // Reset accumulated passTime whenever duration changes.
+  const timesSource: WatchSource<number | undefined> = times ?? (() => undefined)
+
   watch(duration, () => {
     const next = typeof duration.value === 'number' ? duration.value : 0
     durationMs.value = Math.max(next, 0) * 1000
-    passTime = 0
-    walking.value = durationMs.value > 0
   }, { immediate: true })
 
-  // Drive the rAF loop while walking is true.
-  watch(walking, (isWalking) => {
+  // Reset progress when the duration changes or the notice is updated with the
+  // same key (`times` bumps), without resuming a paused notice.
+  watch([durationMs, timesSource], () => {
+    passTime = 0
+    lastRafTime = null
+    onUpdate(0)
+  }, { immediate: true })
+
+  watch(durationMs, (ms) => {
+    walking.value = ms > 0
+  }, { immediate: true })
+
+  // Drive the rAF loop while walking is true; restart it after a reset.
+  watch([walking, timesSource], ([isWalking]) => {
     cancelStep()
     if (!isWalking) {
       return

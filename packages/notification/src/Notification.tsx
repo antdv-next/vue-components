@@ -109,6 +109,7 @@ const Notification = defineComponent<NotificationProps>(
       (next) => {
         percent.value = next
       },
+      () => props.times,
     )
 
     // Sync pause/resume to forced and local hover.

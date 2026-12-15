@@ -1,6 +1,6 @@
 import type { DropdownProps } from './Dropdown.tsx'
 import { resolveToElement } from '@v-c/util/dist/vnode'
-import { createVNode, defineComponent, shallowRef, toRaw } from 'vue'
+import { createVNode, defineComponent, shallowRef, toRaw, unref } from 'vue'
 
 export type OverlayProps = Pick<
   DropdownProps,
@@ -28,6 +28,11 @@ const Overlay = defineComponent<OverlayProps>(
       },
       querySelector: (selector: string) =>
         resolveToElement(overlayRef.value)?.querySelector(selector) ?? null,
+      // The overlay node's own element (a Menu's root list when it is a Menu).
+      getElement: (): Element | null => {
+        const node = overlayRef.value
+        return unref(node?.list) ?? resolveToElement(node) ?? null
+      },
     })
     return () => {
       const { overlay, arrow, prefixCls } = toRaw(props)
