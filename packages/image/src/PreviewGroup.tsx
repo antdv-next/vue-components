@@ -137,51 +137,60 @@ const PreviewGroup = defineComponent<PreviewGroupProps>(
     })
 
     // ========================== Render ==========================
-    return () => {
-      const itemsList = mergedItems.value
-      const currentItem = itemsList[current.value]
-      const { src, ...imgCommonProps } = currentItem?.data || ({} as any)
+    // A component of its own, so that a change of the registered images or the current one
+    // only renders the preview. Rendering the default slot again would render the images again,
+    // and one that registers something new each time would never stop.
+    const GroupPreview = defineComponent(
+      () => () => {
+        const itemsList = mergedItems.value
+        const currentItem = itemsList[current.value]
+        const { src, ...imgCommonProps } = currentItem?.data || ({} as any)
 
-      const countRender = slots.countRender
-        ? ((currentNum: number, total: number) => slots.countRender?.(currentNum, total)) as any
-        : mergedPreviewConfig.value.countRender
+        const countRender = slots.countRender
+          ? ((currentNum: number, total: number) => slots.countRender?.(currentNum, total)) as any
+          : mergedPreviewConfig.value.countRender
 
-      const previewConfig = mergedPreviewConfig.value as any
-      const {
-        open: _open,
-        current: _current,
-        onOpenChange: _onOpenChange,
-        onChange: _onChange,
-        ...restPreviewConfig
-      } = previewConfig
+        const previewConfig = mergedPreviewConfig.value as any
+        const {
+          open: _open,
+          current: _current,
+          onOpenChange: _onOpenChange,
+          onChange: _onChange,
+          ...restPreviewConfig
+        } = previewConfig
 
-      return (
-        <>
-          {slots.default?.()}
-          {canPreview.value && (
-            <Preview
-              aria-hidden={!isShowPreview.value}
-              open={isShowPreview.value}
-              prefixCls={props.previewPrefixCls}
-              onClose={onPreviewClose}
-              mousePosition={mousePosition.value}
-              imgCommonProps={imgCommonProps}
-              src={src}
-              fallback={props.fallback}
-              icons={props.icons}
-              current={current.value}
-              count={itemsList.length}
-              onChange={onInternalChange as any}
-              {...restPreviewConfig}
-              countRender={countRender}
-              classNames={props.classNames?.popup}
-              styles={props.styles?.popup}
-              v-slots={slots}
-            />
-          )}
-        </>
-      )
-    }
+        return (
+          <Preview
+            aria-hidden={!isShowPreview.value}
+            open={isShowPreview.value}
+            prefixCls={props.previewPrefixCls}
+            onClose={onPreviewClose}
+            mousePosition={mousePosition.value}
+            imgCommonProps={imgCommonProps}
+            src={src}
+            fallback={props.fallback}
+            icons={props.icons}
+            current={current.value}
+            count={itemsList.length}
+            onChange={onInternalChange as any}
+            {...restPreviewConfig}
+            countRender={countRender}
+            classNames={props.classNames?.popup}
+            styles={props.styles?.popup}
+            v-slots={slots}
+          />
+        )
+      },
+      { name: 'ImagePreviewGroupPreview', inheritAttrs: false },
+    )
+
+    return () => (
+      <>
+        {slots.default?.()}
+        {/* Passing the slots renders the preview again along with the group */}
+        {canPreview.value && <GroupPreview v-slots={slots} />}
+      </>
+    )
   },
   {
     name: 'ImagePreviewGroup',
