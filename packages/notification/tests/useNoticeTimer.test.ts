@@ -1,5 +1,5 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
-import { computed, effectScope, nextTick } from 'vue'
+import { computed, effectScope, nextTick, shallowRef } from 'vue'
 import useNoticeTimer from '../src/hooks/useNoticeTimer'
 
 describe('useNoticeTimer', () => {
@@ -94,6 +94,47 @@ describe('useNoticeTimer', () => {
 
     await vi.advanceTimersByTimeAsync(200)
     expect(onUpdate).toHaveBeenLastCalledWith(1)
+    expect(onClose).toHaveBeenCalledTimes(1)
+  })
+
+  it('resets progress without resuming a paused notice on update', async () => {
+    const onUpdate = vi.fn()
+    const onClose = vi.fn()
+    const times = shallowRef(0)
+    scope = effectScope()
+    const [resume, pause] = scope.run(() =>
+      useNoticeTimer(computed(() => 1), onClose, onUpdate, times),
+    )!
+
+    await vi.advanceTimersByTimeAsync(800)
+    pause()
+    times.value = 1
+    await nextTick()
+    await vi.advanceTimersByTimeAsync(2000)
+    expect(onUpdate).toHaveBeenLastCalledWith(0)
+    expect(onClose).not.toHaveBeenCalled()
+
+    resume()
+    await nextTick()
+    await vi.advanceTimersByTimeAsync(900)
+    expect(onClose).not.toHaveBeenCalled()
+    await vi.advanceTimersByTimeAsync(200)
+    expect(onClose).toHaveBeenCalledTimes(1)
+  })
+
+  it('restarts a walking timer when the notice is updated', async () => {
+    const onUpdate = vi.fn()
+    const onClose = vi.fn()
+    const times = shallowRef(0)
+    scope = effectScope()
+    scope.run(() => useNoticeTimer(computed(() => 1), onClose, onUpdate, times))
+
+    await vi.advanceTimersByTimeAsync(800)
+    times.value = 1
+    await nextTick()
+    await vi.advanceTimersByTimeAsync(800)
+    expect(onClose).not.toHaveBeenCalled()
+    await vi.advanceTimersByTimeAsync(300)
     expect(onClose).toHaveBeenCalledTimes(1)
   })
 })

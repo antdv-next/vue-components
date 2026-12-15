@@ -241,4 +241,35 @@ describe('notification stack', () => {
     await fire('.vc-notification-list-content', 'mouseleave')
     expect(document.querySelector('.vc-notification-stack-expanded')).toBeFalsy()
   })
+
+  it('resets duration when updating a notification with the same key', async () => {
+    vi.useFakeTimers()
+    try {
+      const wrapper = mount(Notifications, {
+        props: {
+          container: document.body,
+        },
+        attachTo: document.body,
+      })
+
+      wrapper.vm.open({ key: 'update', description: 'first', duration: 1 })
+      await nextTick()
+      await nextTick()
+      await vi.advanceTimersByTimeAsync(800)
+
+      wrapper.vm.open({ key: 'update', description: 'second', duration: 1 })
+      await nextTick()
+      await vi.advanceTimersByTimeAsync(300)
+
+      const description = document.querySelector('.vc-notification-notice-description')
+      expect(description?.textContent).toBe('second')
+
+      await vi.advanceTimersByTimeAsync(1000)
+      await nextTick()
+      expect(document.querySelector('.vc-notification-notice-description')).toBeFalsy()
+    }
+    finally {
+      vi.useRealTimers()
+    }
+  })
 })
