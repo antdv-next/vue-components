@@ -1,7 +1,7 @@
 import type { Ref } from 'vue'
 import KeyCode from '@v-c/util/dist/KeyCode'
 import raf from '@v-c/util/dist/raf'
-import { shallowRef, watch } from 'vue'
+import { shallowRef, unref, watch } from 'vue'
 
 const { ESC, TAB } = KeyCode
 
@@ -53,11 +53,46 @@ export default function useAccessibility({
     return focused
   }
 
+  const getOverlayElement = (): Element | null => {
+    const overlay = overlayRef?.value
+    if (!overlay) {
+      return null
+    }
+    if (overlay instanceof Element) {
+      return overlay
+    }
+    const list = unref(overlay.list)
+    if (list instanceof Element) {
+      return list
+    }
+    const element = overlay.getElement?.()
+    return element instanceof Element ? element : null
+  }
+
   const handleKeyDown = (event: any) => {
     switch (event.keyCode) {
-      case ESC:
+      case ESC: {
+        // Portaled popup submenus own Escape. Inline mode submenus retain
+        // outer close/focus, even when popup containers are customized.
+        const overlayElement = getOverlayElement()
+        const rootMenu = overlayElement?.matches('[role="menu"]')
+          ? overlayElement
+          : overlayElement?.querySelector('[role="menu"]')
+        const targetMenu: Element | null = event.target instanceof Element
+          ? event.target.closest('[role="menu"]')
+          : null
+        const inlineSubmenu = !!targetMenu
+          && !!rootMenu?.contains(targetMenu)
+          && Array.from(targetMenu.classList).some(
+            name => name.endsWith('-sub')
+              && targetMenu.classList.contains(`${name.slice(0, -4)}-inline`),
+          )
+        if (rootMenu && targetMenu && targetMenu !== rootMenu && !inlineSubmenu) {
+          break
+        }
         handleCloseMenuAndReturnFocus()
         break
+      }
       case TAB: {
         let focusResult: boolean = false
         if (!focusMenuRef.value) {

@@ -1,4 +1,4 @@
-import Menu, { Item as MenuItem } from '@v-c/menu'
+import Menu, { Item as MenuItem, SubMenu } from '@v-c/menu'
 import { mount } from '@vue/test-utils'
 import { afterEach, describe, expect, it, vi } from 'vitest'
 import { defineComponent, nextTick } from 'vue'
@@ -121,6 +121,71 @@ describe('dropdown accessibility', () => {
 
     expect(event.defaultPrevented).toBe(false)
     expect(onOpenChange).toHaveBeenLastCalledWith(false)
+
+    wrapper.unmount()
+  })
+
+  // react-component/dropdown#275
+  it('closes and restores focus from an inline submenu child', async () => {
+    const onOpenChange = vi.fn()
+    const wrapper = mountDropdown({
+      onOpenChange,
+      overlay: (
+        <Menu mode="inline" defaultOpenKeys={['sub']}>
+          <SubMenu key="sub" title="Sub">
+            <MenuItem key="child">
+              <span class="inline-child">Child</span>
+            </MenuItem>
+          </SubMenu>
+        </Menu>
+      ),
+    })
+
+    await wrapper.find('.my-button').trigger('click')
+    await settle()
+    onOpenChange.mockClear()
+
+    const child = document.querySelector('.inline-child')!.closest('li')!
+    child.focus()
+    child.dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape', keyCode: 27, bubbles: true } as any))
+
+    // Trigger also closes on Escape on its own, so only assert it closed.
+    expect(onOpenChange).toHaveBeenCalledWith(false)
+    expect(onOpenChange.mock.calls.every(([open]) => open === false)).toBe(true)
+    expect((document.activeElement as HTMLElement).className).toContain('my-button')
+
+    wrapper.unmount()
+  })
+
+  it('leaves Escape in a popup submenu to the menu', async () => {
+    const onOpenChange = vi.fn()
+    const wrapper = mountDropdown({
+      onOpenChange,
+      overlay: (
+        <Menu mode="vertical" openKeys={['sub']}>
+          <SubMenu key="sub" title="Sub">
+            <MenuItem key="child">
+              <span class="popup-child">Child</span>
+            </MenuItem>
+          </SubMenu>
+        </Menu>
+      ),
+    })
+
+    await wrapper.find('.my-button').trigger('click')
+    await settle()
+    onOpenChange.mockClear()
+
+    const child = document.querySelector('.popup-child')!.closest('li')!
+    child.focus()
+    child.dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape', keyCode: 27, bubbles: true } as any))
+
+    expect(onOpenChange).not.toHaveBeenCalled()
+
+    // Escape from the root menu still closes the dropdown.
+    const root = document.querySelector('.vc-dropdown [role="menu"]')!
+    root.dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape', keyCode: 27, bubbles: true } as any))
+    expect(onOpenChange).toHaveBeenCalledWith(false)
 
     wrapper.unmount()
   })

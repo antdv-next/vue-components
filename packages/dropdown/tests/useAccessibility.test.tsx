@@ -1,5 +1,5 @@
 import { mount } from '@vue/test-utils'
-import { expect, it } from 'vitest'
+import { expect, it, vi } from 'vitest'
 import { defineComponent, nextTick, shallowRef } from 'vue'
 import useAccessibility from '../src/hooks/useAccessibility'
 
@@ -37,5 +37,105 @@ it('cancels pending autoFocus when closed before raf fires', async () => {
     wrapper.unmount()
     trigger.remove()
     overlay.remove()
+  }
+})
+
+function pressEscapeOn(element: Element) {
+  element.dispatchEvent(new KeyboardEvent('keydown', { keyCode: 27, bubbles: true } as any))
+}
+
+function mountHook(options: { trigger: HTMLElement, overlay: any, onOpenChange: (open: boolean) => void }) {
+  return mount(defineComponent({
+    setup() {
+      useAccessibility({
+        open: shallowRef(true),
+        triggerRef: shallowRef(options.trigger),
+        onOpenChange: options.onOpenChange,
+        overlayRef: shallowRef(options.overlay),
+      })
+      return () => null
+    },
+  }))
+}
+
+// react-component/dropdown#275
+it.each([
+  [false, false],
+  [true, false],
+  [false, true],
+  [true, true],
+])('leaves popup nested menu Escape to its owner (wrapped: %s, contained: %s)', async (wrapped, contained) => {
+  const trigger = document.createElement('button')
+  const wrapperEl = document.createElement('div')
+  const root = document.createElement('ul')
+  const submenu = document.createElement('ul')
+  const child = document.createElement('li')
+  root.setAttribute('role', 'menu')
+  submenu.setAttribute('role', 'menu')
+  child.tabIndex = -1
+  submenu.appendChild(child)
+  wrapperEl.appendChild(root)
+  document.body.append(trigger, wrapperEl, submenu)
+  if (contained) {
+    // A prefix ending in -inline does not make a vertical menu inline.
+    root.className = 'review-inline review-inline-root review-inline-vertical'
+    submenu.className = 'review-inline review-inline-sub review-inline-vertical'
+    root.appendChild(submenu)
+  }
+  const onOpenChange = vi.fn()
+  const wrapper = mountHook({
+    trigger,
+    overlay: wrapped ? wrapperEl : { list: root },
+    onOpenChange,
+  })
+  try {
+    child.focus()
+    pressEscapeOn(child)
+    expect(onOpenChange).not.toHaveBeenCalled()
+    expect(document.activeElement).toBe(child)
+
+    pressEscapeOn(root)
+    expect(onOpenChange).toHaveBeenCalledWith(false)
+    expect(document.activeElement).toBe(trigger)
+  }
+  finally {
+    wrapper.unmount()
+    trigger.remove()
+    wrapperEl.remove()
+    submenu.remove()
+  }
+})
+
+it.each([false, true])('closes for an inline nested menu (wrapped: %s)', async (wrapped) => {
+  const trigger = document.createElement('button')
+  const wrapperEl = document.createElement('div')
+  const root = document.createElement('ul')
+  const submenu = document.createElement('ul')
+  const child = document.createElement('li')
+  root.setAttribute('role', 'menu')
+  submenu.setAttribute('role', 'menu')
+  submenu.className = 'custom-menu-sub custom-menu-inline'
+  child.tabIndex = -1
+  submenu.appendChild(child)
+  root.appendChild(submenu)
+  wrapperEl.appendChild(root)
+  document.body.append(trigger, wrapperEl)
+  const onOpenChange = vi.fn()
+  const wrapper = mountHook({
+    trigger,
+    overlay: wrapped ? wrapperEl : { list: root },
+    onOpenChange,
+  })
+  try {
+    child.focus()
+    pressEscapeOn(child)
+    expect(onOpenChange).toHaveBeenCalledTimes(1)
+    expect(onOpenChange).toHaveBeenCalledWith(false)
+    expect(document.activeElement).toBe(trigger)
+  }
+  finally {
+    wrapper.unmount()
+    trigger.remove()
+    wrapperEl.remove()
   }
 })
