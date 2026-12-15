@@ -30,7 +30,10 @@ const Line = defineComponent<ProgressProps>(
         ...restProps
       } = toRaw(props)
 
+      // Circle-only options can be present when sharing ProgressProps.
       delete restProps.gapPosition
+      delete restProps.gapDegree
+      delete restProps.steps
       const { restAttrs, style } = getAttrStyleAndClass(attrs)
       const percentList = Array.isArray(percent) ? percent : [percent]
       const strokeColorList = Array.isArray(strokeColor) ? strokeColor : [strokeColor]

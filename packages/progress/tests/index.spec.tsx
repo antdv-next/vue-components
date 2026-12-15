@@ -87,4 +87,27 @@ describe('progress semantics', () => {
       expect((track.element as SVGElement).style.opacity).toBe('0.8')
     })
   })
+
+  it('keeps circle options off the Line SVG when sharing props', () => {
+    const wrapper = mount(Line, {
+      props: {
+        prefixCls: 'vc-progress',
+        percent: 50,
+        gapDegree: 75,
+        gapPosition: 'top',
+        steps: { count: 4, gap: 2 },
+      },
+      attrs: {
+        'aria-label': 'Upload',
+        'data-testid': 'line',
+      },
+    })
+    const svg = wrapper.find('svg').element
+
+    for (const name of ['gapDegree', 'gapdegree', 'gap-degree', 'gapPosition', 'gapposition', 'gap-position', 'steps']) {
+      expect(svg.hasAttribute(name)).toBe(false)
+    }
+    expect(svg.getAttribute('aria-label')).toBe('Upload')
+    expect(svg.getAttribute('data-testid')).toBe('line')
+  })
 })
