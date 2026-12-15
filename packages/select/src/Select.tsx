@@ -731,7 +731,9 @@ const Select = defineComponent<SelectProps>({
           emptyOptions={!displayOptions.value.length}
           // >>> Accessibility
           activeValue={activeValue.value || undefined}
-          activeDescendantId={`${mergedId}_list_${accessibilityIndex.value}`}
+          activeDescendantId={
+            accessibilityIndex.value >= 0 ? `${mergedId}_list_${accessibilityIndex.value}` : undefined
+          }
         />
       )
     }
