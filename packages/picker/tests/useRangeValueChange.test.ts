@@ -230,6 +230,58 @@ describe('useRangeValueChange', () => {
     expect(ctx.calendar.value).toEqual(['x', 'y'])
   })
 
+  describe('field-enter', () => {
+    it.each([true, false])('restarts an untouched interaction that would lock the focus, needConfirm: %s', (needConfirm) => {
+      for (const [first, second] of [[0, 1], [1, 0]]) {
+        const ctx = setup({ needConfirm, initial: needConfirm ? ['x', 'y'] : undefined })
+
+        ctx.triggerChange(first, 'field-enter')
+        ctx.triggerChange(second, 'field-enter')
+
+        expect(ctx.currentIndex.value).toBe(second)
+        // Not `first`, or submitting `second` would emit the final change
+        expect(ctx.triggeredFields.value).toEqual([second])
+        expect(ctx.resetValue).not.toHaveBeenCalled()
+        expect(ctx.flushSubmit).not.toHaveBeenCalled()
+      }
+    })
+
+    it.each([
+      ['a value that needs no confirm', { initial: ['x', 'y'] }],
+      ['allowEmpty', { allowEmpty: [true, true] }],
+      ['a modified field', { needConfirm: true }, 'a'],
+    ])('is the same as field-switch with %s', (_, options, input?: string) => {
+      const [enter, change] = (['field-enter', 'field-switch'] as const).map((source) => {
+        const ctx = setup(options)
+        ctx.triggerChange(0, source)
+        if (input) {
+          ctx.triggerChange(0, 'input', input)
+        }
+        ctx.triggerChange(1, source)
+        return [
+          ctx.currentIndex.value,
+          ctx.triggeredFields.value,
+          ctx.calendar.value,
+          ctx.flushSubmit.mock.calls,
+        ]
+      })
+      expect(enter).toEqual(change)
+    })
+
+    it('continues the interaction when the same field is entered again', () => {
+      const ctx = setup({ needConfirm: true, initial: ['x', 'y'] })
+
+      ctx.triggerChange(0, 'field-enter')
+      ctx.triggerChange(0, 'keyboard-submit-weak')
+      ctx.triggerChange(1, 'field-switch')
+      // e.g. back from another window
+      ctx.triggerChange(1, 'field-enter')
+
+      expect(ctx.currentIndex.value).toBe(1)
+      expect(ctx.triggeredFields.value).toEqual([0, 1])
+    })
+  })
+
   it('reset() clears bookkeeping without touching values', () => {
     const ctx = setup({ initial: ['x', 'y'] })
 

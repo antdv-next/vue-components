@@ -146,3 +146,105 @@ describe('rangePicker interaction flow', () => {
     wrapper.unmount()
   })
 })
+
+/**
+ * Focusing a field with the keyboard or `focus()` does not open the popup, so no popup close
+ * ends the interaction when the focus leaves the Picker.
+ */
+describe('rangePicker focus without opening the popup', () => {
+  const range = [dayjs('2026-02-01'), dayjs('2026-02-05')]
+
+  function mountWithOutside(props: Record<string, any> = {}) {
+    const outside = document.createElement('button')
+    document.body.appendChild(outside)
+    const wrapper = mountRange(props)
+    return {
+      wrapper,
+      fields: inputs(wrapper).map(input => input.element as HTMLInputElement),
+      leave: async () => {
+        outside.focus()
+        await flush()
+      },
+      unmount: () => {
+        wrapper.unmount()
+        outside.remove()
+      },
+    }
+  }
+
+  it.each([
+    ['empty', {}],
+    ['needConfirm', { needConfirm: true }],
+    ['needConfirm with value', { needConfirm: true, value: range }],
+    ['allowEmpty', { allowEmpty: [true, true] }],
+    ['with value', { value: range }],
+  ])('can focus the other field after leaving: %s', async (_, props) => {
+    for (const [first, second] of [[0, 1], [1, 0]]) {
+      const { wrapper, fields, leave, unmount } = mountWithOutside(props)
+      await flush()
+
+      ;(wrapper.vm as any).focus({ index: first })
+      await flush()
+      expect(document.activeElement).toBe(fields[first])
+
+      await leave()
+
+      ;(wrapper.vm as any).focus({ index: second })
+      await flush()
+      expect(document.activeElement).toBe(fields[second])
+
+      unmount()
+    }
+  })
+
+  it('accepts the date typed into the other field', async () => {
+    const onCalendarChange = vi.fn()
+    const { wrapper, fields, leave, unmount } = mountWithOutside({ onCalendarChange })
+    await flush()
+
+    fields[0].focus()
+    await flush()
+    await leave()
+
+    fields[1].focus()
+    await flush()
+    await inputs(wrapper)[1].setValue('2026-02-05')
+    await flush()
+
+    expect(document.activeElement).toBe(fields[1])
+    expect(onCalendarChange).toHaveBeenCalledTimes(1)
+    expect(onCalendarChange.mock.calls[0][1]).toEqual(['', '2026-02-05'])
+
+    unmount()
+  })
+
+  it.each([
+    ['plain', {}],
+    ['needConfirm', { needConfirm: true }],
+  ])('commits the end date after switching windows: %s', async (_, props) => {
+    const onChange = vi.fn()
+    const { wrapper, fields, leave, unmount } = mountWithOutside({ ...props, defaultValue: range, onChange })
+    await flush()
+    const [startInput, endInput] = inputs(wrapper)
+
+    fields[0].focus()
+    await startInput.trigger('keydown', { key: 'Tab' })
+    fields[1].focus()
+    await flush()
+
+    // The input stays the active element while the window is inactive
+    fields[1].dispatchEvent(new FocusEvent('blur'))
+    await flush()
+    fields[1].dispatchEvent(new FocusEvent('focus'))
+    await flush()
+
+    await endInput.setValue('2026-02-20')
+    await endInput.trigger('keydown', { key: 'Tab' })
+    await leave()
+
+    expect(onChange).toHaveBeenCalledTimes(1)
+    expect(onChange.mock.calls[0][1]).toEqual(['2026-02-01', '2026-02-20'])
+
+    unmount()
+  })
+})
