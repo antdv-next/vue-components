@@ -16,6 +16,8 @@ export default function useStatus(options: {
 
   const isError = computed(() => status.value === 'error')
 
+  let imgEle: HTMLImageElement | null | undefined
+
   // https://github.com/react-component/image/pull/187
   watchEffect((onCleanup) => {
     let isCurrentSrc = true
@@ -23,8 +25,26 @@ export default function useStatus(options: {
     isImageValid(src.value || '').then((isValid) => {
       // https://github.com/ant-design/ant-design/issues/44948
       // If src changes, the previous setStatus should not be triggered
-      if (!isValid && isCurrentSrc) {
+      if (!isCurrentSrc) {
+        return
+      }
+      if (!isValid) {
         status.value = 'error'
+      }
+      else if (status.value === 'loading' && imgEle?.complete) {
+        // The load event can be missed, e.g. before hydration
+        if (imgEle.naturalWidth || imgEle.naturalHeight) {
+          status.value = 'normal'
+        }
+        else {
+          // No size, which is either a failed image or one that reports none, like an SVG
+          // without width and height in some Firefox versions. Only `decode` tells them apart.
+          imgEle.decode?.().then(() => {
+            if (isCurrentSrc) {
+              status.value = 'normal'
+            }
+          }, () => {})
+        }
       }
     })
 
@@ -45,6 +65,7 @@ export default function useStatus(options: {
   }
 
   const getImgRef = (img?: HTMLImageElement | null) => {
+    imgEle = img
     // Runs while rendering, so what it reads can render the component again. `isError` stays
     // the same when the image is loaded, `status` does not.
     if (
