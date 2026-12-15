@@ -141,9 +141,10 @@ const Image = defineComponent<ImageProps>(
     )
 
     const src = computed(() => previewSrc.value ?? props.src)
-    const [getImgRef, srcAndOnload, status, isError] = useStatus({
+    const [getImgRef, srcAndOnload, status, isError, onImgError] = useStatus({
       src: computed(() => props.src),
       fallback: computed(() => props.fallback),
+      onError: e => props.onError?.(e),
     })
 
     const imgCommonProps = computed(() => {
@@ -187,10 +188,6 @@ const Image = defineComponent<ImageProps>(
 
     const onInternalClick = (e: MouseEvent) => {
       props.onClick?.(e)
-    }
-
-    const onImgError = (e: Event) => {
-      props.onError?.(e)
     }
 
     // ======================= Keyboard Preview =====================
