@@ -705,7 +705,7 @@ const RangePicker = defineComponent(
 
     // ======================= Selector =======================
     const onSelectorFocus: SelectorProps['onFocus'] = (event, index) => {
-      triggerRangeValueChange(index!, 'field-switch')
+      triggerRangeValueChange(index!, focused.value ? 'field-switch' : 'field-enter')
 
       triggerOpen(true, {
         inherit: true,
