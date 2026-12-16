@@ -1,6 +1,7 @@
 import type { RenderIconInfo, RenderIconType } from './interface.ts'
 import { isVueRenderable } from '@v-c/util'
 import { filterEmpty } from '@v-c/util/dist/props-util'
+import { cloneFreshVNode } from '@v-c/util/dist/vnode'
 import { defineComponent, toRaw } from 'vue'
 
 export interface IconProps {
@@ -27,7 +28,8 @@ const Icon = defineComponent<IconProps>(
         iconNode = filterEmpty(childArray)
       }
       else if (typeof icon !== 'boolean') {
-        iconNode = icon
+        // One icon is shared by all items of the menu
+        iconNode = cloneFreshVNode(icon)
       }
       return isVueRenderable(iconNode) ? iconNode : (children || null)
     }

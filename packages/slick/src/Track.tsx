@@ -1,3 +1,4 @@
+import type { VNode } from 'vue'
 import type { TrackProps } from './interface'
 import { clsx } from '@v-c/util'
 import { getStylePxValue } from '@v-c/util/dist/props-util'
@@ -100,6 +101,40 @@ function normalizeStyle(style: any) {
   return {}
 }
 
+// Vue writes the mounted nodes back into `children`, so the copies of a slide can't share
+// them: an update would only reach the copy that was mounted last.
+function cloneChildren(children: any): any {
+  if (!Array.isArray(children)) {
+    return children
+  }
+  return children.map((child) => {
+    if (!isVNode(child)) {
+      return cloneChildren(child)
+    }
+    const cloned = cloneSlide(child)
+    // Otherwise the ref would end up with the hidden copy. A function ref is called with
+    // each element, it may be what fills them.
+    if (typeof cloned.ref?.r !== 'function') {
+      cloned.ref = null
+    }
+    return cloned
+  })
+}
+
+function cloneSlide(slide: VNode, props?: Record<string, any>) {
+  const cloned: any = cloneVNode(slide, props)
+  // In an app created with `createSSRApp` a component vnode that has an `el` adopts that
+  // node, so the copy of a mounted slide would stay empty.
+  if (cloned.component) {
+    cloned.el = null
+    cloned.component = null
+  }
+  cloned.children = cloneChildren(cloned.children)
+  // These still point to the nodes of the original
+  cloned.dynamicChildren = null
+  return cloned
+}
+
 function renderSlides(spec: TrackProps) {
   let key = 0
   const slides: any[] = []
@@ -168,7 +203,7 @@ function renderSlides(spec: TrackProps) {
         }
         const preSlideClasses = getSlideClasses({ ...spec, index: key })
         preCloneSlides.push(
-          cloneVNode(child, {
+          cloneSlide(child, {
             'key': `precloned${getKey(child, key)}`,
             'data-index': key,
             'tabindex': -1,
@@ -189,7 +224,7 @@ function renderSlides(spec: TrackProps) {
         }
         const postSlideClasses = getSlideClasses({ ...spec, index: key })
         postCloneSlides.push(
-          cloneVNode(child, {
+          cloneSlide(child, {
             'key': `postcloned${getKey(child, key)}`,
             'data-index': key,
             'tabindex': -1,

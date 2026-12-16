@@ -81,6 +81,42 @@ export function deepCloneElement<T, U>(
   }
 }
 
+/**
+ * Clone a vnode as one that was never mounted, so it can be rendered in a second place.
+ *
+ * `cloneVNode` also copies `el`. In an app created with `createSSRApp` a component vnode that
+ * has an `el` adopts that DOM node instead of creating its own. The same goes for vnodes in
+ * the props of a component (the `icon` of an avatar), which that component renders.
+ */
+export function cloneFreshVNode<T>(node: T, extraProps?: Record<string, any>): T {
+  if (Array.isArray(node)) {
+    return node.map(item => cloneFreshVNode(item)) as T
+  }
+  if (!isVNode(node)) {
+    return node
+  }
+  const cloned = cloneVNode(node, extraProps)
+  if (cloned.component) {
+    cloned.el = null
+    cloned.component = null
+  }
+  if (cloned.props && typeof cloned.type !== 'string') {
+    const props: Record<string, any> = { ...cloned.props }
+    for (const key in props) {
+      if (isVNode(props[key])) {
+        props[key] = cloneFreshVNode(props[key])
+      }
+    }
+    cloned.props = props
+  }
+  if (Array.isArray(cloned.children)) {
+    cloned.children = cloneFreshVNode(cloned.children)
+    // Still holds the source children, without it Vue diffs `children`
+    ;(cloned as any).dynamicChildren = null
+  }
+  return cloned as T
+}
+
 export function triggerVNodeUpdate(vm: VNode, attrs: Record<string, any>, dom: any) {
   VueRender(cloneVNode(vm, { ...attrs }), dom)
 }

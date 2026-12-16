@@ -3,6 +3,7 @@ import type { CSSProperties } from 'vue'
 import type { MenuInfo, SubMenuType } from '../interface'
 import Overflow from '@v-c/overflow'
 import { classNames } from '@v-c/util'
+import { cloneFreshVNode } from '@v-c/util/dist/vnode'
 import warning from '@v-c/util/dist/warning'
 import { computed, defineComponent, ref, toRaw, watch } from 'vue'
 import { useMenuId } from '../context/IdContext'
@@ -265,7 +266,7 @@ const InternalSubMenu = defineComponent<SubMenuProps>(
           onFocus={onInternalFocus}
           {...activeProps}
         >
-          { title }
+          {cloneFreshVNode(title)}
           {expandIconNode}
         </div>
       )
@@ -280,7 +281,10 @@ const InternalSubMenu = defineComponent<SubMenuProps>(
             mode={popupContentTriggerMode === 'horizontal' ? 'vertical' : popupContentTriggerMode}
           >
             <SubMenuList id={popupId} onKeydown={menuContext?.value?.onInternalKeyDown}>
-              {children}
+              {{
+                // The popup and the inline list both stay mounted once the mode has changed
+                default: () => cloneFreshVNode(children),
+              }}
             </SubMenuList>
           </MenuContextProvider>
         )

@@ -2,6 +2,7 @@ import type { CSSProperties } from 'vue'
 import type { DefaultOptionType, LegacyKey, SingleValueType } from '../Cascader'
 import { clsx, isVueRenderable } from '@v-c/util'
 import pickAttrs from '@v-c/util/dist/pickAttrs'
+import { cloneFreshVNode } from '@v-c/util/dist/vnode'
 import { computed, defineComponent, ref, watch } from 'vue'
 import { useCascaderContext } from '../context'
 import { SEARCH_MARK } from '../hooks/useSearchOptions'
@@ -234,7 +235,7 @@ const Column = defineComponent<ColumnProps>((props = columnDefaults) => {
                 />
               )}
               <div class={`${menuItemPrefixCls.value}-content`}>
-                {optionRender && value !== '__EMPTY__' ? optionRender(option) : label}
+                {optionRender && value !== '__EMPTY__' ? optionRender(option) : cloneFreshVNode(label)}
               </div>
               {!isLoading && isVueRenderable(expandIcon) && !isMergedLeaf && (
                 <div class={`${menuItemPrefixCls.value}-expand-icon`}>{expandIcon}</div>

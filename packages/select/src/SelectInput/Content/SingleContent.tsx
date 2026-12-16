@@ -1,6 +1,7 @@
 import type { InputRef } from '../Input'
 import type { SharedContentProps } from './index'
 import { clsx } from '@v-c/util'
+import { cloneFreshVNode } from '@v-c/util/dist/vnode'
 import { computed, defineComponent, shallowRef, toRaw, watch } from 'vue'
 import useBaseProps from '../../hooks/useBaseProps'
 import { useSelectContext } from '../../SelectContext'
@@ -94,6 +95,9 @@ const SingleContent = defineComponent<SharedContentProps>(
         && displayValue.value.label !== undefined
         && String(displayValue.value.label).trim() !== ''
 
+      // The option list renders the same label
+      const label = cloneFreshVNode(displayValue.value?.label)
+
       // Render value
       // Only render value when not using custom input in combobox mode
       const shouldRenderValue = !(combobox && components?.input)
@@ -111,11 +115,11 @@ const SingleContent = defineComponent<SharedContentProps>(
                           }}
                           title={optionTitle.value}
                         >
-                          {displayValue.value?.label}
+                          {label}
                         </div>
                       )
                     : (
-                        displayValue.value?.label
+                        label
                       )
                 )
               : (

@@ -6,6 +6,7 @@ import Menu from '@v-c/menu'
 import { clsx, isVueRenderable } from '@v-c/util'
 import KeyCode from '@v-c/util/dist/KeyCode'
 import RenderComponent from '@v-c/util/dist/RenderComponent'
+import { cloneFreshVNode } from '@v-c/util/dist/vnode'
 import { computed, h, ref, toRefs, useTemplateRef, watch } from 'vue'
 import { getRemovable } from '../utils'
 import AddButton from './AddButton.vue'
@@ -59,7 +60,8 @@ const menuNode = computed(() => {
         'disabled': disabled,
       }, {
         default: () => [
-          h('span', {}, [label as VNodeChild]),
+          // The tab bar renders the same label and icon
+          h('span', {}, [cloneFreshVNode(label) as VNodeChild]),
           removable
             ? h('button', {
                 'type': 'button',
@@ -71,12 +73,12 @@ const menuNode = computed(() => {
                   e.stopPropagation()
                   onRemoveTab(e, key)
                 },
-              }, [(
+              }, [cloneFreshVNode(
                 isVueRenderable(closeIcon)
                   ? closeIcon
                   : isVueRenderable(editable.value?.removeIcon)
                     ? editable.value!.removeIcon
-                    : '×'
+                    : '×',
               ) as VNodeChild])
             : null,
         ],

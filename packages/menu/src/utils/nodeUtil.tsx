@@ -2,6 +2,7 @@ import type { VueNode } from '@v-c/util/dist/type'
 import type { Components, ItemType } from '../interface'
 import { isVueRenderable } from '@v-c/util'
 import { filterEmpty } from '@v-c/util/dist/props-util'
+import { cloneFreshVNode } from '@v-c/util/dist/vnode'
 import Divider from '../Divider'
 import MenuItem from '../MenuItem'
 import MenuItemGroup from '../MenuItemGroup'
@@ -103,10 +104,10 @@ function convertItemsToNodes(
             itemData={{ ...(opt as any), itemIcon: icon ?? restProps?.itemIcon, key: mergedKey }}
           >
             {hasExtra
-              ? <span class={`${prefixCls}-item-label`}>{label}</span>
-              : label}
+              ? <span class={`${prefixCls}-item-label`}>{cloneFreshVNode(label)}</span>
+              : cloneFreshVNode(label)}
             {hasExtra && (
-              <span class={`${prefixCls}-item-extra`}>{extra}</span>
+              <span class={`${prefixCls}-item-extra`}>{cloneFreshVNode(extra)}</span>
             )}
           </MergedMenuItem>
         )
