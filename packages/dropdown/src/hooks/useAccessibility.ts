@@ -13,6 +13,24 @@ interface UseAccessibilityProps {
   overlayRef?: Ref<any>
 }
 
+const MENU_SELECTOR = '[role="menu"]'
+
+function hasSubMenuClass(menu: Element, inline = false) {
+  return Array.from(menu.classList).some(
+    name => name.endsWith('-sub')
+      && (!inline || menu.classList.contains(`${name.slice(0, -4)}-inline`)),
+  )
+}
+
+/** The menu which handles the key event. Inline submenus belong to their parent menu. */
+function getOwnerMenu(target: EventTarget | null): Element | null {
+  let menu = target instanceof Element ? target.closest(MENU_SELECTOR) : null
+  while (menu && hasSubMenuClass(menu, true)) {
+    menu = menu.parentElement?.closest(MENU_SELECTOR) ?? null
+  }
+  return menu
+}
+
 export default function useAccessibility({
   open,
   triggerRef,
@@ -69,30 +87,39 @@ export default function useAccessibility({
     return element instanceof Element ? element : null
   }
 
+  /** Whether Escape belongs to a popup submenu or a nested popup, not to this dropdown. */
+  const isEscapeOwnedByOthers = (target: EventTarget | null) => {
+    const overlayElement = getOverlayElement()
+    const rootMenu = overlayElement?.matches(MENU_SELECTOR)
+      ? overlayElement
+      : overlayElement?.querySelector(MENU_SELECTOR)
+    const ownerMenu = getOwnerMenu(target)
+
+    if (!rootMenu || !ownerMenu || ownerMenu === rootMenu) {
+      return false
+    }
+
+    // The dropdown itself is placed in a menu, e.g. in an item of a sidebar menu.
+    const trigger = triggerRef.value
+    const triggerElement = trigger instanceof Element ? trigger : trigger?.$el
+    if (triggerElement && ownerMenu.contains(triggerElement)) {
+      return false
+    }
+
+    // Another standalone menu next to the root menu in a custom overlay.
+    const siblingMenu = !!overlayElement?.contains(ownerMenu)
+      && !rootMenu.contains(ownerMenu)
+      && !hasSubMenuClass(ownerMenu)
+    return !siblingMenu
+  }
+
   const handleKeyDown = (event: any) => {
     switch (event.keyCode) {
-      case ESC: {
-        // Portaled popup submenus own Escape. Inline mode submenus retain
-        // outer close/focus, even when popup containers are customized.
-        const overlayElement = getOverlayElement()
-        const rootMenu = overlayElement?.matches('[role="menu"]')
-          ? overlayElement
-          : overlayElement?.querySelector('[role="menu"]')
-        const targetMenu: Element | null = event.target instanceof Element
-          ? event.target.closest('[role="menu"]')
-          : null
-        const inlineSubmenu = !!targetMenu
-          && !!rootMenu?.contains(targetMenu)
-          && Array.from(targetMenu.classList).some(
-            name => name.endsWith('-sub')
-              && targetMenu.classList.contains(`${name.slice(0, -4)}-inline`),
-          )
-        if (rootMenu && targetMenu && targetMenu !== rootMenu && !inlineSubmenu) {
-          break
+      case ESC:
+        if (!isEscapeOwnedByOthers(event.target)) {
+          handleCloseMenuAndReturnFocus()
         }
-        handleCloseMenuAndReturnFocus()
         break
-      }
       case TAB: {
         let focusResult: boolean = false
         if (!focusMenuRef.value) {

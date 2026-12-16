@@ -139,3 +139,71 @@ it.each([false, true])('closes for an inline nested menu (wrapped: %s)', async (
     wrapperEl.remove()
   }
 })
+
+function createMenu(className: string) {
+  const menu = document.createElement('ul')
+  menu.setAttribute('role', 'menu')
+  menu.className = className
+  return menu
+}
+
+// The trigger sits in an item of a page menu, e.g. a sidebar.
+it.each([
+  ['root', 'page page-root page-inline', ''],
+  ['inline submenu', 'page page-root page-inline', 'page page-sub page-inline'],
+  ['popup submenu', 'page page-root page-vertical', 'page page-sub page-vertical'],
+])('closes when focus is in the page menu holding the trigger (%s)', (_, rootClass, subClass) => {
+  const pageMenu = createMenu(rootClass)
+  const host = document.createElement('li')
+  const trigger = document.createElement('button')
+  const root = createMenu('drop drop-root drop-vertical')
+  host.tabIndex = -1
+  host.appendChild(trigger)
+  if (subClass) {
+    const sub = createMenu(subClass)
+    sub.appendChild(host)
+    pageMenu.appendChild(sub)
+  }
+  else {
+    pageMenu.appendChild(host)
+  }
+  document.body.append(pageMenu, root)
+  const onOpenChange = vi.fn()
+  const wrapper = mountHook({ trigger, overlay: { list: root }, onOpenChange })
+  try {
+    host.focus()
+    pressEscapeOn(host)
+    expect(onOpenChange).toHaveBeenCalledTimes(1)
+    expect(onOpenChange).toHaveBeenCalledWith(false)
+    expect(document.activeElement).toBe(trigger)
+  }
+  finally {
+    wrapper.unmount()
+    pageMenu.remove()
+    root.remove()
+  }
+})
+
+it('leaves Escape to the menu of a nested popup outside the overlay', () => {
+  const trigger = document.createElement('button')
+  const root = createMenu('drop drop-root drop-vertical')
+  const nested = createMenu('drop drop-root drop-vertical')
+  const child = document.createElement('li')
+  child.tabIndex = -1
+  nested.appendChild(child)
+  document.body.append(trigger, root, nested)
+  const onOpenChange = vi.fn()
+  const wrapper = mountHook({ trigger, overlay: { list: root }, onOpenChange })
+  try {
+    child.focus()
+    pressEscapeOn(child)
+    expect(onOpenChange).not.toHaveBeenCalled()
+    expect(document.activeElement).toBe(child)
+  }
+  finally {
+    wrapper.unmount()
+    trigger.remove()
+    root.remove()
+    nested.remove()
+  }
+})

@@ -189,4 +189,32 @@ describe('dropdown accessibility', () => {
 
     wrapper.unmount()
   })
+
+  function pressEscape(element: Element) {
+    element.dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape', keyCode: 27, bubbles: true } as any))
+  }
+
+  it('restores focus from a second menu in the overlay', async () => {
+    const wrapper = mountDropdown({
+      overlay: (
+        <div>
+          <Menu><MenuItem key="first">First</MenuItem></Menu>
+          <Menu>
+            <MenuItem key="second"><span class="second-menu-item">Second</span></MenuItem>
+          </Menu>
+        </div>
+      ),
+    })
+
+    await wrapper.find('.my-button').trigger('click')
+    await settle()
+
+    const item = document.querySelector('.second-menu-item')!.closest('li')!
+    item.focus()
+    expect(document.activeElement).toBe(item)
+    pressEscape(item)
+    expect((document.activeElement as HTMLElement).className).toContain('my-button')
+
+    wrapper.unmount()
+  })
 })
