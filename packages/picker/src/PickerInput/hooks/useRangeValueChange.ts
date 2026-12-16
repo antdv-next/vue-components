@@ -123,11 +123,12 @@ interface TriggeredField {
  * - A `field-switch` that would be locked while no field has been modified
  *   resolves to `restart`. The lock protects an edit, and an untouched field has
  *   none. Locking it would also trap the Tab key in an empty Picker. Once
- *   restarted, every switch restarts until a field is modified, so fields that
- *   were only passed through never count as handled. (Not in upstream.)
+ *   restarted, every switch restarts until a field is modified or confirmed, so
+ *   fields that were only passed through never count as handled. (Not in
+ *   upstream.)
  *   所有 field 均未修改时，会被锁定的 `field-switch` 解析为 `restart`。锁定用于
  *   保护已有的修改，未修改的 field 没有需要保护的内容，锁定还会让空 Picker 无法
- *   用 Tab 离开。重新开始后，直到有 field 被修改为止，每次切换都会重新开始，
+ *   用 Tab 离开。重新开始后，直到有 field 被修改或确认为止，每次切换都会重新开始，
  *   仅经过的 field 不算处理过。（上游没有此行为）
  *
  * Action execution / Action 执行：
@@ -310,7 +311,9 @@ export default function useRangeValueChange<FieldValue = unknown>(
       }
 
       const isModified = triggeredFieldsRef.value.some(field => field.modified)
-      if (!isModified && isRestarted) {
+      // A field confirmed without an edit, e.g. by Tab, has been handled. Keep it.
+      // 未修改但已确认（如通过 Tab）的 field 已处理过，需要保留。
+      if (!isModified && isRestarted && confirmedIndex !== current) {
         return 'restart'
       }
       const lockedAction = isModified ? 'abort' : 'restart'

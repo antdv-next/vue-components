@@ -263,6 +263,22 @@ describe('useRangeValueChange', () => {
       expect(ctx.onFinalChange).toHaveBeenCalledWith(['a', null])
     })
 
+    it('keeps the confirmed field of a restarted interaction', () => {
+      const ctx = setup({ needConfirm: true, initial: ['x', 'y'] })
+
+      ctx.triggerChange(0, 'field-switch')
+      ctx.triggerChange(1, 'field-switch')
+      // Tab confirms the field it leaves
+      ctx.triggerChange(1, 'keyboard-submit-weak')
+      ctx.triggerChange(0, 'field-switch')
+      expect(ctx.triggeredFields.value).toEqual([1, 0])
+
+      ctx.triggerChange(0, 'panel-final', 'a')
+      ctx.triggerChange(0, 'confirm')
+      expect(ctx.onFinalChange).toHaveBeenCalledTimes(1)
+      expect(ctx.onFinalChange).toHaveBeenCalledWith(['a', 'y'])
+    })
+
     it.each([
       ['a value that needs no confirm', { initial: ['x', 'y'] }],
       ['allowEmpty', { allowEmpty: [true, true] }],

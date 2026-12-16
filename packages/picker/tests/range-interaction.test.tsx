@@ -401,6 +401,28 @@ describe('rangePicker switch fields without editing', () => {
     expect(onChange.mock.calls[0][1]).toEqual(['2026-02-01', '2026-02-20'])
   })
 
+  it.each([[0, 1], [1, 0]])('commits with one confirm after Tab confirmed the other field: %s -> %s', async (first, second) => {
+    const { fields, focus, tab, click, pick, confirm, outside, onChange } = await setup({
+      needConfirm: true,
+      defaultValue: range,
+    })
+
+    await focus(first)
+    outside.focus()
+    await flush()
+    await focus(second)
+    await tab(fields[first])
+
+    await click(first)
+    await pick(first === 0 ? '2026-02-02' : '2026-02-20')
+    await confirm()
+
+    expect(onChange).toHaveBeenCalledTimes(1)
+    expect(onChange.mock.calls[0][1]).toEqual(
+      first === 0 ? ['2026-02-02', '2026-02-05'] : ['2026-02-01', '2026-02-20'],
+    )
+  })
+
   it.each([
     ['inside', false],
     ['from outside', true],
