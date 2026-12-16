@@ -5,6 +5,7 @@ import type { InputRef } from '../Input'
 import type { SharedContentProps } from './index'
 import Overflow from '@v-c/overflow'
 import { clsx } from '@v-c/util'
+import { cloneFreshVNode } from '@v-c/util/dist/vnode'
 import { computed, defineComponent, shallowRef, toRaw } from 'vue'
 import useBaseProps from '../../hooks/useBaseProps'
 import TransBtn from '../../TransBtn'
@@ -164,7 +165,8 @@ const MultipleContent = defineComponent<SharedContentProps>(
       const { disabled: itemDisabled, label, value } = valueItem
       const closable = !disabled.value && !itemDisabled
 
-      let displayLabel: VueNode = label
+      // The option list renders the same label
+      let displayLabel: VueNode = cloneFreshVNode(label)
 
       if (typeof maxTagTextLength.value === 'number') {
         if (typeof label === 'string' || typeof label === 'number') {
@@ -203,7 +205,7 @@ const MultipleContent = defineComponent<SharedContentProps>(
       const content
         = typeof maxTagPlaceholder.value === 'function'
           ? (maxTagPlaceholder.value as (omittedValues: DisplayValueType[]) => VueNode)(omittedValues)
-          : maxTagPlaceholder.value
+          : cloneFreshVNode(maxTagPlaceholder.value)
       return typeof tagRender.value === 'function'
         ? customizeRenderSelector(undefined, content, false, false, undefined, true)
         : defaultRenderSelector({ title: content }, content, false)

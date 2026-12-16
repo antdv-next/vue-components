@@ -732,7 +732,8 @@ const Table = defineComponent<TableProps<DefaultRecordType>>((props = defaults, 
         measureColumnWidth={fixHeader.value || horizonScroll.value || stickyConfig.value.isSticky}
       />
     )
-    const bodyColGroupNode = (
+    // Rendered in up to three tables, which cannot share one vnode
+    const renderBodyColGroup = () => (
       <ColGroup
         colWidths={flattenColumns.value.map(({ width }) => width!)}
         columns={flattenColumns.value}
@@ -774,7 +775,7 @@ const Table = defineComponent<TableProps<DefaultRecordType>>((props = defaults, 
               {...ariaProps}
             >
               {captionElement}
-              {bodyColGroupNode}
+              {renderBodyColGroup()}
               {bodyTableNode}
               {!fixFooter.value && isVueRenderable(summaryNode.value) && (
                 <Footer stickyOffsets={mergedStickyOffsets.value} flattenColumns={flattenColumns.value}>
@@ -807,7 +808,7 @@ const Table = defineComponent<TableProps<DefaultRecordType>>((props = defaults, 
               stickyTopOffset={stickyConfig.value.offsetHeader}
               className={`${mergedPrefixCls.value}-header`}
               ref={scrollHeaderRef}
-              colGroup={bodyColGroupNode}
+              colGroup={renderBodyColGroup()}
               v-slots={{ default: renderFixedHeaderTable }}
             />
           )}
@@ -820,7 +821,7 @@ const Table = defineComponent<TableProps<DefaultRecordType>>((props = defaults, 
               stickyBottomOffset={stickyConfig.value.offsetSummary}
               className={`${mergedPrefixCls.value}-summary`}
               ref={scrollSummaryRef}
-              colGroup={bodyColGroupNode}
+              colGroup={renderBodyColGroup()}
               v-slots={{ default: renderFixedFooterTable }}
             />
           )}
@@ -849,7 +850,7 @@ const Table = defineComponent<TableProps<DefaultRecordType>>((props = defaults, 
         >
           <TableComp style={{ ...scrollTableStyle.value, tableLayout: mergedTableLayout.value }} {...ariaProps}>
             {captionElement}
-            {bodyColGroupNode}
+            {renderBodyColGroup()}
             {props.showHeader !== false && (
               <Header {...headerProps.value} columns={columns.value} flattenColumns={flattenColumns.value} />
             )}

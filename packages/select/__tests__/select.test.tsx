@@ -384,4 +384,13 @@ describe('select react sync', () => {
 
     wrapper.unmount()
   })
+
+  it('passes focus options to the input', () => {
+    const wrapper = mount(Select, { attachTo: document.body })
+    const focus = vi.spyOn(wrapper.get('input').element, 'focus')
+
+    ;(wrapper.vm as any).focus({ preventScroll: true })
+    expect(focus).toHaveBeenCalledExactlyOnceWith({ preventScroll: true })
+    wrapper.unmount()
+  })
 })

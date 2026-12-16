@@ -3,6 +3,7 @@ import type { TabNodeProps } from '../interface'
 import { isVueRenderable } from '@v-c/util'
 import { isEmptyElement } from '@v-c/util/dist/props-util'
 import RenderComponent from '@v-c/util/dist/RenderComponent'
+import { cloneFreshVNode } from '@v-c/util/dist/vnode'
 import { computed, h, onMounted, ref, toRefs, watch } from 'vue'
 import { genDataNodeKey, getRemovable } from '../utils'
 
@@ -77,7 +78,7 @@ const node = computed(() => {
   if (isVueRenderable(tab.value.icon)) {
     btnChildren.push(
       h('span', { class: [`${tabPrefix.value}-icon`] }, [
-        h(RenderComponent, { render: tab.value.icon }),
+        h(RenderComponent, { render: cloneFreshVNode(tab.value.icon) }),
       ]),
     )
   }
@@ -87,7 +88,7 @@ const node = computed(() => {
       btnChildren.push(h('span', {}, tab.value.label))
     }
     else {
-      btnChildren.push(tab.value.label)
+      btnChildren.push(cloneFreshVNode(tab.value.label))
     }
   }
 
@@ -127,11 +128,11 @@ const node = computed(() => {
         },
       }, [
         h(RenderComponent, {
-          render: isVueRenderable(tab.value.closeIcon)
+          render: cloneFreshVNode(isVueRenderable(tab.value.closeIcon)
             ? tab.value.closeIcon
             : isVueRenderable(editable.value?.removeIcon)
               ? editable.value!.removeIcon
-              : '×',
+              : '×'),
         }),
       ]),
     )

@@ -3,6 +3,7 @@ import { clsx, isVueRenderable } from '@v-c/util'
 import { getId } from '@v-c/util/dist/hooks/useId'
 import pickAttrs from '@v-c/util/dist/pickAttrs'
 import { filterEmpty } from '@v-c/util/dist/props-util'
+import { cloneFreshVNode } from '@v-c/util/dist/vnode'
 import { computed, defineComponent, inject, ref, watchEffect } from 'vue'
 import { TreeContextKey, UnstableContextKey } from './contextTypes'
 import Indent from './Indent'
@@ -155,7 +156,7 @@ const TreeNode = defineComponent<TreeNodeProps>(
       const switcherIcon = props.switcherIcon || context.switcherIcon
       if (typeof switcherIcon === 'function')
         return (switcherIcon as any)({ ...props, isLeaf: isInternalLeaf })
-      return switcherIcon
+      return cloneFreshVNode(switcherIcon)
     }
 
     const renderSwitcher = () => {
@@ -246,7 +247,7 @@ const TreeNode = defineComponent<TreeNodeProps>(
           aria-disabled={isDisabled.value || disableCheckbox}
           aria-labelledby={nodeId.value}
         >
-          {custom}
+          {cloneFreshVNode(custom)}
         </span>
       )
     })
@@ -268,7 +269,7 @@ const TreeNode = defineComponent<TreeNodeProps>(
                 )}
                 style={context.styles?.itemIcon}
               >
-                {typeof currentIcon === 'function' ? (currentIcon as any)(props) : currentIcon}
+                {typeof currentIcon === 'function' ? (currentIcon as any)(props) : cloneFreshVNode(currentIcon)}
               </span>
             )
           : iconNode.value
@@ -288,7 +289,8 @@ const TreeNode = defineComponent<TreeNodeProps>(
         titleNode = _titleRender.length ? _titleRender : title
       }
       else {
-        titleNode = title
+        // The node is removed and rendered again when it is collapsed or scrolled away
+        titleNode = cloneFreshVNode(title)
       }
 
       return (

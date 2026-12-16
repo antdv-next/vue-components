@@ -4,6 +4,7 @@ import type { BaseOptionType } from './Select'
 import { clsx, isVueRenderable } from '@v-c/util'
 import KeyCode from '@v-c/util/dist/KeyCode'
 import pickAttrs from '@v-c/util/dist/pickAttrs'
+import { cloneFreshVNode } from '@v-c/util/dist/vnode'
 import List from '@v-c/virtual-list'
 import { computed, defineComponent, shallowRef, watch } from 'vue'
 import useBaseProps from './hooks/useBaseProps'
@@ -480,7 +481,7 @@ const OptionList = defineComponent({
                       class={clsx(itemPrefixCls.value, `${itemPrefixCls.value}-group`, data.className)}
                       title={groupTitle}
                     >
-                      {label !== undefined ? label : key}
+                      {label !== undefined ? cloneFreshVNode(label) : key}
                     </div>
                   )
                 }
@@ -550,7 +551,8 @@ const OptionList = defineComponent({
                     <div class={`${optionPrefixCls}-content`}>
                       {typeof optionRender === 'function'
                         ? optionRender(item, { index: itemIndex })
-                        : content}
+                        // Scrolling the virtual list removes the option and renders it again
+                        : cloneFreshVNode(content)}
                     </div>
                     {iconVisible && (
                       <TransBtn

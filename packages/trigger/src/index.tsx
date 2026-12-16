@@ -360,7 +360,7 @@ export function generateTrigger(PortalComponent: any = Portal) {
             uniqueContext?.show(getUniqueOptions(enterDelay) as any, isOpen)
           }
           else {
-            uniqueContext?.hide(props.mouseLeaveDelay || 0)
+            uniqueContext?.hide(props.mouseLeaveDelay || 0, id)
           }
         }
       })
@@ -378,6 +378,11 @@ export function generateTrigger(PortalComponent: any = Portal) {
           { flush: 'post' },
         )
       }
+
+      // The shared popup does not unmount together with this trigger.
+      onBeforeUnmount(() => {
+        uniqueContext?.release?.(id)
+      })
 
       // Handlers read the open state straight from `mergedOpen`; no mirror ref.
       const openRef = mergedOpen
@@ -413,7 +418,7 @@ export function generateTrigger(PortalComponent: any = Portal) {
             uniqueContext?.show(getUniqueOptions(delay) as any, isOpen)
           }
           else {
-            uniqueContext.hide(delay)
+            uniqueContext.hide(delay, id)
           }
           return
         }
@@ -915,7 +920,7 @@ export function generateTrigger(PortalComponent: any = Portal) {
         return (
           <>
             {triggerNode}
-            {rendedRef.value && targetEle.value && (!uniqueContext || !unique) && (
+            {rendedRef.value && targetEle.value && (!uniqueContext || !unique || parentContext?.value) && (
               <TriggerContextProvider {...context.value}>
                 <Popup
                   portal={PortalComponent}

@@ -1,4 +1,5 @@
 import type { Ref } from 'vue'
+import canUseDom from '@v-c/util/dist/Dom/canUseDom'
 import KeyCode from '@v-c/util/dist/KeyCode'
 import raf from '@v-c/util/dist/raf'
 import { shallowRef, unref, watch } from 'vue'
@@ -137,6 +138,10 @@ export default function useAccessibility({
     }
   }
   watch(open, (_n, _o, onCleanup) => {
+    // The immediate run also happens in server rendering
+    if (!canUseDom()) {
+      return
+    }
     if (open.value) {
       window.addEventListener('keydown', handleKeyDown)
       let rafId: number | undefined

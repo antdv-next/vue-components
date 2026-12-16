@@ -209,7 +209,7 @@ const TreeSelect = defineComponent<TreeSelectProps>({
     const baseSelectRef = shallowRef<BaseSelectRef | null>(null)
 
     expose({
-      focus: () => baseSelectRef.value?.focus(),
+      focus: (options?: FocusOptions) => baseSelectRef.value?.focus(options),
       blur: () => baseSelectRef.value?.blur(),
       scrollTo: (arg: any) => baseSelectRef.value?.scrollTo?.(arg),
     })

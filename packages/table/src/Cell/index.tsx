@@ -16,6 +16,7 @@ import getValue from '@v-c/util/dist/utils/get'
 import { computed, defineComponent, isVNode, shallowRef, toRaw, toRef, watch } from 'vue'
 import { useInjectPerfContext } from '../context/PerfContext'
 import { useInjectTableContext } from '../context/TableContext'
+import { omitClassName } from '../utils/valueUtil'
 import useHoverState from './useHoverState'
 
 const NO_SHADOW: readonly [boolean, boolean] = [false, false]
@@ -506,8 +507,8 @@ const Cell = defineComponent<CellProps<any>>({
       }
       return (
         <Component
-          {...legacyCellProps}
-          {...additionalProps}
+          {...omitClassName(legacyCellProps)}
+          {...omitClassName(additionalProps)}
           class={mergedClassName}
           style={mergedStyle}
           title={title}

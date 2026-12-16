@@ -8,6 +8,7 @@ import Cell from '../Cell'
 import { provideRowHover } from '../Cell/useHoverState'
 import useRowInfo from '../hooks/useRowInfo'
 import { computedExpandedClassName } from '../utils/expandUtil'
+import { omitClassName } from '../utils/valueUtil'
 import ExpandedRow from './ExpandedRow'
 
 export interface BodyRowProps<RecordType> {
@@ -368,7 +369,7 @@ const BodyRow = defineComponent<BodyRowProps<any>>({
 
       const baseRowNode = (
         <RowComponent
-          {...rowProps.value}
+          {...omitClassName(rowProps.value)}
           data-row-key={rowKey}
           key={`row-${rowKey}`}
           class={clsx(

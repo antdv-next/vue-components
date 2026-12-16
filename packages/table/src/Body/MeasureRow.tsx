@@ -22,6 +22,11 @@ function cloneTitle(title: any): any {
   }
   if (isVNode(title)) {
     const cloned: any = cloneVNode(title, { ref: undefined })
+    if (cloned.component) {
+      // In a hydrated app a component vnode with an `el` adopts that node of the header
+      cloned.el = null
+      cloned.component = null
+    }
     let children = cloned.children
     if (cloned.children?.default && typeof cloned.children.default === 'function') {
       children = filterEmpty(cloned.children?.default?.())

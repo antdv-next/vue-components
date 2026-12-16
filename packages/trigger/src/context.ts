@@ -61,12 +61,18 @@ export interface UniqueShowOptions {
 
 export interface UniqueContextProps {
   show: (options: UniqueShowOptions, isOpen: () => boolean) => void
-  hide: (delay: number) => void
+  /** With `id` only the trigger of the latest `show` can close the popup. */
+  hide: (delay: number, id?: string) => void
   /**
    * Refresh the options of the trigger that owns the popup, without touching its
    * open state. Optional since the context can come from an older copy of the package.
    */
   update?: (options: UniqueShowOptions) => void
+  /**
+   * Close the popup of a trigger which unmounts, unless another one took it over.
+   * Optional for the same reason as `update`.
+   */
+  release?: (id: string) => void
 }
 
 export const UniqueContextKey: InjectionKey<UniqueContextProps> = Symbol.for('@v-c/trigger/UniqueContext')
@@ -83,6 +89,6 @@ export const UniqueContextProvider = defineComponent<UniqueContextProps>(
     }
   },
   {
-    props: ['show', 'hide', 'update'],
+    props: ['show', 'hide', 'update', 'release'],
   },
 )

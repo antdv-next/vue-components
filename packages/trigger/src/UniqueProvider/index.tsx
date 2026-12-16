@@ -50,12 +50,15 @@ const UniqueProvider = defineComponent<UniqueProviderProps>(
     // ========================== Register ==========================
     // Store the isOpen function from the latest show call
     const isOpenRef = shallowRef<(() => boolean) | null>()
+    // Trigger of the latest show call
+    let ownerId: string | null = null
     const delayInvoke = useDelay()
     // Options of a `show` still waiting for its delay
     let waitingOptions: UniqueShowOptions | null = null
     const show = (showOptions: UniqueShowOptions, isOpen: () => boolean) => {
       // Store the isOpen function for later use in hide
       isOpenRef.value = isOpen
+      ownerId = showOptions.id
 
       waitingOptions = showOptions
       delayInvoke(() => {
@@ -72,7 +75,11 @@ const UniqueProvider = defineComponent<UniqueProviderProps>(
       updateTarget(nextOptions)
     }
 
-    const hide = (delay: number) => {
+    const hide = (delay: number, id?: string) => {
+      // A trigger which is closed already must not cancel the show of another one
+      if (id !== undefined && id !== ownerId) {
+        return
+      }
       // Scheduling a hide cancels the waiting show
       waitingOptions = null
       delayInvoke(() => {
@@ -85,6 +92,16 @@ const UniqueProvider = defineComponent<UniqueProviderProps>(
         trigger(false)
         // Don't clear target, currentNode, options immediately, wait until animation completes
       }, delay)
+    }
+
+    const release = (id: string) => {
+      if (ownerId !== id) {
+        return
+      }
+      ownerId = null
+      // The unmounted trigger may still report itself as open
+      isOpenRef.value = null
+      hide(0)
     }
 
     // =========================== Align ============================
@@ -158,6 +175,7 @@ const UniqueProvider = defineComponent<UniqueProviderProps>(
       show,
       hide,
       update,
+      release,
     }
     // =========================== Align ============================
     // When target changes, align immediately - don't check inMotion

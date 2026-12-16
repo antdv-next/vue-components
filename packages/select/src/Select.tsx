@@ -211,7 +211,7 @@ const Select = defineComponent<SelectProps>({
 
     // Expose
     expose({
-      focus: () => baseSelectRef.value?.focus(),
+      focus: (options?: FocusOptions) => baseSelectRef.value?.focus(options),
       blur: () => baseSelectRef.value?.blur(),
       scrollTo: (arg: any) => baseSelectRef.value?.scrollTo?.(arg),
     })

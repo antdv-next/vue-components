@@ -1,5 +1,6 @@
 import { toArray } from '@v-c/util/dist/Children/toArray'
-import { cloneVNode, isVNode } from 'vue'
+import { cloneFreshVNode } from '@v-c/util/dist/vnode'
+import { isVNode } from 'vue'
 
 export function parseChildren(children: any | undefined, keyPath: string[]): any[] {
   return toArray(children).map((child, index) => {
@@ -16,9 +17,8 @@ export function parseChildren(children: any | undefined, keyPath: string[]): any
         cloneProps.warnKey = true
       }
 
-      return cloneVNode(child, {
-        ...cloneProps,
-      })
+      // The overflow popup renders the items of the menu a second time
+      return cloneFreshVNode(child, cloneProps)
     }
     return child
   })

@@ -3,6 +3,7 @@ import type { MenuItemGroupType } from './interface'
 import { clsx } from '@v-c/util'
 import omit from '@v-c/util/dist/omit'
 import { filterEmpty } from '@v-c/util/dist/props-util'
+import { cloneFreshVNode } from '@v-c/util/dist/vnode'
 import { computed, defineComponent, toRaw } from 'vue'
 import { useMenuContext } from './context/MenuContext.tsx'
 import { useFullPath, useMeasure } from './context/PathContext.tsx'
@@ -45,7 +46,7 @@ const InternalMenuItemGroup = defineComponent<MenuItemGroupProps>(
             style={styles?.listTitle}
             title={typeof title === 'string' ? title : undefined}
           >
-            {title}
+            {cloneFreshVNode(title)}
           </div>
           <ul
             role="group"
