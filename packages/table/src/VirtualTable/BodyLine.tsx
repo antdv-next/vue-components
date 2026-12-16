@@ -6,6 +6,7 @@ import Cell from '../Cell'
 import { provideRowHover } from '../Cell/useHoverState'
 import useRowInfo from '../hooks/useRowInfo'
 import { computedExpandedClassName } from '../utils/expandUtil'
+import { omitClassName } from '../utils/valueUtil'
 import { useInjectStaticContext } from './context'
 import VirtualCell from './VirtualCell'
 
@@ -116,7 +117,7 @@ const BodyLine = defineComponent<BodyLineProps<any>>({
       const tableStyles = (tableContext as any).styles
       const rowNode = (
         <RowComponent
-          {...rowProps.value}
+          {...omitClassName(rowProps.value)}
           data-row-key={rowKey}
           class={clsx(
             className,

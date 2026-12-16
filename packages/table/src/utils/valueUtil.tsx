@@ -36,3 +36,15 @@ export function getColumnsKey<T = any>(columns: readonly GetColumnKeyColumn<T>[]
 export function validNumberValue(value: any) {
   return typeof value === 'number' && !Number.isNaN(value)
 }
+
+/**
+ * For props spread next to a `class` that already includes their `className`.
+ * The server would render both, and the browser only keeps the first `class` attribute.
+ */
+export function omitClassName<T extends Record<string, any> | undefined>(props: T): T {
+  if (!props || !('className' in props)) {
+    return props
+  }
+  const { className, ...restProps } = props
+  return restProps as T
+}

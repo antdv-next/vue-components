@@ -11,7 +11,7 @@ import { defineComponent, toRaw } from 'vue'
 import Cell from '../Cell'
 import { useInjectTableContext } from '../context/TableContext'
 import { getCellFixedInfo } from '../utils/fixUtil'
-import { getColumnsKey } from '../utils/valueUtil'
+import { getColumnsKey, omitClassName } from '../utils/valueUtil'
 
 export interface RowProps<RecordType> {
   cells: readonly CellType<RecordType>[]
@@ -76,7 +76,7 @@ const HeaderRow = defineComponent<RowProps<any>>({
       }
 
       return (
-        <RowComponent {...rowProps} class={mergedRowClass} style={mergedRowStyle}>
+        <RowComponent {...omitClassName(rowProps)} class={mergedRowClass} style={mergedRowStyle}>
           {cells.map((cell: any, cellIndex: number) => {
             const { column, colStart, colEnd, colSpan } = cell
             const fixedInfo = getCellFixedInfo(colStart, colEnd, flattenColumns, stickyOffsets)
