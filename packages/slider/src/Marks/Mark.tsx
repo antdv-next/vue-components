@@ -15,7 +15,7 @@ const Mark = defineComponent<MarkProps>((props, { slots }) => {
   const sliderContext = useInjectSlider()
   return () => {
     const { prefixCls, value } = toRaw(props)
-    const { min, max, direction, includedStart, includedEnd, included } = sliderContext.value
+    const { min, max, direction, includedStart, includedEnd, included, classNames: semanticCls, styles } = sliderContext.value
 
     const textCls = `${prefixCls}-text`
 
@@ -24,10 +24,11 @@ const Mark = defineComponent<MarkProps>((props, { slots }) => {
 
     return (
       <span
-        class={classNames(textCls, {
+        class={classNames(textCls, semanticCls?.mark, {
           [`${textCls}-active`]: included && includedStart <= value && value <= includedEnd,
         })}
-        style={{ ...positionStyle, ...(props.style || {}) as CSSProperties }}
+        // Semantic styles < position < per mark `style`
+        style={{ ...styles?.mark, ...positionStyle, ...(props.style || {}) as CSSProperties }}
         onMousedown={(e: MouseEvent) => {
           e.stopPropagation()
         }}

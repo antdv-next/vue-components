@@ -11,6 +11,7 @@ const data5 = ref(20)
 const data6 = ref(20)
 const data7 = ref([20, 25, 35, 40])
 const data8 = ref([20, 40])
+const data9 = ref(20)
 
 const style: CSSProperties = {
   width: '400px',
@@ -99,6 +100,17 @@ function log(value: unknown) {
     <div :style="style">
       <p>Range with marks and steps</p>
       <Slider v-model:value="data8" range :min="-10" :marks="marks" :step="10" @change="log" />
+    </div>
+
+    <div :style="style">
+      <p>Semantic classNames / styles for marks and mark</p>
+      <Slider
+        v-model:value="data9"
+        :min="-10"
+        :marks="marks"
+        :class-names="{ marks: 'demo-marks', mark: 'demo-mark' }"
+        :styles="{ marks: { top: '22px' }, mark: { color: '#1677ff', fontWeight: 600 } }"
+      />
     </div>
   </div>
 </template>

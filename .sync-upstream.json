@@ -509,11 +509,11 @@
           "description": "@rc-component/slider -> @v-c/slider"
         }
       ],
-      "last_synced_commit": "eba911dcfbc422262f612ac4ccb72e7df8836f13",
-      "last_synced_commit_short": "eba911dcfb",
-      "last_synced_at": "2026-12-15T13:10:05Z",
-      "last_synced_tag": "@rc-component/slider@1.2.2",
-      "sync_count": 12
+      "last_synced_commit": "5577b276184e927658beaa91a79f3fec3b0f78ae",
+      "last_synced_commit_short": "5577b27618",
+      "last_synced_at": "2026-12-16T12:56:04Z",
+      "last_synced_tag": "@rc-component/slider@1.3.0",
+      "sync_count": 13
     },
     {
       "name": "@rc-component/steps",
@@ -679,11 +679,11 @@
           "description": "@rc-component/trigger -> @v-c/trigger"
         }
       ],
-      "last_synced_commit": "d49184e36e819d91001492a61002ccac66d0e588",
-      "last_synced_commit_short": "d49184e36e",
-      "last_synced_at": "2026-12-14T13:02:27Z",
+      "last_synced_commit": "347c1df6d3261e136a5669dd153156bcb59740fd",
+      "last_synced_commit_short": "347c1df6d3",
+      "last_synced_at": "2026-12-16T12:56:04Z",
       "last_synced_tag": "@rc-component/trigger@3.10.1",
-      "sync_count": 6
+      "sync_count": 7
     },
     {
       "name": "@rc-component/upload",
