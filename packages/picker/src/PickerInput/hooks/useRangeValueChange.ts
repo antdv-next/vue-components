@@ -14,7 +14,6 @@ export type RangeValueChangeSource
     | 'panel-final'
     | 'popupClose'
     | 'field-switch'
-    | 'field-enter'
     | 'confirm'
 
 /** Resolved operation for one field interaction. / 一次 field 交互最终执行的操作。 */
@@ -121,15 +120,15 @@ interface TriggeredField {
  *   仅在所有 field 都参与过后提交，否则重置全部临时值。当前 field 已修改且
  *   允许为空时，会先重置当前值再完成提交。
  *
- * - `field-enter` is a `field-switch` whose focus comes from outside the Picker.
- *   Focusing a field does not always open the popup, e.g. by Tab or `focus()`,
- *   so leaving it may end without a `popupClose` and the field stays current. If
- *   that would lock the focus to it, an untouched interaction restarts from the
- *   entered field instead. (Not in upstream.)
- *   `field-enter` 表示焦点从 Picker 外部进入的 `field-switch`。通过 Tab 或
- *   `focus()` 聚焦 field 时不一定会打开 popup，离开后可能没有 `popupClose`，
- *   该 field 仍是当前 field。若因此会锁定焦点，且本轮未修改，则改为从进入的
- *   field 重新开始。（上游没有此来源）
+ * - A `field-switch` that would be locked while no field has been modified
+ *   resolves to `restart`. The lock protects an edit, and an untouched field has
+ *   none. Locking it would also trap the Tab key in an empty Picker. Once
+ *   restarted, every switch restarts until a field is modified, so fields that
+ *   were only passed through never count as handled. (Not in upstream.)
+ *   所有 field 均未修改时，会被锁定的 `field-switch` 解析为 `restart`。锁定用于
+ *   保护已有的修改，未修改的 field 没有需要保护的内容，锁定还会让空 Picker 无法
+ *   用 Tab 离开。重新开始后，直到有 field 被修改为止，每次切换都会重新开始，
+ *   仅经过的 field 不算处理过。（上游没有此行为）
  *
  * Action execution / Action 执行：
  *
@@ -187,6 +186,10 @@ export default function useRangeValueChange<FieldValue = unknown>(
   // 标记最近一次值更新是否来自 input。
   let isLastInput = false
 
+  // Mark an interaction that was restarted and has not been modified since.
+  // 标记本轮交互是否由 `restart` 重新开始，且之后尚未修改。
+  let isRestarted = false
+
   const currentIndex = shallowRef<number | null>(null)
   const forceFocus = shallowRef(false)
 
@@ -221,6 +224,7 @@ export default function useRangeValueChange<FieldValue = unknown>(
     triggeredFieldsRef.value = []
     confirmedIndex = null
     isLastInput = false
+    isRestarted = false
     setCurrentIndex(null)
     forceFocus.value = false
   }
@@ -233,6 +237,10 @@ export default function useRangeValueChange<FieldValue = unknown>(
   // field 保持唯一并保留首次触发顺序。省略 `modified` 时保留原状态；传入时
   // 用于开始一次新的 field 访问，或记录本次修改。
   const recordTriggeredField = (index: number, modified?: boolean) => {
+    if (modified) {
+      isRestarted = false
+    }
+
     const field = triggeredFieldsRef.value.find(item => item.index === index)
 
     if (field) {
@@ -280,14 +288,6 @@ export default function useRangeValueChange<FieldValue = unknown>(
   ): RangeValueChangeAction => {
     const current = currentIndex.value
 
-    if (source === 'field-enter') {
-      const action = resolveAction(index, 'field-switch', value)
-      const isLocked = index !== current && (action === 'abort' || action === 'resetCurrent')
-      const isModified = triggeredFieldsRef.value.some(field => field.modified)
-
-      return isLocked && !isModified ? 'restart' : action
-    }
-
     if (source === 'esc') {
       return 'resetAll'
     }
@@ -309,9 +309,15 @@ export default function useRangeValueChange<FieldValue = unknown>(
         return 'abort'
       }
 
+      const isModified = triggeredFieldsRef.value.some(field => field.modified)
+      if (!isModified && isRestarted) {
+        return 'restart'
+      }
+      const lockedAction = isModified ? 'abort' : 'restart'
+
       const nextIndex = (current + 1) % fieldCount.value
       if (index !== nextIndex) {
-        return 'abort'
+        return lockedAction
       }
 
       const nextFieldTriggered = triggeredFieldsRef.value.some(
@@ -327,7 +333,7 @@ export default function useRangeValueChange<FieldValue = unknown>(
         // unconfirmed CalendarValue before moving to the next field.
         // allowEmpty field 可以在未确认时离开；切换前需要丢弃未确认的
         // CalendarValue，再进入下一个 field。
-        return allowEmpty.value[current] ? 'resetCurrentAndSwitchNext' : 'abort'
+        return allowEmpty.value[current] ? 'resetCurrentAndSwitchNext' : lockedAction
       }
 
       if (canSwitch) {
@@ -338,7 +344,11 @@ export default function useRangeValueChange<FieldValue = unknown>(
       // invalid current field and finish the old round before entering it.
       // 再次进入已触发的 next field 表示开始新一轮循环。进入前先丢弃当前
       // 无效 field，并结束旧的一轮。
-      return nextFieldTriggered ? 'resetCurrentAndSwitchNext' : 'resetCurrent'
+      if (nextFieldTriggered) {
+        return 'resetCurrentAndSwitchNext'
+      }
+
+      return isModified ? 'resetCurrent' : 'restart'
     }
 
     if (index !== current) {
@@ -422,7 +432,6 @@ export default function useRangeValueChange<FieldValue = unknown>(
       recordTriggeredField(index, false)
     }
 
-    const isFieldSwitch = source === 'field-switch' || source === 'field-enter'
     const action = resolveAction(index, source, value)
     const actionIndex = currentIndex.value ?? index
 
@@ -467,7 +476,7 @@ export default function useRangeValueChange<FieldValue = unknown>(
 
         const allFieldsTriggered = submitField(actionIndex)
 
-        if (allFieldsTriggered && isFieldSwitch) {
+        if (allFieldsTriggered && source === 'field-switch') {
           // The focus switch finishes the previous round and also starts a
           // new round from its target field.
           // 本次 focus 切换既结束上一轮，也以目标 field 开始新一轮。
@@ -479,7 +488,7 @@ export default function useRangeValueChange<FieldValue = unknown>(
           forceFocus.value = nextForceFocus
         }
 
-        if (isFieldSwitch) {
+        if (source === 'field-switch') {
           recordTriggeredField(index, false)
         }
         break
@@ -491,6 +500,7 @@ export default function useRangeValueChange<FieldValue = unknown>(
 
       case 'restart':
         reset()
+        isRestarted = true
         setCurrentIndex(index)
         recordTriggeredField(index, false)
         break
@@ -511,7 +521,7 @@ export default function useRangeValueChange<FieldValue = unknown>(
           confirmedIndex = null
         }
 
-        if (isFieldSwitch) {
+        if (source === 'field-switch') {
           const nextFieldTriggered = triggeredFieldsRef.value.some(
             field => field.index === index,
           )
@@ -544,7 +554,7 @@ export default function useRangeValueChange<FieldValue = unknown>(
         break
 
       case 'abort':
-        if (isFieldSwitch && index === actionIndex) {
+        if (source === 'field-switch' && index === actionIndex) {
           recordTriggeredField(index)
         }
         break

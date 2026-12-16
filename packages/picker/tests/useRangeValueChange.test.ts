@@ -230,13 +230,13 @@ describe('useRangeValueChange', () => {
     expect(ctx.calendar.value).toEqual(['x', 'y'])
   })
 
-  describe('field-enter', () => {
-    it.each([true, false])('restarts an untouched interaction that would lock the focus, needConfirm: %s', (needConfirm) => {
+  describe('switch fields without editing', () => {
+    it.each([true, false])('restarts from the entered field instead of locking, needConfirm: %s', (needConfirm) => {
       for (const [first, second] of [[0, 1], [1, 0]]) {
         const ctx = setup({ needConfirm, initial: needConfirm ? ['x', 'y'] : undefined })
 
-        ctx.triggerChange(first, 'field-enter')
-        ctx.triggerChange(second, 'field-enter')
+        ctx.triggerChange(first, 'field-switch')
+        ctx.triggerChange(second, 'field-switch')
 
         expect(ctx.currentIndex.value).toBe(second)
         // Not `first`, or submitting `second` would emit the final change
@@ -246,36 +246,55 @@ describe('useRangeValueChange', () => {
       }
     })
 
+    it('does not count the fields passed through after a restart', () => {
+      const ctx = setup({ allowEmpty: [false, true] })
+
+      ctx.triggerChange(0, 'field-switch')
+      ctx.triggerChange(1, 'field-switch')
+      ctx.triggerChange(0, 'field-switch')
+      expect(ctx.triggeredFields.value).toEqual([0])
+
+      ctx.triggerChange(0, 'panel-final', 'a')
+      expect(ctx.currentIndex.value).toBe(1)
+      expect(ctx.onFinalChange).not.toHaveBeenCalled()
+
+      // Edited, so switching follows the normal rules again
+      ctx.triggerChange(0, 'field-switch')
+      expect(ctx.onFinalChange).toHaveBeenCalledWith(['a', null])
+    })
+
     it.each([
       ['a value that needs no confirm', { initial: ['x', 'y'] }],
       ['allowEmpty', { allowEmpty: [true, true] }],
-      ['a modified field', { needConfirm: true }, 'a'],
-    ])('is the same as field-switch with %s', (_, options, input?: string) => {
-      const [enter, change] = (['field-enter', 'field-switch'] as const).map((source) => {
-        const ctx = setup(options)
-        ctx.triggerChange(0, source)
-        if (input) {
-          ctx.triggerChange(0, 'input', input)
-        }
-        ctx.triggerChange(1, source)
-        return [
-          ctx.currentIndex.value,
-          ctx.triggeredFields.value,
-          ctx.calendar.value,
-          ctx.flushSubmit.mock.calls,
-        ]
-      })
-      expect(enter).toEqual(change)
+    ])('counts the field left with %s', (_, options) => {
+      const ctx = setup(options)
+
+      ctx.triggerChange(0, 'field-switch')
+      ctx.triggerChange(1, 'field-switch')
+
+      expect(ctx.currentIndex.value).toBe(1)
+      expect(ctx.triggeredFields.value).toEqual([0, 1])
     })
 
-    it('continues the interaction when the same field is entered again', () => {
+    it.each([true, false])('keeps the lock of an edited field, needConfirm: %s', (needConfirm) => {
+      const ctx = setup({ needConfirm })
+
+      ctx.triggerChange(0, 'field-switch')
+      // Incomplete text has no value
+      ctx.triggerChange(0, 'input')
+      ctx.triggerChange(1, 'field-switch')
+
+      expect(ctx.currentIndex.value).toBe(0)
+    })
+
+    it('continues the interaction when the same field is focused again', () => {
       const ctx = setup({ needConfirm: true, initial: ['x', 'y'] })
 
-      ctx.triggerChange(0, 'field-enter')
+      ctx.triggerChange(0, 'field-switch')
       ctx.triggerChange(0, 'keyboard-submit-weak')
       ctx.triggerChange(1, 'field-switch')
       // e.g. back from another window
-      ctx.triggerChange(1, 'field-enter')
+      ctx.triggerChange(1, 'field-switch')
 
       expect(ctx.currentIndex.value).toBe(1)
       expect(ctx.triggeredFields.value).toEqual([0, 1])
