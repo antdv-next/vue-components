@@ -137,4 +137,43 @@ describe('useNoticeTimer', () => {
     await vi.advanceTimersByTimeAsync(300)
     expect(onClose).toHaveBeenCalledTimes(1)
   })
+
+  // `times` and `duration` change in one flush, in either order.
+  it.each([
+    [0, true],
+    [0, false],
+    [false, true],
+    [null, true],
+    [-1, true],
+  ])('keeps a notice updated to a persistent duration (%s, times first: %s)', async (next, timesFirst) => {
+    const onUpdate = vi.fn()
+    const onClose = vi.fn()
+    const times = shallowRef(0)
+    const duration = shallowRef<number | false | null>(2)
+    scope = effectScope()
+    scope.run(() => useNoticeTimer(computed(() => duration.value), onClose, onUpdate, times))
+
+    await vi.advanceTimersByTimeAsync(500)
+    if (timesFirst) {
+      times.value = 1
+      duration.value = next
+    }
+    else {
+      duration.value = next
+      times.value = 1
+    }
+    await nextTick()
+    await vi.advanceTimersByTimeAsync(5000)
+    expect(onClose).not.toHaveBeenCalled()
+    expect(onUpdate).toHaveBeenLastCalledWith(0)
+
+    // Back to a timed notice.
+    times.value = 2
+    duration.value = 1
+    await nextTick()
+    await vi.advanceTimersByTimeAsync(900)
+    expect(onClose).not.toHaveBeenCalled()
+    await vi.advanceTimersByTimeAsync(200)
+    expect(onClose).toHaveBeenCalledTimes(1)
+  })
 })

@@ -1,5 +1,5 @@
 import type { ComputedRef, WatchSource } from 'vue'
-import { onScopeDispose, shallowRef, watch } from 'vue'
+import { computed, onScopeDispose, shallowRef, watch } from 'vue'
 
 /**
  * Runs the notice auto-close timer and reports progress updates via rAF.
@@ -12,7 +12,12 @@ export default function useNoticeTimer(
   onUpdate: (percent: number) => void,
   times?: WatchSource<number | undefined>,
 ): [() => void, () => void] {
-  const durationMs = shallowRef(0)
+  // Derived instead of synced by a watcher: an update can change `duration` and
+  // `times` in the same flush, and the loop must never read a stale duration.
+  const durationMs = computed(() => {
+    const next = typeof duration.value === 'number' ? duration.value : 0
+    return Math.max(next, 0) * 1000
+  })
   const walking = shallowRef(false)
   let passTime = 0
   let lastRafTime: number | null = null
@@ -54,11 +59,6 @@ export default function useNoticeTimer(
 
   const timesSource: WatchSource<number | undefined> = times ?? (() => undefined)
 
-  watch(duration, () => {
-    const next = typeof duration.value === 'number' ? duration.value : 0
-    durationMs.value = Math.max(next, 0) * 1000
-  }, { immediate: true })
-
   // Reset progress when the duration changes or the notice is updated with the
   // same key (`times` bumps), without resuming a paused notice.
   watch([durationMs, timesSource], () => {
@@ -74,7 +74,8 @@ export default function useNoticeTimer(
   // Drive the rAF loop while walking is true; restart it after a reset.
   watch([walking, timesSource], ([isWalking]) => {
     cancelStep()
-    if (!isWalking) {
+    // `walking` may still be true here when the same update removed the duration.
+    if (!isWalking || !(durationMs.value > 0)) {
       return
     }
     lastRafTime = Date.now()

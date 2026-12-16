@@ -272,4 +272,33 @@ describe('notification stack', () => {
       vi.useRealTimers()
     }
   })
+
+  it('keeps a notification updated to a persistent one with the same key', async () => {
+    vi.useFakeTimers()
+    try {
+      const onClose = vi.fn()
+      const wrapper = mount(Notifications, {
+        props: {
+          container: document.body,
+        },
+        attachTo: document.body,
+      })
+
+      wrapper.vm.open({ key: 'update', description: 'saved', duration: 2 })
+      await nextTick()
+      await nextTick()
+      await vi.advanceTimersByTimeAsync(500)
+
+      wrapper.vm.open({ key: 'update', description: 'saving', duration: 0, onClose })
+      await nextTick()
+      await vi.advanceTimersByTimeAsync(5000)
+
+      expect(onClose).not.toHaveBeenCalled()
+      expect(document.querySelector('.vc-notification-notice-description')?.textContent).toBe('saving')
+      wrapper.unmount()
+    }
+    finally {
+      vi.useRealTimers()
+    }
+  })
 })
