@@ -385,7 +385,9 @@ const InputNumber = defineComponent<InputNumberProps>(
 
       userTypingRef.value = false
 
-      let stepDecimal = getMiniDecimal(shiftKeyRef.value ? getDecupleSteps(props.step ?? 1) : props.step ?? 1)
+      // Read the step once: a synchronous blur from onChange can reset the Shift state.
+      const offset = shiftKeyRef.value ? getDecupleSteps(props.step ?? 1) : props.step ?? 1
+      let stepDecimal = getMiniDecimal(offset)
       if (!up) {
         stepDecimal = stepDecimal.negate()
       }
@@ -396,7 +398,7 @@ const InputNumber = defineComponent<InputNumberProps>(
 
       const outValue = getDecimalValue(props.stringMode, updatedValue)
       props.onStep?.(outValue as any, {
-        offset: shiftKeyRef.value ? getDecupleSteps(props.step ?? 1) : props.step ?? 1,
+        offset,
         type: up ? 'up' : 'down',
         emitter,
       })
@@ -530,6 +532,8 @@ const InputNumber = defineComponent<InputNumberProps>(
 
       focus.value = false
       userTypingRef.value = false
+      // Shift+Tab can move focus away before this input receives the keyup.
+      shiftKeyRef.value = false
       resetWheel()
       props.onBlur?.(e)
     }

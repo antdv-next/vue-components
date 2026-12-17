@@ -94,7 +94,7 @@ const Circle = defineComponent<ProgressProps>(
                 radius={radius.value}
                 className={classNames.track}
                 prefixCls={prefixCls!}
-                gradientId={gradientId}
+                gradientId={index === 0 ? gradientId : `${gradientId}-${index}`}
                 style={[circleStyleForStack, indeterminateStyleProps, styles.track]}
                 strokeLinecap={mergedStrokeLinecap.value}
                 strokeWidth={strokeWidth!}

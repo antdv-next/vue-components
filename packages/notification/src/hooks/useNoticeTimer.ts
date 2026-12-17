@@ -44,6 +44,9 @@ export default function useNoticeTimer(
       return
     }
     syncPassTime()
+    lastRafTime = null
+    // Stop counting time right away instead of waiting for the walking watcher.
+    cancelStep()
     walking.value = false
   }
 
