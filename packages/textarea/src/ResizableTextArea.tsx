@@ -196,7 +196,10 @@ const ResizableTextArea = defineComponent<
             'onInput',
             'onChange',
             'valueModifiers',
+            'defaultValue',
           ]) as any}
+          // Set as a DOM property only, so SSR does not render a `defaultvalue` attribute
+          {...(props.defaultValue !== undefined ? { '.defaultValue': props.defaultValue } : {})}
           readonly={restAttrs?.readonly ?? readOnly}
           ref={textareaRef}
           style={mergedStyle}
