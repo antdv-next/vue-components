@@ -112,26 +112,21 @@ const Notification = defineComponent<NotificationProps>(
       () => props.times,
     )
 
-    // Sync pause/resume to forced and local hover.
+    // Sync pause/resume to forced and local hover. Also re-sync after a duration
+    // change, which restarts the timer even while the notice is hovered.
+    const paused = computed(() => (props.pauseOnHover ?? true) && (!!props.hovering || hovering.value))
     watch(
-      [
-        () => props.hovering,
-        hovering,
-        () => props.pauseOnHover,
-      ],
-      () => {
-        const pauseOnHover = props.pauseOnHover ?? true
-        if (!pauseOnHover) {
-          return
-        }
-        if (props.hovering) {
+      [paused, mergedDuration],
+      ([isPaused]) => {
+        if (isPaused) {
           onPause()
         }
-        else if (!hovering.value) {
+        else {
           onResume()
         }
       },
-      { immediate: true },
+      // Run after the timer's own duration watchers have reset it.
+      { immediate: true, flush: 'post' },
     )
 
     // Cache offset/notificationIndex so transitions still have a value
