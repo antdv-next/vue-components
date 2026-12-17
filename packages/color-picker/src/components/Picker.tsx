@@ -47,6 +47,11 @@ export default defineComponent({
       emit('changeComplete', latest)
     }
 
+    // Drop the pending color so later interactions start from the controlled value.
+    const cancelColor = () => {
+      pendingColor = null
+    }
+
     // ============================= Drag =============================
     const onDragChange = useEvent((offsetValue: TransformOffset) => {
       const calcColor = calculateColor({
@@ -66,6 +71,7 @@ export default defineComponent({
       calculate: () => calcOffset(props.color),
       onDragChange,
       onDragChangeComplete: completeColor,
+      onDragCancel: cancelColor,
       disabledDrag: () => props.disabled,
     })
 

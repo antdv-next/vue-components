@@ -17,6 +17,8 @@ interface useColorDragProps {
   direction?: 'x' | 'y'
   onDragChange?: (offset: TransformOffset) => void
   onDragChangeComplete?: () => void
+  /** Called when an active drag ends without completing (touch cancel or disabled) */
+  onDragCancel?: () => void
   calculate?: () => TransformOffset
   /** Getter so toggling `disabled` takes effect without remounting */
   disabledDrag?: () => boolean
@@ -42,6 +44,7 @@ function useColorDrag(
     direction,
     onDragChange,
     onDragChangeComplete,
+    onDragCancel,
     calculate,
     disabledDrag,
   } = props
@@ -70,6 +73,14 @@ function useColorDrag(
   })
   // Only unmount detaches an in-progress drag; color updates during a drag must not.
   onScopeDispose(removeEventListener)
+
+  // Disabling the picker stops an in-progress drag without completing it.
+  watch(() => !!disabledDrag?.(), (disabled) => {
+    if (disabled) {
+      removeEventListener()
+      onDragCancel?.()
+    }
+  })
 
   const updateOffset: EventHandle = (e) => {
     if (!containerRef.value || !targetRef.value) {
@@ -127,6 +138,9 @@ function useColorDrag(
     removeEventListener()
     if (!canceled) {
       onDragChangeComplete?.()
+    }
+    else {
+      onDragCancel?.()
     }
   }
 
