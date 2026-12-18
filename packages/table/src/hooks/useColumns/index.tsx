@@ -16,7 +16,7 @@ import type {
 import type { ResizedWidth } from '../useResizableColumns'
 import { warning } from '@v-c/util'
 import { flattenChildren } from '@v-c/util/dist/props-util'
-import { computed, h, isVNode, toRaw, unref, withCtx } from 'vue'
+import { computed, h, isReactive, isVNode, toRaw, unref, withCtx } from 'vue'
 import { EXPAND_COLUMN } from '../../constant'
 import { DefaultExpandIcon } from '../../utils/expandUtil'
 import { INTERNAL_COL_DEFINE } from '../../utils/legacyUtil'
@@ -135,6 +135,8 @@ export default function useColumns<RecordType>(
     ExpandIcon?: Ref<ExpandIconComponent<RecordType> | undefined> | ExpandIconComponent<RecordType>
     expandAllInfo?: Ref<Pick<ExpandIconProps<RecordType>, 'expanded' | 'expandable' | 'onClick'> | undefined>
     rowExpandable?: Ref<((record: RecordType) => boolean) | undefined> | ((record: RecordType) => boolean) | undefined
+    /** The table data. Its replacement makes the expand column run `rowExpandable` again. */
+    data?: Ref<readonly RecordType[]> | readonly RecordType[]
     expandIconColumnIndex?: Ref<number | undefined> | number
     expandedRowOffset?: number
     direction?: Ref<Direction> | Direction
@@ -235,6 +237,11 @@ export default function useColumns<RecordType>(
           const rowKey = unref(options.getRowKey)(record, index)
           const expanded = unref(options.expandedKeys).has(rowKey)
           const rowExpandable = unref(options.rowExpandable)
+          if (rowExpandable && !isReactive(record)) {
+            // `rowExpandable` may read a plain record changed in place before the data was
+            // replaced, which the cell can't see. So run again on each replacement.
+            void unref(options.data)
+          }
           const recordExpandable = rowExpandable ? rowExpandable(record) : true
 
           const expandIcon = unref(options.expandIcon)
