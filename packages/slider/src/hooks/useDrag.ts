@@ -65,6 +65,7 @@ function useDrag(
     if (touchEventTargetRef.value) {
       touchEventTargetRef.value.removeEventListener('touchmove', mouseMoveEventRef.value as any)
       touchEventTargetRef.value.removeEventListener('touchend', mouseUpEventRef.value as any)
+      touchEventTargetRef.value.removeEventListener('touchcancel', mouseUpEventRef.value as any)
     }
   })
 
@@ -217,6 +218,7 @@ function useDrag(
       if (touchEventTargetRef.value) {
         touchEventTargetRef.value.removeEventListener('touchmove', mouseMoveEventRef.value as any)
         touchEventTargetRef.value.removeEventListener('touchend', mouseUpEventRef.value as any)
+        touchEventTargetRef.value.removeEventListener('touchcancel', mouseUpEventRef.value as any)
       }
       mouseMoveEventRef.value = null
       mouseUpEventRef.value = null
@@ -231,6 +233,7 @@ function useDrag(
     document.addEventListener('mouseup', onMouseUp, true)
     document.addEventListener('mousemove', onMouseMove)
     ;(e as any).currentTarget.addEventListener('touchend', onMouseUp)
+    ;(e as any).currentTarget.addEventListener('touchcancel', onMouseUp)
     ;(e as any).currentTarget.addEventListener('touchmove', onMouseMove)
     mouseMoveEventRef.value = onMouseMove
     mouseUpEventRef.value = onMouseUp
