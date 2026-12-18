@@ -288,7 +288,9 @@ export default function useFilledProps<
   const isInvalidateDate = useInvalidate(
     toRef(() => props.value.generateConfig),
     mergedPicker,
-    disabledBoundaryDate as any, // useDisabledBoundary returns a function, which is compatible with DisabledDate
+    // useInvalidate reads the disabled date through `ref.value`.
+    // useDisabledBoundary returns the merged predicate, so wrap it in a computed.
+    computed(() => disabledBoundaryDate),
     mergedShowTime,
   )
 

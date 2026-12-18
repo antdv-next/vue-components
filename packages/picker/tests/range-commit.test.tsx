@@ -1,0 +1,229 @@
+import { mount } from '@vue/test-utils'
+import dayjs from 'dayjs'
+import { afterEach, describe, expect, it, vi } from 'vitest'
+import { nextTick } from 'vue'
+import { RangePicker } from '../src'
+import generateConfig from '../src/generate/dayjs'
+import enUS from '../src/locale/en_US'
+
+async function flush(wait = 0) {
+  for (let i = 0; i < 4; i += 1) {
+    await nextTick()
+  }
+  if (wait) {
+    await new Promise(resolve => setTimeout(resolve, wait))
+  }
+  for (let i = 0; i < 4; i += 1) {
+    await nextTick()
+  }
+}
+
+function mountRange(props: Record<string, any> = {}) {
+  return mount(RangePicker as any, {
+    attachTo: document.body,
+    props: {
+      generateConfig,
+      locale: enUS,
+      ...props,
+    },
+  })
+}
+
+/**
+ * Typing into one field of a filled range and leaving the picker must commit the range.
+ * Ported from react-component/picker#1031 (upstream fix for the same bug on React).
+ */
+describe('picker range typed edit of one field', () => {
+  let cleanup: VoidFunction | undefined
+
+  afterEach(() => {
+    cleanup?.()
+    cleanup = undefined
+  })
+
+  async function setup(props: Record<string, any> = {}) {
+    const onChange = vi.fn()
+    const outside = document.createElement('button')
+    document.body.appendChild(outside)
+    const wrapper = mountRange({ onChange, ...props })
+    await flush()
+
+    cleanup = () => {
+      wrapper.unmount()
+      outside.remove()
+    }
+
+    const inputWrappers = wrapper.findAll('input')
+    const fields = inputWrappers.map(input => input.element as HTMLInputElement)
+
+    return {
+      onChange,
+      fields,
+      values: () => fields.map(field => field.value),
+      /** Click a field to focus it and open the popup */
+      click: async (index: number) => {
+        fields[index].dispatchEvent(new MouseEvent('mousedown', { bubbles: true, cancelable: true }))
+        fields[index].focus()
+        await flush()
+        fields[index].dispatchEvent(new MouseEvent('click', { bubbles: true }))
+        await flush()
+      },
+      /** Type text into the field and dispatch the native input event */
+      type: async (index: number, text: string) => {
+        fields[index].value = text
+        fields[index].dispatchEvent(new Event('input', { bubbles: true }))
+        await flush()
+      },
+      keyDown: async (index: number, key: string) => {
+        fields[index].dispatchEvent(new KeyboardEvent('keydown', { key, bubbles: true }))
+        await flush(30)
+      },
+      /** Move focus to an element outside the picker and wait for the delayed popup close */
+      leave: async () => {
+        outside.focus()
+        await flush(30)
+      },
+    }
+  }
+
+  const filledRange = () => [
+    dayjs('2000-01-01'),
+    dayjs('2000-01-05'),
+  ]
+
+  it('commits a typed end date on blur', async () => {
+    const { click, type, leave, onChange, values } = await setup({ defaultValue: filledRange() })
+
+    await click(1)
+    await type(1, '2000-01-09')
+    await leave()
+
+    expect(onChange).toHaveBeenCalledTimes(1)
+    expect(onChange.mock.calls[0][1]).toEqual(['2000-01-01', '2000-01-09'])
+    expect(values()).toEqual(['2000-01-01', '2000-01-09'])
+  })
+
+  it('commits a typed start date on blur', async () => {
+    const { click, type, leave, onChange, values } = await setup({ defaultValue: filledRange() })
+
+    await click(0)
+    await type(0, '1999-12-28')
+    await leave()
+
+    expect(onChange).toHaveBeenCalledTimes(1)
+    expect(onChange.mock.calls[0][1]).toEqual(['1999-12-28', '2000-01-05'])
+    expect(values()).toEqual(['1999-12-28', '2000-01-05'])
+  })
+
+  it('keeps Enter moving to the other field, and leaving then commits', async () => {
+    const { click, type, keyDown, leave, fields, onChange } = await setup({ defaultValue: filledRange() })
+
+    await click(1)
+    await type(1, '2000-01-09')
+    await keyDown(1, 'Enter')
+
+    expect(onChange).not.toHaveBeenCalled()
+    expect(document.activeElement).toBe(fields[0])
+
+    await leave()
+
+    expect(onChange).toHaveBeenCalledTimes(1)
+    expect(onChange.mock.calls[0][1]).toEqual(['2000-01-01', '2000-01-09'])
+  })
+
+  it('allowEmpty: a typed start on an empty end commits on blur', async () => {
+    const onChange = vi.fn()
+    const { click, type, leave, values } = await setup({
+      allowEmpty: [false, true],
+      defaultValue: [dayjs('2000-01-01'), null],
+      onChange,
+    })
+
+    await click(0)
+    await type(0, '2000-01-03')
+    await leave()
+
+    expect(onChange).toHaveBeenCalledTimes(1)
+    expect(onChange.mock.calls[0][1]).toEqual(['2000-01-03', ''])
+    expect(values()).toEqual(['2000-01-03', ''])
+  })
+
+  it('reverts a typed date rejected by disabledDate on blur, then commits the next valid edit', async () => {
+    const onChange = vi.fn()
+    const { click, type, leave, values } = await setup({
+      defaultValue: filledRange(),
+      disabledDate: (date: any, { from }: any) => !!from && Math.abs(date.diff(from, 'day')) > 7,
+      onChange,
+    })
+
+    await click(1)
+    await type(1, '2000-01-20')
+    await leave()
+
+    expect(onChange).not.toHaveBeenCalled()
+    expect(values()).toEqual(['2000-01-01', '2000-01-05'])
+
+    await click(1)
+    await type(1, '2000-01-07')
+    await leave()
+
+    expect(onChange).toHaveBeenCalledTimes(1)
+    expect(onChange.mock.calls[0][1]).toEqual(['2000-01-01', '2000-01-07'])
+    expect(values()).toEqual(['2000-01-01', '2000-01-07'])
+  })
+
+  it('orders a typed end before the start on blur when order is enabled by default', async () => {
+    const onChange = vi.fn()
+    const { click, type, leave, values } = await setup({ defaultValue: filledRange(), onChange })
+
+    await click(1)
+    await type(1, '1999-12-28')
+    await leave()
+
+    expect(onChange).toHaveBeenCalledTimes(1)
+    expect(onChange.mock.calls[0][1]).toEqual(['1999-12-28', '2000-01-01'])
+    expect(values()).toEqual(['1999-12-28', '2000-01-01'])
+  })
+
+  it('order=false commits a typed end before the start as typed', async () => {
+    const onChange = vi.fn()
+    const { click, type, leave } = await setup({
+      order: false,
+      defaultValue: [dayjs('2000-01-05'), dayjs('2000-01-09')],
+      onChange,
+    })
+
+    await click(1)
+    await type(1, '2000-01-01')
+    await leave()
+
+    expect(onChange).toHaveBeenCalledTimes(1)
+    expect(onChange.mock.calls[0][1]).toEqual(['2000-01-05', '2000-01-01'])
+  })
+
+  it('does not commit a typed start when the empty end is required', async () => {
+    const onChange = vi.fn()
+    const { click, type, leave } = await setup({ onChange })
+
+    await click(0)
+    await type(0, '2000-01-03')
+    await leave()
+
+    expect(onChange).not.toHaveBeenCalled()
+  })
+
+  it('keeps Escape discarding a typed date', async () => {
+    const onChange = vi.fn()
+    const { click, type, keyDown, values } = await setup({
+      defaultValue: filledRange(),
+      onChange,
+    })
+
+    await click(1)
+    await type(1, '2000-01-09')
+    await keyDown(1, 'Escape')
+
+    expect(onChange).not.toHaveBeenCalled()
+    expect(values()).toEqual(['2000-01-01', '2000-01-05'])
+  })
+})
