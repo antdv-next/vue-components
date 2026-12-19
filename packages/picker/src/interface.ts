@@ -547,6 +547,9 @@ export interface SelectorProps<DateType = any> extends Omit<SharedHTMLAttrs, 'on
 
   // Clear
   onClear: VoidFunction
+  /** Focus left the clear button / 焦点离开清除按钮 */
+  onClearBlur?: (event: FocusEvent) => void
+  onClearKeyDown?: (event: KeyboardEvent) => void
 
   // Change
   format: FormatType<DateType>[]

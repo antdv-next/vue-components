@@ -195,6 +195,13 @@ export default function useRangeValueChange<FieldValue = unknown>(
   // 标记最近一次值更新是否来自 input。
   let isLastInput = false
 
+  // Mark whether the current field still holds an edit typed in the input.
+  // Unlike `isLastInput`, it survives events that do not change the value: Tab
+  // and focusing the same field again.
+  // 标记当前 field 是否仍保留来自 input 的修改。与 `isLastInput` 不同，Tab 以及
+  // 重新聚焦同一 field 这类不改变值的事件不会清除它。
+  let isInputPending = false
+
   // Mark an interaction that was restarted and has not been modified since.
   // 标记本轮交互是否由 `restart` 重新开始，且之后尚未修改。
   let isRestarted = false
@@ -233,6 +240,7 @@ export default function useRangeValueChange<FieldValue = unknown>(
     triggeredFieldsRef.value = []
     confirmedIndex = null
     isLastInput = false
+    isInputPending = false
     isRestarted = false
     setCurrentIndex(null)
     forceFocus.value = false
@@ -299,11 +307,14 @@ export default function useRangeValueChange<FieldValue = unknown>(
   // Without confirmation, closing the popup after input ends the interaction
   // when every other field already has a value or allows empty. Typing one end
   // of a filled range and leaving the picker then commits it, instead of
-  // waiting for a visit to the other field that never comes.
+  // waiting for a visit to the other field that never comes. This also covers
+  // leaving with Tab, which upstream does not: it pulls the focus back to the
+  // other field with the range still uncommitted.
   // 无需确认时，输入后关闭 popup 且其余 field 都已有值或允许为空，则结束本轮并提交。
-  // 上游同款修复：react-component/picker#1031（尚未合并）。
+  // 上游同款修复：react-component/picker#1031（尚未合并）。用 Tab 离开时同样提交；
+  // 上游此时不提交，而是把焦点拉回另一个 field。
   const canFinishEarly = (index: number, source: RangeValueChangeSource) => {
-    if (needConfirm.value || source !== 'popupClose' || !isLastInput) {
+    if (needConfirm.value || source !== 'popupClose' || !isInputPending) {
       return false
     }
 
@@ -468,6 +479,13 @@ export default function useRangeValueChange<FieldValue = unknown>(
     // popup 关闭消费上一次更新类型，自身不覆盖该标记。
     if (source !== 'popupClose') {
       isLastInput = source === 'input'
+
+      if (
+        source !== 'keyboard-submit-weak'
+        && !(source === 'field-switch' && index === currentIndex.value)
+      ) {
+        isInputPending = isLastInput
+      }
     }
 
     // Start a new interaction from the first non-close event. Closing the

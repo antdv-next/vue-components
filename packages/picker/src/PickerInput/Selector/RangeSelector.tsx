@@ -165,6 +165,8 @@ const RangeSelector = defineComponent(
         invalid,
         onClick,
         onClear,
+        onClearBlur,
+        onClearKeyDown,
       } = toRaw(props)
 
       const rootDivProps = {
@@ -233,6 +235,8 @@ const RangeSelector = defineComponent(
                 tabIndex={clearConfig.tabIndex}
                 label={clearConfig.label}
                 onClear={onClear!}
+                onBlur={onClearBlur}
+                onKeyDown={onClearKeyDown}
               />
             )}
           </div>

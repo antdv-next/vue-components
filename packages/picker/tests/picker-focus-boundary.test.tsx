@@ -55,4 +55,42 @@ describe('picker focus at navigation boundaries', () => {
 
     wrapper.unmount()
   })
+
+  it('ends the focus when it leaves the picker from the clear button', async () => {
+    const onBlur = vi.fn()
+    const outside = document.createElement('button')
+    document.body.appendChild(outside)
+    const wrapper = mount(Picker as any, {
+      attachTo: document.body,
+      props: { generateConfig, locale: enUS, allowClear: true, defaultValue: dayjs('2019-09-03'), onBlur },
+    })
+    await flush()
+    const isFocused = () => wrapper.find('.vc-picker-focused').exists()
+
+    const input = wrapper.find('input').element as HTMLInputElement
+    const clear = wrapper.find('button[class*="clear"]').element as HTMLButtonElement
+    input.focus()
+    await flush()
+    clear.focus()
+    await flush()
+    expect(isFocused()).toBe(true)
+
+    // Back to the field: still inside the picker.
+    input.focus()
+    await flush()
+    clear.focus()
+    await flush()
+    expect(isFocused()).toBe(true)
+    expect(onBlur).toHaveBeenCalled()
+    onBlur.mockClear()
+
+    outside.focus()
+    await flush()
+    expect(isFocused()).toBe(false)
+    // Already sent when the focus left the field
+    expect(onBlur).not.toHaveBeenCalled()
+
+    wrapper.unmount()
+    outside.remove()
+  })
 })

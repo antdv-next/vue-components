@@ -272,7 +272,7 @@ const RangePicker = defineComponent(
     const isInternalPickerElement = (element: EventTarget | null) =>
       isTargetInContainers(element, [selectorRef.value?.nativeElement, popupRef.value])
 
-    const [focused, onFieldFocus, onFieldBlur] = useFocusEvents(
+    const [focused, onFieldFocus, onFieldBlur, onClearBlur] = useFocusEvents(
       isInternalPickerElement,
       (index, event) => {
         onFocus.value?.(event, {
@@ -516,6 +516,15 @@ const RangePicker = defineComponent(
       fp.value.onClear?.()
     }
 
+    // Escape discards the typed value here as well, like in the inputs.
+    // 与在输入框中一致，在清除按钮上按 Escape 同样放弃已输入的值。
+    const onClearKeyDown = (event: KeyboardEvent) => {
+      if (event.key === 'Escape') {
+        triggerRangeValueChange(activeIndex.value, 'esc')
+        triggerOpen(false)
+      }
+    }
+
     // ======================== Hover =========================
     const hoverSource = ref<'cell' | 'preset' | null>(null)
     const internalHoverValues = ref<RangeValueType<any> | null>(null)
@@ -575,6 +584,9 @@ const RangePicker = defineComponent(
       const passed = triggerSubmitChange(nextValues)
 
       if (passed) {
+        // The preset ends the interaction. Closing the popup must not submit again.
+        // 预设会结束本轮交互，随后关闭 popup 时不应再次提交。
+        resetRangeValueChange()
         triggerOpen(false, { force: true })
       }
     }
@@ -771,6 +783,8 @@ const RangePicker = defineComponent(
         // Click
         onClick: onSelectorClick,
         onClear: onSelectorClear,
+        onClearBlur: (event: FocusEvent) => onClearBlur(activeIndex.value, event),
+        onClearKeyDown,
         // Invalid
         invalid: submitInvalidates.value,
         onInvalid: onSelectorInvalid,

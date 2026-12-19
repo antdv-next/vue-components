@@ -9,6 +9,8 @@ export interface ClearIconProps {
   label?: string
   tabIndex?: number
   onClear: VoidFunction
+  onBlur?: (event: FocusEvent) => void
+  onKeyDown?: (event: KeyboardEvent) => void
 }
 
 /**
@@ -38,6 +40,8 @@ const ClearIcon = defineComponent<ClearIconProps>((props, { attrs }) => {
         onMousedown={(e: MouseEvent) => {
           e.preventDefault()
         }}
+        onBlur={props.onBlur}
+        onKeydown={props.onKeyDown}
         onClick={(e: MouseEvent) => {
           e.stopPropagation()
           props.onClear()

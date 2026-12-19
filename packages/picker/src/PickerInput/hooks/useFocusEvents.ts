@@ -29,6 +29,7 @@ export type UseFocusEventsReturn = [
   focused: Ref<boolean>,
   onFieldFocus: FieldFocusHandler,
   onFieldBlur: FieldBlurHandler,
+  onClearBlur: FocusEventHandler,
 ]
 
 // ============================= Utils =============================
@@ -88,5 +89,17 @@ export default function useFocusEvents(
     onBlur?.(index, event)
   }
 
-  return [computed(() => focusedIndex.value !== null), onFieldFocus, onFieldBlur]
+  // The clear button is focusable but is not a field, so leaving the Picker from
+  // it must end the focus as well. `onBlur` was already sent when the focus left
+  // the field, so it is not sent again. (Not in upstream.)
+  // 清除按钮可聚焦但不属于 field，从它离开 Picker 时同样需要结束聚焦。焦点离开
+  // field 时已触发过 `onBlur`，此处不再重复触发。（上游没有此行为）
+  const onClearBlur: FocusEventHandler = (index, event) => {
+    if (focusedIndex.value !== null && !isInternalElement(event.relatedTarget)) {
+      focusedIndex.value = null
+      onConfirmedBlur?.(index, event)
+    }
+  }
+
+  return [computed(() => focusedIndex.value !== null), onFieldFocus, onFieldBlur, onClearBlur]
 }

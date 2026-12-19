@@ -127,6 +127,7 @@ const SingleSelector = defineComponent<SingleSelectorProps>(
         placeholder,
         onClick,
         onClear,
+        onClearBlur,
         multiple,
         maxTagCount,
         removeIcon,
@@ -149,6 +150,7 @@ const SingleSelector = defineComponent<SingleSelectorProps>(
           tabIndex={clearConfig.tabIndex}
           label={clearConfig.label}
           onClear={onClear as any}
+          onBlur={onClearBlur}
         />
       )
 
