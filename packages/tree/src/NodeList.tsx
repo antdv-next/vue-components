@@ -1,10 +1,12 @@
 import type { CSSMotionProps } from '@v-c/util/dist/utils/transition'
 import type { ListRef } from '@v-c/virtual-list'
-import type { DataEntity, DataNode, FlattenNode, Key, KeyEntities, ScrollTo } from './interface'
+import type { TreeContextProps } from './contextTypes'
+import type { DataEntity, DataNode, FlattenNode, Key, KeyEntities, ScrollTo, SwitcherIconRender } from './interface'
 import useId, { getId } from '@v-c/util/dist/hooks/useId'
 import { toPropsRefs } from '@v-c/util/dist/props-util'
 import VirtualList from '@v-c/virtual-list'
-import { computed, defineComponent, ref, shallowRef, toRaw, watch } from 'vue'
+import { computed, defineComponent, inject, ref, shallowRef, toRaw, watch } from 'vue'
+import { TreeContextKey } from './contextTypes'
 import MotionTreeNode from './MotionTreeNode'
 import { findExpandedKeys, getExpandRange } from './utils/diffUtil'
 import { getKey, getTreeNodeProps } from './utils/treeUtil'
@@ -130,6 +132,19 @@ const NodeList = defineComponent<NodeListProps>(
 
     const VirtualListAny = VirtualList as any
 
+    const context = inject<TreeContextProps | null>(TreeContextKey, null)
+
+    // Shared by all nodes, so that a node whose state did not change keeps equal props
+    const onNodeMouseMove = () => {
+      props.onActiveChange?.(null)
+    }
+
+    // The nodes call these in their render, and they may read state that is not reactive
+    const hasRenderCallback = (nodeData?: any) => {
+      const switcherIcon = nodeData?.switcherIcon || context?.switcherIcon
+      return !!context?.filterTreeNode || (typeof switcherIcon === 'function' && !(switcherIcon as SwitcherIconRender).pure)
+    }
+
     // ============================== Motion ==============================
     const prevExpandedKeys = shallowRef<Key[]>(props.expandedKeys)
     const prevData = shallowRef<FlattenNode[]>(props.data || [])
@@ -236,7 +251,6 @@ const NodeList = defineComponent<NodeListProps>(
         onBlur,
         onMouseDown,
         onListChangeStart,
-        onActiveChange,
       } = toRaw(props)
       return (
         <>
@@ -313,9 +327,11 @@ const NodeList = defineComponent<NodeListProps>(
                   motionType={motionType.value}
                   onMotionStart={onListChangeStart}
                   onMotionEnd={onMotionEnd}
-                  treeNodeRequiredProps={treeNodeRequiredProps.value}
+                  // Only the motion node renders other nodes
+                  treeNodeRequiredProps={key === MOTION_KEY ? treeNodeRequiredProps.value : undefined}
                   treeId={treeId}
-                  onMouseMove={() => onActiveChange?.(null)}
+                  // A new handler renders the node again
+                  onMouseMove={hasRenderCallback(nodeData) ? () => onNodeMouseMove() : onNodeMouseMove}
                 />
               )
             }}

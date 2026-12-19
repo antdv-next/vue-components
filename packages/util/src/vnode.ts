@@ -1,6 +1,6 @@
-import type { Slots, VNode, VNodeArrayChildren, VNodeProps } from 'vue'
+import type { ReactiveEffectRunner, Slots, VNode, VNodeArrayChildren, VNodeProps } from 'vue'
 import type { RefObject } from './createRef'
-import { camelize, cloneVNode, Comment, Fragment, isVNode, nextTick, render as VueRender } from 'vue'
+import { camelize, cloneVNode, Comment, effect, effectScope, Fragment, isVNode, queuePostFlushCb, stop, render as VueRender } from 'vue'
 import { isDOM } from './Dom/findDOMNode'
 import { filterEmpty } from './props-util'
 import warning from './warning'
@@ -207,29 +207,62 @@ export function resolveToElement(node: any) {
  * element before handing it to `apply`.
  *
  * Vue invokes function refs synchronously at patch time, while a component's
- * exposed template ref only lands in a post job — and since vue 3.5.39
- * function refs run with tracking paused (vuejs/core#14985), the callback is
- * no longer re-invoked reactively once that ref lands. So when the node is
- * present but not resolvable yet, re-resolve after the current flush instead
- * of applying `null`. A later invocation (e.g. unmount) supersedes the
- * pending retry.
+ * exposed template ref only lands in a post job. Depending on the version of
+ * vue (vuejs/core#14985), the refs read here are either not tracked at all, or
+ * tracked by the render that owns the function ref, which then renders a
+ * second time only to call it again. So `resolve` runs in an effect of its
+ * own: when the node is not resolvable yet, or when the refs it exposes
+ * change, it is resolved again at the end of the same flush. A later
+ * invocation (e.g. unmount) supersedes the effect.
+ *
+ * Create it once per element, not inside a render: vue does not call a
+ * function ref that another one replaces, so its effect would never stop.
  */
 export function createElementRef<T extends Element = HTMLElement>(
   apply: (element: T | null, node: any) => void,
   resolve: (node: any) => T | null = resolveToElement,
 ): (node: any) => void {
-  let seq = 0
+  let activeRunner: ReactiveEffectRunner | undefined
   return (node: any) => {
-    const current = ++seq
-    const element = resolve(node)
-    if (node && !element) {
-      nextTick(() => {
-        if (current === seq) {
-          apply(resolve(node), node)
-        }
-      })
+    if (activeRunner) {
+      stop(activeRunner)
+      activeRunner = undefined
+    }
+
+    if (!node) {
+      apply(resolve(node), node)
       return
     }
-    apply(element, node)
+
+    let element: T | null = null
+    let pending = false
+    let runner: ReactiveEffectRunner | undefined
+    const resolveLater = () => {
+      if (pending) {
+        return
+      }
+      pending = true
+      // Template refs are set earlier in this queue
+      queuePostFlushCb(() => {
+        pending = false
+        if (runner && activeRunner === runner) {
+          runner()
+          apply(element, node)
+        }
+      })
+    }
+
+    // Detached: an app mounted inside a foreign scope must outlive that scope
+    runner = effectScope(true).run(() => effect(() => {
+      element = resolve(node)
+    }, { scheduler: resolveLater }))
+    activeRunner = runner
+
+    if (element) {
+      apply(element, node)
+    }
+    else {
+      resolveLater()
+    }
   }
 }

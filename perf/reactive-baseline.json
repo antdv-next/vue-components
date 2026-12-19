@@ -10,12 +10,12 @@
     "instances": 2
   },
   "picker": {
-    "computed": 57,
+    "computed": 58,
     "watch": 33,
     "instances": 6
   },
   "range-picker": {
-    "computed": 58,
+    "computed": 60,
     "watch": 38,
     "instances": 11
   },
@@ -30,8 +30,8 @@
     "instances": 9
   },
   "table-row": {
-    "computed": 9,
-    "watch": 1,
+    "computed": 8,
+    "watch": 2,
     "instances": 7
   },
   "tree-node": {

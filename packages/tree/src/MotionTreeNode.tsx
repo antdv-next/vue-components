@@ -2,7 +2,6 @@ import type { CSSMotionProps } from '@v-c/util/dist/utils/transition'
 import type { FlattenNode, TreeNodeProps } from './interface'
 import type { TreeNodeRequiredProps } from './utils/treeUtil'
 import { clsx } from '@v-c/util'
-import omit from '@v-c/util/dist/omit'
 import { getTransitionProps } from '@v-c/util/dist/utils/transition'
 import { computed, defineComponent, inject, onBeforeUnmount, ref, toRaw, Transition, watch } from 'vue'
 import { TreeContextKey } from './contextTypes'
@@ -16,7 +15,8 @@ export interface MotionTreeNodeProps extends Omit<TreeNodeProps, 'domRef'> {
   motionType?: 'show' | 'hide' | null
   onMotionStart?: () => void
   onMotionEnd?: () => void
-  treeNodeRequiredProps: TreeNodeRequiredProps
+  /** Required together with `motionNodes` */
+  treeNodeRequiredProps?: TreeNodeRequiredProps
   treeId?: string
 }
 
@@ -105,10 +105,19 @@ const MotionTreeNode = defineComponent<MotionTreeNodeProps>(
       }
     }
     return () => {
-      const { motionNodes, treeNodeRequiredProps, active, motion, motionType, treeId } = toRaw(props)
+      const {
+        motionNodes,
+        treeNodeRequiredProps,
+        motion,
+        motionType,
+        onMotionStart: _onMotionStart,
+        onMotionEnd: _onMotionEnd,
+        ...restNodeProps
+      } = toRaw(props)
+      const { active, treeId } = restNodeProps
       if (motionNodes) {
         const _motionNodes = motionNodes ?? []
-        const requiredProps = treeNodeRequiredProps
+        const requiredProps = treeNodeRequiredProps!
         const treeNodeMotionProps = getTransitionProps(motionName.value, {
           ...motion,
           appear: motionType === 'show',
@@ -162,12 +171,7 @@ const MotionTreeNode = defineComponent<MotionTreeNodeProps>(
         )
       }
 
-      return (
-        <TreeNode
-          {...omit(props, ['motion', 'motionNodes', 'motionType', 'onMotionStart', 'onMotionEnd', 'treeNodeRequiredProps'])}
-          active={active}
-        />
-      )
+      return <TreeNode {...restNodeProps} />
     }
   },
   {

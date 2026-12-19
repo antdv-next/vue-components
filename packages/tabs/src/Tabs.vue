@@ -4,12 +4,12 @@ import { clsx } from '@v-c/util'
 import useMergedState from '@v-c/util/dist/hooks/useMergedState'
 import isMobile from '@v-c/util/dist/isMobile'
 import omit from '@v-c/util/dist/omit'
-import { computed, nextTick, onMounted, ref, toRefs, watch } from 'vue'
+import { computed, getCurrentInstance, nextTick, onMounted, ref, toRefs, watch } from 'vue'
 import useAnimateConfig from './hooks/useAnimateConfig'
 import { provideTabContext } from './TabContext'
 import TabNavListWrapper from './TabNavList/Wrapper.vue'
 import TabPanelList from './TabPanelList/index.vue'
-import { getUUid, setUUid } from './utils'
+import { canGenerateIdInSetup, getUUid, setUUid } from './utils'
 
 defineOptions({
   name: 'Tabs',
@@ -90,16 +90,23 @@ watch([tabKeyStr, mergedActiveKey, activeIndex], async () => {
 }, { immediate: true })
 
 // ===================== Accessibility ====================
-const [mergedId, setMergedId] = useMergedState(null as string | null, {
+function generateId() {
+  const uuid = getUUid()
+  setUUid(uuid + 1)
+  return `vc-tabs-${process.env.NODE_ENV === 'test' ? 'test' : uuid}`
+}
+
+// All tabs and panels render again when the id changes, so generate it before the first render.
+// Only a server-rendered app needs it async, to avoid ssr mapping failed.
+const [mergedId, setMergedId] = useMergedState(canGenerateIdInSetup(getCurrentInstance()) ? generateId() : null, {
   // @ts-expect-error: `toRef`
   value: id.value,
 })
 
-// Async generate id to avoid ssr mapping failed
 onMounted(() => {
-  const uuid = getUUid()
-  setMergedId(`vc-tabs-${process.env.NODE_ENV === 'test' ? 'test' : uuid}`)
-  setUUid(uuid + 1)
+  if (!mergedId.value) {
+    setMergedId(generateId())
+  }
 })
 
 // ======================== Events ========================

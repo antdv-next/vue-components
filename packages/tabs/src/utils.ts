@@ -1,6 +1,9 @@
 import type { Key, VueNode } from '@v-c/util/dist/type'
+import type { ComponentInternalInstance } from 'vue'
 import type { EditableConfig } from './interface'
+import canUseDom from '@v-c/util/dist/Dom/canUseDom'
 import { isEmptyElement } from '@v-c/util/dist/props-util'
+import { inject, ssrContextKey } from 'vue'
 
 export const tabsGlobal = {
   uuid: 0,
@@ -12,6 +15,15 @@ export function setUUid(uuid: number) {
 export function getUUid() {
   return tabsGlobal.uuid
 }
+
+/**
+ * Only in the browser, and not while hydrating: `el` is already the server-rendered node then.
+ * A server can have a DOM as well (jsdom, happy-dom), only `renderToString` provides the ssr context.
+ */
+export function canGenerateIdInSetup(instance: ComponentInternalInstance | null) {
+  return process.env.NODE_ENV !== 'test' && canUseDom() && !instance?.vnode.el && !inject(ssrContextKey, null)
+}
+
 /**
  * We trade Map as deps which may change with same value but different ref object.
  * We should make it as hash for deps

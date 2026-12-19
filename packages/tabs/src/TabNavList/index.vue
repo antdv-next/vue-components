@@ -9,7 +9,7 @@ import useOffsets from '../hooks/useOffsets'
 import useTouchMove from '../hooks/useTouchMove'
 import useVisibleRange from '../hooks/useVisibleRange'
 import { useTabContext } from '../TabContext'
-import { genDataNodeKey } from '../utils'
+import { genDataNodeKey, stringify } from '../utils'
 import AddButton from './AddButton.vue'
 import ExtraContent from './ExtraContent.vue'
 import OperationNode from './OperationNode.vue'
@@ -53,10 +53,7 @@ const tabBarGutter = computed(() => tabBarGutterProp.value ? `${tabBarGutterProp
 // When consumer uses `<template #default="node">...</template>`,
 // we invoke the slot for each internal `TabNode`.
 const slots = useSlots()
-const defaultSlotWrapper = computed(() => {
-  if (!slots.default)
-    return undefined
-
+function createSlotWrapper() {
   return (node: any) => {
     // Pass the tab node directly so `#default="node"` works.
     const slotResult = slots.default?.(node)
@@ -70,9 +67,7 @@ const defaultSlotWrapper = computed(() => {
     // Slot can return a single VNode.
     return slotResult
   }
-})
-
-const renderWrapper = computed(() => children.value ?? defaultSlotWrapper.value)
+}
 
 // const { tabs, prefixCls } = toRefs(useTabContext()?.value || {})
 const ctx = useTabContext()
@@ -487,6 +482,74 @@ function onTabFocus(key: string) {
   wrap.scrollTop = 0
 }
 
+// =========================== Tabs ===========================
+const gutterStyle = computed(() => isHorizontal.value
+  ? { marginInlineStart: tabBarGutter.value }
+  : { marginTop: tabBarGutter.value })
+const tabClassNames = computed(() => ({ item: tabsClassNames.value?.item, remove: tabsClassNames.value?.remove }))
+const tabStyles = computed(() => ({ item: styles.value?.item, remove: styles.value?.remove }))
+
+function onTabMouseUp() {
+  isMouse.value = false
+}
+
+// One set of handlers per key, so that a tab whose state did not change keeps equal props
+function createTabHandlers(key: string) {
+  return {
+    onClick: (e: MouseEvent | KeyboardEvent) => onItemClick(key, e),
+    onKeyDown: handleKeyDown,
+    onFocus: () => onTabFocus(key),
+    onBlur: onItemBlur,
+    onMouseDown: (e: MouseEvent) => handleMouseDown(key, e),
+    onMouseUp: onTabMouseUp,
+  }
+}
+let tabHandlers = new Map<string, ReturnType<typeof createTabHandlers>>()
+
+// The items can be plain objects that are changed in place, so the nodes read them
+// again whenever the parent changes anything of the nav
+const renderedTabs = computed(() => {
+  Object.values(props)
+  return tabs.value.map(tab => ({ ...tab }))
+})
+
+function renderTabNodes(renderWrapper?: (node: any) => any) {
+  const handlers: typeof tabHandlers = new Map()
+  const tabCount = enabledTabs.value.length
+
+  const nodes = renderedTabs.value.map((tab, i) => {
+    const { key } = tab
+    const keyHandlers = tabHandlers.get(key) ?? createTabHandlers(key)
+    handlers.set(key, keyHandlers)
+
+    return h(TabNode, {
+      id: id.value,
+      prefixCls: prefixCls.value,
+      key,
+      tab,
+      className: tabClassNames.value.item,
+      style: i === 0 ? undefined : gutterStyle.value,
+      classNames: tabClassNames.value,
+      styles: tabStyles.value,
+      closable: tab.closable,
+      editable: editable.value,
+      active: key === activeKey.value,
+      focus: key === focusKey.value,
+      renderWrapper,
+      removeAriaLabel: locale.value?.removeAriaLabel,
+      tabCount,
+      currentPosition: i + 1,
+      ...keyHandlers,
+    })
+  })
+
+  tabHandlers = handlers
+  return nodes
+}
+
+// Cached, because the nav list renders again for every measure, scroll and ink bar change
+const tabNodes = computed(() => renderTabNodes(children.value ?? undefined))
+
 const activeTabOffset = computed(() => tabOffsets.value.get(activeKey.value)!)
 
 const inkStyle = useIndicator({
@@ -517,7 +580,7 @@ function getSize(refObj: Ref<HTMLElement | null>) {
 }
 
 function updateTabSizes() {
-  tabSizes.value = (() => {
+  const nextSizes = (() => {
     const newSizes = new Map<string, { width: number, height: number, left: number, top: number }>()
     const listRect = tabListRef.value?.getBoundingClientRect?.()
     tabs.value.forEach(({ key }) => {
@@ -532,9 +595,14 @@ function updateTabSizes() {
     })
     return newSizes
   })()
+
+  // Every resize report measures again, mostly with the same result
+  if (stringify(nextSizes) !== stringify(tabSizes.value)) {
+    tabSizes.value = nextSizes
+  }
 }
 
-function onListHolderResize() {
+function measureListHolder() {
   const containerSize = getSize(containerRef)
   const extraLeftEl = (extraLeftRef.value as any)?.extraContentRef as HTMLElement | null
   const extraRightEl = (extraRightRef.value as any)?.extraContentRef as HTMLElement | null
@@ -558,6 +626,18 @@ function onListHolderResize() {
   ]
 
   updateTabSizes()
+}
+
+// The three observers below report the same layout one after another, measure it once
+let measurePending = false
+function onListHolderResize() {
+  if (measurePending)
+    return
+  measurePending = true
+  Promise.resolve().then(() => {
+    measurePending = false
+    measureListHolder()
+  })
 }
 
 onMounted(updateTabSizes)
@@ -605,32 +685,8 @@ watch(rtl, () => {
                 transition: lockAnimation ? 'none' : undefined,
               }"
             >
-              <RenderComponent
-                :render="tabs.map((tab, i) => h(TabNode, {
-                  id,
-                  prefixCls,
-                  key: tab.key,
-                  tab,
-                  className: tabsClassNames?.item,
-                  style: i === 0 ? undefined : (isHorizontal ? { marginInlineStart: tabBarGutter } : { marginTop: tabBarGutter }),
-                  classNames: { item: tabsClassNames?.item, remove: tabsClassNames?.remove },
-                  styles: { item: styles?.item, remove: styles?.remove },
-                  closable: tab.closable,
-                  editable,
-                  active: tab.key === activeKey,
-                  focus: tab.key === focusKey,
-                  renderWrapper,
-                  removeAriaLabel: locale?.removeAriaLabel,
-                  tabCount: tabs.filter(t => !t.disabled).length,
-                  currentPosition: i + 1,
-                  onClick: (e: MouseEvent | KeyboardEvent) => onItemClick(tab.key, e),
-                  onKeyDown: handleKeyDown,
-                  onFocus: () => onTabFocus(tab.key),
-                  onBlur: () => onItemBlur(),
-                  onMouseDown: (e: MouseEvent) => handleMouseDown(tab.key, e),
-                  onMouseUp: () => { isMouse = false },
-                }))"
-              />
+              <!-- The parent can replace the slot function without any reactive change, so it is not cached -->
+              <RenderComponent :render="!children && $slots.default ? renderTabNodes(createSlotWrapper()) : tabNodes" />
               <AddButton
                 ref="innerAddButtonRef" :prefix-cls="prefixCls" :locale="locale" :editable="editable" :style="{
                   ...(tabs.length === 0 ? {} : (isHorizontal ? { marginInlineStart: tabBarGutter } : { marginTop: tabBarGutter })),

@@ -119,6 +119,70 @@ export interface PickerProps<DateType extends object = any> extends
 
 function noop() {}
 
+/** Set for the selector one by one, or only read by the panel and the trigger */
+const SELECTOR_OMIT_PROPS = new Set<string>([
+  'autoFocus',
+  'autofocus',
+  'tabIndex',
+  'tabindex',
+  'onClick',
+  'onMouseDown',
+  'onMousedown',
+  // Semantic styles come from the picker context
+  'classNames',
+  'styles',
+  'rootClassName',
+  // Panel
+  'cellRender',
+  'components',
+  'dateRender',
+  'defaultOpen',
+  'defaultOpenValue',
+  'defaultPickerValue',
+  'defaultValue',
+  'disabledDate',
+  'maxDate',
+  'minDate',
+  'mode',
+  'monthCellRender',
+  'needConfirm',
+  'nextIcon',
+  'onCalendarChange',
+  'onOk',
+  'onPanelChange',
+  'onPickerValueChange',
+  'order',
+  'panelRender',
+  'pickerValue',
+  'presets',
+  'previewValue',
+  'prevIcon',
+  'renderExtraFooter',
+  'showNow',
+  'showTime',
+  'showToday',
+  'showWeek',
+  'superNextIcon',
+  'superPrevIcon',
+  'valueFormat',
+  // Trigger
+  'builtinPlacements',
+  'getPopupContainer',
+  'placement',
+  'popupAlign',
+  'transitionName',
+])
+
+function getSelectorProps(props: Record<string, any>) {
+  const selectorProps: Record<string, any> = {}
+  for (const key in props) {
+    if (props[key] !== undefined && !SELECTOR_OMIT_PROPS.has(key)) {
+      selectorProps[key] = props[key]
+    }
+  }
+  return selectorProps
+}
+
 const SinglePicker = defineComponent<PickerProps>(
   (
     props,
@@ -745,25 +809,19 @@ const SinglePicker = defineComponent<PickerProps>(
       }
     })
 
+    // Called by the trigger popup, so a picker that was never opened does not build its panel
+    const renderPanel = () => (
+      <Popup
+        {...popupProps.value as any}
+        popupContainerRef={popupRef}
+      />
+    )
+
     return () => {
       const [mergedClassNames, mergedStyles] = semanticCtx.value
       // >>> Render
-      const panel = (
-        <Popup
-          {...popupProps.value as any}
-          popupContainerRef={popupRef}
-        />
-      )
       const singleSelectorProps: Record<string, any> = {
-        ...omit(fp.value as any, [
-          'autoFocus',
-          'autofocus',
-          'tabIndex',
-          'tabindex',
-          'onClick',
-          'onMouseDown',
-          'onMousedown',
-        ] as any),
+        ...getSelectorProps(fp.value),
         class: clsx(
           fp.value.className,
           rootClassName.value,
@@ -820,7 +878,7 @@ const SinglePicker = defineComponent<PickerProps>(
       return (
         <PickerTrigger
           {...pickTriggerProps(fp.value as any)}
-          popupElement={panel}
+          popupElement={renderPanel}
           popupStyle={mergedStyles?.popup?.root}
           popupClassName={clsx(
             rootClassName.value,

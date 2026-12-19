@@ -750,6 +750,58 @@ const RangePicker = defineComponent(
       }
     }
 
+    // Cached, because the trigger popup renders several times while it opens
+    const popupProps = computed(() => {
+      const [mergedClassNames, mergedStyles] = semantic.value
+      // The slots can read state that is not reactive: call them again on every opening
+      void mergedOpen.value
+      return {
+        ...panelProps.value,
+        popupContainerRef: popupRef,
+        showNow: mergedShowNow.value,
+        showTime: mergedShowTime.value,
+        range: true,
+        multiplePanel: multiplePanel.value,
+        activeInfo: activeInfo.value,
+        disabledDate: mergedDisabledDate,
+        onFocus: onPanelFocus,
+        onBlur: (event: FocusEvent) => onFieldBlur(activeIndex.value, 'panel', event),
+        picker: picker.value as any,
+        mode: mergedMode.value,
+        internalMode: internalMode.value,
+        onPanelChange: triggerModeChange,
+        format: maskFormat.value,
+        value: panelValue.value,
+        isInvalid: isPopupInvalidateDate,
+        onChange: null as any,
+        onSelect: onPanelSelect,
+        pickerValue: currentPickerValue.value,
+        defaultOpenValue: toArray(showTime.value?.defaultOpenValue)[activeIndex.value],
+        onPickerValueChange: setCurrentPickerValue,
+        hoverValue: showWeakHover.value && activeHoverValue.value ? [activeHoverValue.value] : null,
+        hoverRangeValue: showWeakHover.value ? null : hoverValues.value,
+        onHover: onPanelHover,
+        needConfirm: needConfirm.value!,
+        onSubmit: (date?: any) => triggerPartConfirm(date, 'confirm'),
+        onOk: triggerOk,
+        presets: presetList.value,
+        onPresetHover,
+        onPresetSubmit,
+        onNow,
+        cellRender: onInternalCellRender,
+        classNames: mergedClassNames,
+        styles: mergedStyles,
+      }
+    })
+
+    // Called by the trigger popup, so a picker that was never opened does not build its panel
+    const renderPanel = () => (
+      <Popup
+        // MISC
+        {...popupProps.value as any}
+      />
+    )
+
     return () => {
       const [mergedClassNames, mergedStyles] = semantic.value
 
@@ -794,54 +846,10 @@ const RangePicker = defineComponent(
         },
       }
 
-      const popupProps = {
-        ...panelProps.value,
-        popupContainerRef: popupRef,
-        showNow: mergedShowNow.value,
-        showTime: mergedShowTime.value,
-        range: true,
-        multiplePanel: multiplePanel.value,
-        activeInfo: activeInfo.value,
-        disabledDate: mergedDisabledDate,
-        onFocus: onPanelFocus,
-        onBlur: (event: FocusEvent) => onFieldBlur(activeIndex.value, 'panel', event),
-        picker: picker.value as any,
-        mode: mergedMode.value,
-        internalMode: internalMode.value,
-        onPanelChange: triggerModeChange,
-        format: maskFormat.value,
-        value: panelValue.value,
-        isInvalid: isPopupInvalidateDate,
-        onChange: null as any,
-        onSelect: onPanelSelect,
-        pickerValue: currentPickerValue.value,
-        defaultOpenValue: toArray(showTime.value?.defaultOpenValue)[activeIndex.value],
-        onPickerValueChange: setCurrentPickerValue,
-        hoverValue: showWeakHover.value && activeHoverValue.value ? [activeHoverValue.value] : null,
-        hoverRangeValue: showWeakHover.value ? null : hoverValues.value,
-        onHover: onPanelHover,
-        needConfirm: needConfirm.value!,
-        onSubmit: (date?: any) => triggerPartConfirm(date, 'confirm'),
-        onOk: triggerOk,
-        presets: presetList.value,
-        onPresetHover,
-        onPresetSubmit,
-        onNow,
-        cellRender: onInternalCellRender,
-        classNames: mergedClassNames,
-        styles: mergedStyles,
-      }
-      // >>> Render
-      const panel = (
-        <Popup
-          // MISC
-          {...popupProps as any}
-        />
-      )
       return (
         <PickerTrigger
           {...pickTriggerProps(fp.value as any)}
-          popupElement={panel}
+          popupElement={renderPanel}
           popupStyle={mergedStyles?.popup?.root}
           popupClassName={clsx(rootClassName.value, mergedClassNames?.popup?.root)}
           // Visible

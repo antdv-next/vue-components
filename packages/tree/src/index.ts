@@ -10,6 +10,7 @@ import type {
   Key,
   KeyEntities,
   ScrollTo,
+  SwitcherIconRender,
   TreeNodeProps,
 } from './interface'
 import type { ExpandAction, TreeProps, TreeRef } from './Tree'
@@ -36,6 +37,7 @@ export type {
   Key,
   KeyEntities,
   ScrollTo,
+  SwitcherIconRender,
   TreeInstance,
   TreeNodeProps,
   TreeProps,

@@ -7,7 +7,7 @@ import { isSame } from '../../../utils/dateUtil'
 import { pickProps } from '../../../utils/miscUtil'
 import { usePickerContext } from '../../context'
 import ClearIcon from '../ClearIcon'
-import useInputProps from '../hooks/useInputHooks'
+import useInputProps, { getAriaDataKeys } from '../hooks/useInputHooks'
 import useRootProps from '../hooks/useRootProps'
 import Icon from '../Icon'
 import Input from '../Input'
@@ -49,6 +49,36 @@ export interface SingleSelectorProps<DateType extends object = any> extends Sele
   autoFocus?: boolean
   tabIndex?: number | string
 }
+
+/** Everything `useInputProps` reads. The other props are not for the input, so do not track them. */
+const INPUT_PROPS = [
+  'activeHelp',
+  'activeIndex',
+  'allHelp',
+  'autoComplete',
+  'disabled',
+  'format',
+  'generateConfig',
+  'id',
+  'inputReadOnly',
+  'invalid',
+  'locale',
+  'maskFormat',
+  'name',
+  'onBlur',
+  'onFocus',
+  'onInputChange',
+  'onInvalid',
+  'onKeyDown',
+  'onOpenChange',
+  'onSubmit',
+  'open',
+  'picker',
+  'placeholder',
+  'preserveInvalidOnBlur',
+  'required',
+  'value',
+]
 
 const SingleSelector = defineComponent<SingleSelectorProps>(
   (
@@ -108,7 +138,7 @@ const SingleSelector = defineComponent<SingleSelectorProps>(
     // ======================== Inputs ========================
     const [getInputProps, getText] = useInputProps(
       computed(() => ({
-        ...pickProps(props as any),
+        ...pickProps(props as any, INPUT_PROPS.concat(getAriaDataKeys(toRaw(props)))),
         'aria-required': !!(props as any)['aria-required'],
         'onChange': onSingleChange,
       })) as any,

@@ -1,7 +1,7 @@
 <script setup lang="ts">
 import type { TabNavListWrapperProps } from '../interface'
 import RenderComponent from '@v-c/util/dist/RenderComponent'
-import { computed, h } from 'vue'
+import { computed, h, isVNode } from 'vue'
 import TabNavList from './index.vue'
 
 defineOptions({
@@ -24,5 +24,7 @@ const renderNode = computed(() => {
 </script>
 
 <template>
-  <RenderComponent :render="renderNode" />
+  <!-- Without `key`, the one generated for `v-if` replaces the key of the node -->
+  <component :is="renderNode" v-if="isVNode(renderNode)" :key="renderNode.key ?? undefined" />
+  <RenderComponent v-else :render="renderNode" />
 </template>

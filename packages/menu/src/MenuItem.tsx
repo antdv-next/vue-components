@@ -160,10 +160,14 @@ const InternalMenuItem = defineComponent<MenuItemProps>(
     }
     // ============================ Render ============================
     return () => {
-      const { role, disabled, itemIcon, ...restProps } = toRaw(props)
+      const rawProps = toRaw(props)
+      const { role, disabled, itemIcon, ...restProps } = rawProps
+      // Read here instead of in the slot below: the slot runs in the render of
+      // `Overflow.Item`, which would subscribe to the menu state a second time.
+      const isSelected = selected.value
       const optionRoleProps: HTMLAttributes = {}
       if (role === 'option') {
-        optionRoleProps['aria-selected'] = selected.value
+        optionRoleProps['aria-selected'] = isSelected
       }
 
       const {
@@ -212,7 +216,7 @@ const InternalMenuItem = defineComponent<MenuItemProps>(
             itemCls,
             {
               [`${itemCls}-active`]: active.value,
-              [`${itemCls}-selected`]: selected.value,
+              [`${itemCls}-selected`]: isSelected,
               [`${itemCls}-disabled`]: mergedDisabled.value,
             },
             props.class,
@@ -224,15 +228,15 @@ const InternalMenuItem = defineComponent<MenuItemProps>(
           {slots?.default?.()}
           <Icon
             props={{
-              ...props,
-              isSelected: selected.value,
+              ...rawProps,
+              isSelected,
             }}
             icon={mergedItemIcon}
           />
         </LegacyMenuItem>
       )
       if (privateContext._internalRenderMenuItem) {
-        renderNode = privateContext._internalRenderMenuItem(renderNode, props, { selected: selected.value })
+        renderNode = privateContext._internalRenderMenuItem(renderNode, props, { selected: isSelected })
       }
       return renderNode
     }
