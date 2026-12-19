@@ -37,8 +37,8 @@ export function createElementRef<T extends Element = HTMLElement>(
 行为约定：
 
 1. 每次调用先用 `resolve`（默认 `resolveToElement`）把节点解析成 DOM 元素；
-2. **节点存在但解析失败**（expose 的 ref 还在 post 队列）时，不把 null 交给 `apply`（避免覆盖别处种好的值），改为 `nextTick` 后重试一次；
-3. 内部序号守卫：重试落地前如果发生了更新的调用（如卸载传入 null），重试作废，不会写入过期元素；
+2. **节点存在但解析失败**（expose 的 ref 还在 post 队列）时，不把 null 交给 `apply`（避免覆盖别处种好的值），改为在**本轮 flush 的 post 队列**里重新解析，`await nextTick()` 之后即可读到；
+3. `resolve` 在自己的 effect 里运行：不会把读到的 ref 收集为父组件的渲染依赖，这些 ref 之后变化时也会重新解析。下一次调用（如卸载传入 null）会停掉旧的 effect，不会写入过期元素；
 4. 节点为 null（卸载）时正常把 null 交给 `apply`，清理逻辑不受影响。
 
 ### 用法示例
@@ -78,13 +78,14 @@ const setWrapperRef = createElementRef((dom) => {
 | `trigger/src/index.tsx` `setTargetRef` | 防止解析失败清空 `targetEle` 导致 Popup 不渲染 |
 | `trigger/UniqueProvider` `setPopupRef` | Unique 模式（Two Buttons Unique）同款问题 |
 | `resize-observer/SingleObserver` `setWrapperRef` | 组件子节点时 ResizeObserver 观察不到 |
+| `notification/NotificationList` `getNoticeRef` | 首次渲染读不到高度，通知会叠在一起；按 key 缓存 |
 
 ### 配套技巧：动画场景用 Transition 钩子兜底
 
-对时序敏感的场景（首帧就要用元素做测量/对齐），仅靠 `nextTick` 重试可能晚于 post-flush 的消费者（如 `flush: 'post'` 的 watcher）。此时用 **Transition 钩子直接拿元素**做种子——`onBeforeEnter` / `onBeforeAppear` 的参数就是真实 DOM，不依赖任何 ref 时机：
+对时序敏感的场景（首帧就要用元素做测量/对齐），仅靠 post 队列里的重新解析可能晚于 post-flush 的消费者（如 `flush: 'post'` 的 watcher）。此时用 **Transition 钩子直接拿元素**做种子——`onBeforeEnter` / `onBeforeAppear` 的参数就是真实 DOM，不依赖任何 ref 时机：
 
 ```ts
-const onPrepare = (element?: Element) => {
+function onPrepare(element?: Element) {
   // 首开时 setPopupRef 还解析不到，先用 transition 元素种上
   if (element && !popupEle.value) {
     popupEle.value = element as HTMLDivElement
@@ -101,7 +102,8 @@ trigger 的 `Popup` 已把元素透传给 `onPrepare(element)`，并显式声明
 
 - ❌ 在组件的函数 ref 回调里**立刻**读取 `exposed.nativeElement` / `exposed.getElement()` 等 expose 的模板 ref，并把结果（含 null）直接写入状态；
 - ❌ 解析失败时把 null 写进目标 ref（覆盖/清空），或解析失败后直接 `return` 且**没有任何重试机制**；
-- ❌ 依赖"函数 ref 回调会因响应式而重新执行"的假设（3.5.39 起不成立）。
+- ❌ 依赖"函数 ref 回调会因响应式而重新执行"的假设（3.5.39 起不成立）；
+- ❌ 在渲染过程中调用 `createElementRef`：每次渲染都会得到一个新的函数 ref，Vue 换掉旧的时不会通知它，旧 effect 会一直留着。应在 `setup` 中创建一次，列表则按 key 缓存（见 `notification/NotificationList`）。
 
 以下写法是**安全**的，无需改造：
 

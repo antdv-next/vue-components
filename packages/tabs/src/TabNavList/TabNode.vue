@@ -4,7 +4,7 @@ import { isVueRenderable } from '@v-c/util'
 import { isEmptyElement } from '@v-c/util/dist/props-util'
 import RenderComponent from '@v-c/util/dist/RenderComponent'
 import { cloneFreshVNode } from '@v-c/util/dist/vnode'
-import { computed, h, onMounted, ref, toRefs, watch } from 'vue'
+import { computed, h, isVNode, onMounted, ref, toRefs, watch } from 'vue'
 import { genDataNodeKey, getRemovable } from '../utils'
 
 defineOptions({
@@ -151,5 +151,7 @@ const finalNode = computed(() => props.renderWrapper ? props.renderWrapper(node.
 </script>
 
 <template>
-  <RenderComponent :render="finalNode" />
+  <!-- Without `key`, the one generated for `v-if` replaces the key of the node -->
+  <component :is="finalNode" v-if="isVNode(finalNode)" :key="finalNode.key ?? undefined" />
+  <RenderComponent v-else :render="finalNode" />
 </template>

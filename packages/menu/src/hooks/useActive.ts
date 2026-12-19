@@ -1,12 +1,12 @@
 import type { Ref } from 'vue'
 import type { MenuHoverEventHandler } from '../interface.ts'
-import { computed, watchEffect } from 'vue'
+import { computed } from 'vue'
 import { useMenuContext } from '../context/MenuContext.tsx'
 
 interface ActiveObj {
   active: Ref<boolean>
-  onMouseEnter?: (event: MouseEvent) => void
-  onMouseLeave?: (event: MouseEvent) => void
+  readonly onMouseEnter?: (event: MouseEvent) => void
+  readonly onMouseLeave?: (event: MouseEvent) => void
 }
 export default function useActive(
   eventKey: Ref<string>,
@@ -18,27 +18,32 @@ export default function useActive(
 
   const active = computed(() => menuContext?.value?.activeKey === eventKey.value)
 
-  const ret: ActiveObj = {
-    active,
+  const handleMouseEnter = (domEvent: MouseEvent) => {
+    onMouseEnter?.({
+      key: eventKey.value,
+      domEvent,
+    })
+    menuContext?.value?.onActive?.(eventKey.value)
   }
 
-  watchEffect(() => {
-    if (!disabled.value) {
-      ret.onMouseEnter = (domEvent: MouseEvent) => {
-        onMouseEnter?.({
-          key: eventKey.value,
-          domEvent,
-        })
-        menuContext?.value?.onActive?.(eventKey.value)
-      }
-      ret.onMouseLeave = (domEvent: MouseEvent) => {
-        onMouseLeave?.({
-          key: eventKey.value,
-          domEvent,
-        })
-        menuContext?.value?.onInactive?.(eventKey.value)
-      }
-    }
-  })
+  const handleMouseLeave = (domEvent: MouseEvent) => {
+    onMouseLeave?.({
+      key: eventKey.value,
+      domEvent,
+    })
+    menuContext?.value?.onInactive?.(eventKey.value)
+  }
+
+  // Skip when disabled. Getters, so reading them in a render tracks `disabled`
+  // without a watcher per item.
+  const ret: ActiveObj = {
+    active,
+    get onMouseEnter() {
+      return disabled.value ? undefined : handleMouseEnter
+    },
+    get onMouseLeave() {
+      return disabled.value ? undefined : handleMouseLeave
+    },
+  }
   return ret
 }

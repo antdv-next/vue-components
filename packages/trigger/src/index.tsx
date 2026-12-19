@@ -239,9 +239,7 @@ export function generateTrigger(PortalComponent: any = Portal) {
       const externalPopupRef = shallowRef<HTMLDivElement | null>(null)
       const setPopupRef = createElementRef<HTMLDivElement>((element) => {
         externalPopupRef.value = element
-        if (popupEle.value !== element) {
-          popupEle.value = element
-        }
+        popupEle.value = element
         parentContext?.value?.registerSubPopup(id, element ?? null)
       })
 
@@ -250,15 +248,11 @@ export function generateTrigger(PortalComponent: any = Portal) {
       const targetEle = shallowRef<HTMLElement>()
       // Used for forwardRef target. Not use internal
       const externalForwardRef = shallowRef<HTMLElement | null>(null)
+      // Vue calls function refs while the render effect is active: reading `targetEle` here
+      // would subscribe the render to it, and every trigger would render twice on mount.
       const setTargetRef = createElementRef((element) => {
-        if (element && targetEle.value !== element) {
-          targetEle.value = element
-          externalForwardRef.value = element
-        }
-        else if (!element) {
-          targetEle.value = undefined
-          externalForwardRef.value = null
-        }
+        targetEle.value = element ?? undefined
+        externalForwardRef.value = element ?? null
       })
 
       const originChildProps = reactive<Record<string, any>>({})

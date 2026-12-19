@@ -1,7 +1,7 @@
 import type { ComputedRef, InjectionKey, Ref } from 'vue'
 import type { TableContextProps } from '../context/TableContext'
 import type { OnHover } from '../hooks/useHover'
-import { computed, inject, provide, shallowRef } from 'vue'
+import { computed, inject, provide, shallowRef, watch } from 'vue'
 
 function inHoverRange(cellStartRow: number, cellRowSpan: number, startRow: number, endRow: number) {
   const cellEndRow = cellStartRow + cellRowSpan - 1
@@ -14,16 +14,22 @@ const RowHoverKey: InjectionKey<Ref<boolean>> = Symbol('TableRowHover')
 const NEVER_HOVERING = shallowRef(false)
 
 /**
- * One memoized "is this row hovered" per body row, shared by all of its cells.
+ * One "is this row hovered" flag per body row, shared by all of its cells.
  *
- * The memo matters: a cell's render effect depends on this computed, not on
- * `hoverStartRow` / `hoverEndRow` directly, so moving the hover to another row
- * only re-renders the rows whose boolean actually flipped instead of every
- * cell in the table. Keeping it per row instead of per cell divides the number
- * of computeds by the column count.
+ * Cells subscribe to the flag only, so moving the hover re-renders just the rows whose flag
+ * flipped. It is a ref written by a watcher rather than a computed: a computed passes every
+ * change of its sources on to the cells, which Vue then queues even though the result stays
+ * the same. When the rows change their index (sorting, filtering), that put every cell of
+ * the table into the queue, and Vue scans the queue once for each component it patches.
  */
 export function provideRowHover(rowIndex: Ref<number>, context: TableContextProps) {
-  provide(RowHoverKey, computed(() => inHoverRange(rowIndex.value, 1, context.hoverStartRow, context.hoverEndRow)))
+  const isHovering = () => inHoverRange(rowIndex.value, 1, context.hoverStartRow, context.hoverEndRow)
+  const hovering = shallowRef(isHovering())
+  // Runs before the row renders, so the cells never see a stale flag
+  watch(isHovering, (value) => {
+    hovering.value = value
+  })
+  provide(RowHoverKey, hovering)
 }
 
 export default function useHoverState(

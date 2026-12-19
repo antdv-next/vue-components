@@ -63,6 +63,11 @@ function formatValue<DateType>(
   return generateConfig.locale.format(locale.locale, value, format) || String(value)
 }
 
+/** Keys that are passed to the input as attributes */
+export function getAriaDataKeys(props: Record<string, any>) {
+  return Object.keys(props).filter(key => key.startsWith('aria-') || key === 'role' || key.startsWith('data-'))
+}
+
 function pickAttrs(props: Record<string, any>, { aria, data }: { aria?: boolean, data?: boolean }) {
   const result: Record<string, any> = {}
   Object.keys(props).forEach((key) => {

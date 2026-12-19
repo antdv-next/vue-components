@@ -63,6 +63,12 @@ export interface TreeNodeProps<TreeDataType extends BasicDataNode = DataNode> {
 
 export type IconType = VueNode | ((props: TreeNodeProps) => VueNode)
 
+/**
+ * A `switcherIcon` function renders again with every render of the tree, unless it is marked
+ * as `pure`: its result then only depends on its argument and on reactive state.
+ */
+export type SwitcherIconRender = ((props: TreeNodeProps) => VueNode) & { pure?: boolean }
+
 /** For fieldNames, we provides a abstract interface */
 export interface BasicDataNode {
   checkable?: boolean

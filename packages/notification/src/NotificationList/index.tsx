@@ -183,6 +183,24 @@ const NotificationList = defineComponent<NotificationListProps>(
       return props.motion
     })
 
+    // Vue >=3.5.39 no longer re-invokes function refs reactively, so resolving the
+    // exposed `nativeElement` inline would read null on the first render and record a
+    // 0 height, making the notices stack on top of each other. `createElementRef`
+    // resolves it again. One per notice: every render would add one more effect.
+    // sync antdv-next#623 pattern
+    const noticeRefs = new Map<string, (node: any) => void>()
+    const getNoticeRef = (key: string) => {
+      let noticeRef = noticeRefs.get(key)
+      if (!noticeRef) {
+        noticeRef = createElementRef<HTMLDivElement>(
+          node => setNodeSize(key, node ?? null),
+          (el: any) => unrefElement<HTMLDivElement>(el?.nativeElement as any) ?? null,
+        )
+        noticeRefs.set(key, noticeRef)
+      }
+      return noticeRef
+    }
+
     // Cleanup node sizes when items leave permanently.
     watch(keys, (next, prev) => {
       if (!prev) {
@@ -193,6 +211,7 @@ const NotificationList = defineComponent<NotificationListProps>(
         const key = String(item.key)
         if (!nextKeySet.has(key)) {
           setNodeSize(key, null)
+          noticeRefs.delete(key)
         }
       })
     })
@@ -243,14 +262,7 @@ const NotificationList = defineComponent<NotificationListProps>(
             <Notification
               key={strKey}
               {...notificationConfig}
-              // vue >=3.5.39 no longer re-invokes function refs reactively, so
-              // resolving the exposed `nativeElement` inline would read null on the
-              // first render and record a 0 height — making the notices stack on top
-              // of each other. `createElementRef` retries once the element resolves.
-              // sync antdv-next#623 pattern
-              ref={createElementRef<HTMLDivElement>((node) => {
-                setNodeSize(strKey, node ?? null)
-              }, (el: any) => unrefElement<HTMLDivElement>(el?.nativeElement as any) ?? null)}
+              ref={getNoticeRef(strKey)}
               prefixCls={prefixCls}
               class={clsx((ctx.value as any)?.classNames?.notice, configClassName)}
               style={configStyle}
