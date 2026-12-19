@@ -1,5 +1,5 @@
 import type { ComputedRef, Ref } from 'vue'
-import { computed, shallowRef } from 'vue'
+import { computed, nextTick, shallowRef } from 'vue'
 
 // ============================= Types =============================
 
@@ -544,6 +544,19 @@ export default function useRangeValueChange<FieldValue = unknown>(
           actionIndex,
           canFinishEarly(actionIndex, source),
         )
+
+        if (allFieldsTriggered && source === 'popupClose') {
+          // The popup is already closed, so no later `popupClose` discards the
+          // temporary value. Once the parent has handled the change, show the
+          // committed value again in case it did not accept the new one.
+          // popup 已关闭，之后不会再有 `popupClose` 来清理临时值。等父组件处理完
+          // change 后重新显示已提交的值，避免残留未被接受的日期。
+          nextTick(() => {
+            if (currentIndex.value === null) {
+              resetValue()
+            }
+          })
+        }
 
         if (allFieldsTriggered && source === 'field-switch') {
           // The focus switch finishes the previous round and also starts a

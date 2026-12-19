@@ -2,7 +2,7 @@ import { mount } from '@vue/test-utils'
 import dayjs from 'dayjs'
 import { afterEach, describe, expect, it, vi } from 'vitest'
 import { nextTick } from 'vue'
-import { RangePicker } from '../src'
+import Picker, { RangePicker } from '../src'
 import generateConfig from '../src/generate/dayjs'
 import enUS from '../src/locale/en_US'
 
@@ -395,5 +395,88 @@ describe('picker range typed edit of one field', () => {
     await leave()
 
     expect(onChange).not.toHaveBeenCalled()
+  })
+})
+
+/**
+ * A controlled value the parent does not accept must not stay on screen after the picker is left.
+ * Upstream keeps showing it on blur, although Enter and Tab restore the committed value.
+ */
+describe('picker controlled value after leaving', () => {
+  const singleValue = () => dayjs('2000-01-05')
+  const rangeValue = () => [dayjs('2000-01-01'), dayjs('2000-01-05')]
+
+  const cases = [
+    { name: 'single', Component: Picker, value: singleValue, index: 0, before: ['2000-01-05'], after: ['2000-01-09'] },
+    {
+      name: 'range',
+      Component: RangePicker,
+      value: rangeValue,
+      index: 1,
+      before: ['2000-01-01', '2000-01-05'],
+      after: ['2000-01-01', '2000-01-09'],
+    },
+  ]
+
+  async function typeAndLeave(
+    { Component, value, index }: (typeof cases)[number],
+    onChange: (wrapper: any, next: any) => void,
+  ) {
+    const change = vi.fn()
+    const outside = document.createElement('button')
+    document.body.appendChild(outside)
+    const wrapper: any = mount(Component as any, {
+      attachTo: document.body,
+      props: { generateConfig, locale: enUS, value: value(), onChange: change },
+    })
+    change.mockImplementation((next: any) => onChange(wrapper, next))
+    const fields = wrapper.findAll('input').map((input: any) => input.element as HTMLInputElement)
+
+    fields[index].focus()
+    fields[index].click()
+    await flush(30)
+    fields[index].value = '2000-01-09'
+    fields[index].dispatchEvent(new Event('input', { bubbles: true }))
+    await flush()
+    outside.focus()
+    await flush(30)
+
+    return {
+      change,
+      values: () => fields.map((field: HTMLInputElement) => field.value),
+      cleanup: () => {
+        wrapper.unmount()
+        outside.remove()
+      },
+    }
+  }
+
+  it.each(cases)('$name: shows the committed value when the parent keeps the old one', async (item) => {
+    const { change, values, cleanup } = await typeAndLeave(item, () => {})
+
+    expect(change).toHaveBeenCalledTimes(1)
+    expect(values()).toEqual(item.before)
+    cleanup()
+  })
+
+  it.each(cases)('$name: keeps the new value when the parent accepts it', async (item) => {
+    const { change, values, cleanup } = await typeAndLeave(item, (wrapper, value) => wrapper.setProps({ value }))
+
+    expect(change).toHaveBeenCalledTimes(1)
+    expect(values()).toEqual(item.after)
+    cleanup()
+  })
+
+  it.each(cases)('$name: shows the new value when the parent accepts it later', async (item) => {
+    let accept: VoidFunction
+    const { change, values, cleanup } = await typeAndLeave(item, (wrapper, value) => {
+      accept = () => wrapper.setProps({ value })
+    })
+    accept!()
+    await flush()
+
+    expect(change).toHaveBeenCalledTimes(1)
+    expect(values()).toEqual(item.after)
+    cleanup()
   })
 })
