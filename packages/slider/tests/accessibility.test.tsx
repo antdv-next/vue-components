@@ -28,4 +28,24 @@ describe('slider accessibility', () => {
     expect(handles[0].attributes('aria-describedby')).toBe('minimum-help')
     expect(handles[1].attributes('aria-describedby')).toBe('maximum-help')
   })
+
+  it('applies aria-invalid to each handle', () => {
+    const wrapper = mount(Slider, {
+      props: {
+        range: true,
+        defaultValue: [20, 80],
+        ariaInvalid: true,
+      },
+    })
+
+    const handles = wrapper.findAll('[role="slider"]')
+    expect(handles[0].attributes('aria-invalid')).toBe('true')
+    expect(handles[1].attributes('aria-invalid')).toBe('true')
+  })
+
+  it('omits aria-invalid when not set', () => {
+    const wrapper = mount(Slider)
+
+    expect(wrapper.get('[role="slider"]').attributes('aria-invalid')).toBeUndefined()
+  })
 })

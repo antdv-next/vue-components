@@ -509,11 +509,11 @@
           "description": "@rc-component/slider -> @v-c/slider"
         }
       ],
-      "last_synced_commit": "5577b276184e927658beaa91a79f3fec3b0f78ae",
-      "last_synced_commit_short": "5577b27618",
-      "last_synced_at": "2026-12-16T12:56:04Z",
+      "last_synced_commit": "f5c54330f1d95749dccf4f6039591cffc719ff50",
+      "last_synced_commit_short": "f5c54330f1",
+      "last_synced_at": "2026-12-18T13:00:56Z",
       "last_synced_tag": "@rc-component/slider@1.3.0",
-      "sync_count": 13
+      "sync_count": 14
     },
     {
       "name": "@rc-component/steps",
@@ -696,11 +696,11 @@
           "description": "@rc-component/upload -> @v-c/upload"
         }
       ],
-      "last_synced_commit": "8a64197a54f8614a8a58fc73947b82cdbdf2c31a",
-      "last_synced_commit_short": "8a64197a54",
-      "last_synced_at": "2026-12-17T13:01:53Z",
+      "last_synced_commit": "2ef7566213e7967765b1dc7213aeeda8737d7b5d",
+      "last_synced_commit_short": "2ef7566213",
+      "last_synced_at": "2026-12-18T13:00:56Z",
       "last_synced_tag": "@rc-component/upload@1.2.1",
-      "sync_count": 11
+      "sync_count": 12
     },
     {
       "name": "@rc-component/util",
@@ -730,11 +730,11 @@
           "description": "@rc-component/virtual-list -> @v-c/virtual-list"
         }
       ],
-      "last_synced_commit": "6a1984ae1e2be62781cd62af6e0b5eed4d147e34",
-      "last_synced_commit_short": "6a1984ae1e",
-      "last_synced_at": "2026-12-15T13:10:05Z",
+      "last_synced_commit": "7b8489dec8a111db62d8135392d9ef8b6b2c8369",
+      "last_synced_commit_short": "7b8489dec8",
+      "last_synced_at": "2026-12-18T13:00:56Z",
       "last_synced_tag": "@rc-component/virtual-list@1.6.1",
-      "sync_count": 14
+      "sync_count": 15
     }
   ]
 }

@@ -116,6 +116,7 @@ export interface SliderProps<Value extends ValueType = ValueType> {
   ariaLabelledByForHandle?: string | string[]
   ariaDescribedByForHandle?: string | string[]
   ariaRequired?: boolean
+  ariaInvalid?: boolean
   ariaValueTextFormatterForHandle?: AriaValueFormat | AriaValueFormat[]
 }
 
@@ -621,6 +622,7 @@ const Slider = defineComponent<SliderProps>((props = sliderDefaults, {
     ariaLabelledByForHandle: props.ariaLabelledByForHandle,
     ariaDescribedByForHandle: props.ariaDescribedByForHandle,
     ariaRequired: props.ariaRequired,
+    ariaInvalid: props.ariaInvalid,
     ariaValueTextFormatterForHandle: props.ariaValueTextFormatterForHandle,
     styles: props.styles || {},
     classNames: props.classNames || {},

@@ -187,4 +187,47 @@ describe('slider non-cancelable touch events', () => {
     handle.dispatchEvent(move.event)
     expect(move.preventDefault).toHaveBeenCalledTimes(1)
   })
+
+  it('finishes the drag when the touch is cancelled', async () => {
+    const w = mountSlider()
+    stubRect(w.element)
+    const handle = w.get(HANDLE_SELECTOR).element
+
+    handle.dispatchEvent(createTouchEvent('touchstart', 20))
+    await w.vm.$nextTick()
+    handle.dispatchEvent(createTouchEvent('touchmove', 60))
+    await w.vm.$nextTick()
+    expect(handle.classList.contains(DRAGGING_CLASS)).toBe(true)
+    expect(w.emitted('change')?.at(-1)).toEqual([60])
+
+    handle.dispatchEvent(new Event('touchcancel', { bubbles: true }))
+    await w.vm.$nextTick()
+    expect(handle.classList.contains(DRAGGING_CLASS)).toBe(false)
+    expect(w.emitted('changeComplete')).toEqual([[60]])
+
+    const changeCount = w.emitted('change')!.length
+    handle.dispatchEvent(createTouchEvent('touchmove', 70))
+    handle.dispatchEvent(createTouchEvent('touchend', 70))
+    await w.vm.$nextTick()
+    expect(w.emitted('change')).toHaveLength(changeCount)
+    expect(w.emitted('changeComplete')).toHaveLength(1)
+  })
+
+  it('removes the touchcancel listener when unmounted during a drag', async () => {
+    const onChangeComplete = vi.fn()
+    wrapper = mount(Slider, { props: { onChangeComplete }, attachTo: document.body })
+    stubRect(wrapper.element)
+    const handle = wrapper.get(HANDLE_SELECTOR).element
+
+    const removeListener = vi.spyOn(handle, 'removeEventListener')
+
+    handle.dispatchEvent(createTouchEvent('touchstart', 0))
+    await wrapper.vm.$nextTick()
+    wrapper.unmount()
+
+    // Vue 在组件卸载后会忽略 emit，所以直接断言监听器已被移除
+    expect(removeListener).toHaveBeenCalledWith('touchcancel', expect.any(Function))
+    handle.dispatchEvent(new Event('touchcancel', { bubbles: true }))
+    expect(onChangeComplete).not.toHaveBeenCalled()
+  })
 })

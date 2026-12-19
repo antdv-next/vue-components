@@ -35,9 +35,6 @@ export default function useFrameWheel(
   )
 
   function onWheelY(e: WheelEvent, deltaY: number) {
-    if (nextFrame)
-      cancelAnimationFrame(nextFrame)
-
     // Do nothing when scroll at the edge, Skip check when is in scroll
     if (originScroll(false, deltaY))
       return
@@ -53,6 +50,10 @@ export default function useFrameWheel(
       return
     }
 
+    // Only drop the queued frame when this event is merged into it, so a
+    // nested list (or an edge pass-through) cannot discard a pending scroll.
+    if (nextFrame)
+      cancelAnimationFrame(nextFrame)
     offsetRef.value += deltaY
     wheelValueRef.value = deltaY
 
