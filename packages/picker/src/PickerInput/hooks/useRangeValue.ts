@@ -272,8 +272,10 @@ export default function useRangeValue<ValueType extends DateType[], DateType ext
     setSubmitValue(nextSubmitValue)
 
     if (needTriggerChange) {
-      triggerSubmit()
+      return triggerSubmit()
     }
+
+    return true
   }
 
   // ============================= Reset =============================

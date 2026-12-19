@@ -30,6 +30,7 @@ function setup(options: {
     if (needTriggerChange) {
       onFinalChange(committed.value)
     }
+    return true
   })
 
   const triggerCalendarChange = vi.fn((index: number, value: string) => {
@@ -218,6 +219,80 @@ describe('useRangeValueChange', () => {
 
     expect(ctx.flushSubmit).toHaveBeenCalled()
     expect(ctx.committed.value[0]).toBe('a')
+  })
+
+  describe('early finish after typing one field', () => {
+    it.each([[0, 'a'], [1, 'b']])('commits the typed field when the other field has a value: %s', (index, value) => {
+      const ctx = setup({ initial: ['x', 'y'] })
+
+      ctx.triggerChange(index, 'input', value)
+      ctx.triggerChange(index, 'popupClose')
+
+      expect(ctx.flushSubmit).toHaveBeenCalledWith(index, true)
+      expect(ctx.onFinalChange).toHaveBeenCalledTimes(1)
+      expect(ctx.onFinalChange).toHaveBeenCalledWith(index === 0 ? [value, 'y'] : ['x', value])
+      expect(ctx.currentIndex.value).toBe(null)
+      expect(ctx.triggeredFields.value).toEqual([])
+    })
+
+    it('commits when the other field allows empty', () => {
+      const ctx = setup({ allowEmpty: [false, true], initial: ['x', null] })
+
+      ctx.triggerChange(0, 'input', 'a')
+      ctx.triggerChange(0, 'popupClose')
+
+      expect(ctx.flushSubmit).toHaveBeenCalledWith(0, true)
+      expect(ctx.onFinalChange).toHaveBeenCalledWith(['a', null])
+    })
+
+    it('does not finish early when the other field is empty and required', () => {
+      const ctx = setup({ initial: [null, null] })
+
+      ctx.triggerChange(0, 'input', 'a')
+      ctx.triggerChange(0, 'popupClose')
+
+      expect(ctx.flushSubmit).toHaveBeenCalledWith(0, false)
+      expect(ctx.onFinalChange).not.toHaveBeenCalled()
+    })
+
+    it('does not finish early when confirmation is required', () => {
+      const ctx = setup({ needConfirm: true, initial: ['x', 'y'] })
+
+      ctx.triggerChange(1, 'input', 'b')
+      ctx.triggerChange(1, 'popupClose')
+
+      expect(ctx.flushSubmit).not.toHaveBeenCalled()
+      expect(ctx.onFinalChange).not.toHaveBeenCalled()
+      expect(ctx.calendar.value).toEqual(['x', 'y'])
+    })
+
+    it('resets the temporary value when the early finish is rejected', () => {
+      const ctx = setup({ initial: ['x', 'y'] })
+      ctx.flushSubmit.mockImplementation(() => false)
+
+      ctx.triggerChange(1, 'input', 'b')
+      ctx.triggerChange(1, 'popupClose')
+
+      expect(ctx.flushSubmit).toHaveBeenCalledWith(1, true)
+      expect(ctx.onFinalChange).not.toHaveBeenCalled()
+      expect(ctx.resetValue).toHaveBeenCalledWith()
+      expect(ctx.calendar.value).toEqual(['x', 'y'])
+      expect(ctx.currentIndex.value).toBe(null)
+    })
+
+    it('keeps the normal flow after Enter and only commits once the other field is left', () => {
+      const ctx = setup({ initial: ['x', 'y'] })
+
+      ctx.triggerChange(1, 'input', 'b')
+      ctx.triggerChange(1, 'keyboard-submit')
+      expect(ctx.onFinalChange).not.toHaveBeenCalled()
+      expect(ctx.currentIndex.value).toBe(0)
+      expect(ctx.forceFocus.value).toBe(true)
+
+      ctx.triggerChange(0, 'popupClose')
+      expect(ctx.onFinalChange).toHaveBeenCalledTimes(1)
+      expect(ctx.onFinalChange).toHaveBeenCalledWith(['x', 'b'])
+    })
   })
 
   it('discards an empty field on popup close when empty is not allowed', () => {

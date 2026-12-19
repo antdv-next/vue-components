@@ -384,10 +384,14 @@ const SinglePicker = defineComponent<PickerProps>(
     }
 
     const flushFieldSubmit = (_index: number, needTriggerChange: boolean) => {
-      if (needTriggerChange) {
-        triggerSubmitChange(getCalendarValue.value)
-        triggerOpen(false, { force: true })
+      if (!needTriggerChange) {
+        return true
       }
+
+      const passed = triggerSubmitChange(getCalendarValue.value)
+      triggerOpen(false, { force: true })
+
+      return passed
     }
 
     const resetFieldValue = () => {
