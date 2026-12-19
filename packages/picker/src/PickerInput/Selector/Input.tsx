@@ -330,7 +330,9 @@ const Input = defineComponent<InputProps>(
         helped, // unused in render
         onHelp, // unused in render
         onSubmit, // unused in render
-        onKeyDown, // unused in render
+        onKeyDown, // bound through `inputEvents`
+        onFocus, // bound through `inputEvents`
+        onBlur, // bound through `inputEvents`
         preserveInvalidOnBlur, // unused in render
         invalid, // unused in render
         clearIcon, // unused in render
@@ -339,8 +341,11 @@ const Input = defineComponent<InputProps>(
         ...restProps
       } = props as any
 
-      // Input props for format
-      const inputProps = props.format
+      // Vue JSX merges duplicated listeners instead of overriding them like React,
+      // so shared and format listeners must be exclusive.
+      // Vue JSX 会合并重复的监听函数，而不是像 React 那样覆盖，
+      // 因此通用监听与 format 监听只能二选一。
+      const inputEvents = props.format
         ? {
             onFocus: onFormatFocus,
             onBlur: onFormatBlur,
@@ -349,7 +354,11 @@ const Input = defineComponent<InputProps>(
             onMouseup: onFormatMouseUp,
             onPaste: onFormatPaste,
           }
-        : {}
+        : {
+            onFocus,
+            onBlur: onSharedBlur,
+            onKeydown: onSharedKeyDown,
+          }
 
       const Component = pickerCtx.value.input ?? 'input'
 
@@ -372,10 +381,7 @@ const Input = defineComponent<InputProps>(
             {...attrs}
             {...restProps}
             autoComplete={autoComplete ?? 'off'}
-            onKeydown={onSharedKeyDown}
-            onBlur={onSharedBlur}
-            // Replace with format
-            {...inputProps}
+            {...inputEvents}
             // Value
             value={inputValue.value}
             onInput={onInternalChange}
