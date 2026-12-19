@@ -302,7 +302,7 @@ const SinglePicker = defineComponent<PickerProps>(
     const isInternalPickerElement = (element: EventTarget | null) =>
       isTargetInContainers(element, [selectorRef.value?.nativeElement, popupRef.value])
 
-    const [focused, onFieldFocus, onFieldBlur] = useFocusEvents(
+    const [focused, onFieldFocus, onFieldBlur, onClearBlur] = useFocusEvents(
       isInternalPickerElement,
       (_index, event) => {
         onFocus.value?.(event, {})
@@ -797,6 +797,7 @@ const SinglePicker = defineComponent<PickerProps>(
         // Click
         onClick: onSelectorClick,
         onClear: onSelectorClear,
+        onClearBlur: (event: FocusEvent) => onClearBlur(0, event),
         // Invalid
         invalid: submitInvalidate.value,
         onInvalid: (invalid: boolean) => {
