@@ -350,6 +350,11 @@ const Cascader = defineComponent<CascaderProps<DefaultOptionType, keyof DefaultO
     const missingCheckedValues = computed(() => valuesInfo.value[2])
 
     const deDuplicatedValues = computed(() => {
+      // Nothing to deduplicate. Save parsing the entities of the whole options.
+      if (checkedValues.value.length <= (multiple.value ? 0 : 1)) {
+        return [...missingCheckedValues.value, ...checkedValues.value]
+      }
+
       const checkedKeys = toPathKeys(checkedValues.value)
       const deduplicateKeys = props.checkStrictly
         ? checkedKeys
