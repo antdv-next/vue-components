@@ -466,9 +466,11 @@ const TreeSelect = defineComponent<TreeSelectProps>({
         return []
       }
 
+      // A node of the tree without a label shows its value. For the values missing in the tree,
+      // `useCache` has to see that there is no label.
       return rawDisplayValues.map((item: any) => ({
         ...item,
-        label: item.label ?? item.value,
+        label: item.label ?? (valueEntities.value.has(item.value) ? item.value : undefined),
       }))
     })
 
