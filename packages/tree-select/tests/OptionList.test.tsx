@@ -181,43 +181,6 @@ describe('TreeSelect OptionList', () => {
     expect(treeMockState.latestProps.activeKey).toBe('node-2')
   })
 
-  it('scrolls to the selected node once the tree has the data changed while closed', async () => {
-    const { wrapper, baseProps, treeContext } = mountOptionList({
-      open: true,
-      multiple: false,
-      checkedKeys: ['node-2'],
-    })
-    const getTreeValues = () =>
-      wrapper.findComponent({ name: 'TreeMock' }).vm.$attrs.treeData.map((node: any) => node.value)
-    const scrollLogs: any[] = []
-    treeMockState.scrollTo.mockImplementation((arg: any) => scrollLogs.push([arg, getTreeValues()]))
-    expect(scrollLogs).toEqual([])
-
-    // Same data
-    baseProps.value.open = false
-    await nextTick()
-    baseProps.value.open = true
-    await nextTick()
-    expect(scrollLogs).toEqual([[{ key: 'node-2' }, ['node-1', 'node-2']]])
-
-    // New data
-    baseProps.value.open = false
-    await nextTick()
-    treeContext.value.treeData = [{ value: 'node-0' }, { value: 'node-1' }, { value: 'node-2' }]
-    await nextTick()
-    expect(getTreeValues()).toEqual(['node-1', 'node-2'])
-
-    scrollLogs.length = 0
-    baseProps.value.open = true
-    ;(wrapper.vm as any).scrollTo({ key: 'node-1' })
-    await nextTick()
-    await nextTick()
-    expect(scrollLogs).toEqual([
-      [{ key: 'node-1' }, ['node-0', 'node-1', 'node-2']],
-      [{ key: 'node-2' }, ['node-0', 'node-1', 'node-2']],
-    ])
-  })
-
   it('resets active key when search value changes, matching React behavior', async () => {
     const { baseProps } = mountOptionList({
       open: true,

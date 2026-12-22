@@ -1,6 +1,6 @@
 import { mount } from '@vue/test-utils'
 import { afterEach, describe, expect, it, vi } from 'vitest'
-import { nextTick, reactive } from 'vue'
+import { defineComponent, nextTick, reactive, shallowRef } from 'vue'
 import TreeSelect from '../src'
 
 async function flush() {
@@ -11,22 +11,6 @@ async function flush() {
 
 function titles() {
   return Array.from(document.body.querySelectorAll('.vc-tree-select-tree-title')).map(node => node.textContent)
-}
-
-/** A list of nodes which counts how many times their `value` is read */
-function countNodes(size: number, prefix: string) {
-  const reads = { value: 0 }
-  const treeData = Array.from({ length: size }, (_, index) => {
-    const node = { title: `${prefix}${index}` }
-    return Object.defineProperty(node, 'value', {
-      enumerable: true,
-      get() {
-        reads.value += 1
-        return `${prefix}${index}`
-      },
-    })
-  })
-  return { reads, treeData }
 }
 
 const treeData = [
@@ -46,47 +30,100 @@ describe('treeSelect closed tree', () => {
     document.body.innerHTML = ''
   })
 
-  it('does not rebuild the hidden tree when the search is cleared', async () => {
-    const { reads, treeData } = countNodes(50, 'n')
+  it('shows all nodes again after closing with a search', async () => {
+    const treeData = Array.from({ length: 50 }, (_, index) => ({ title: `n${index}`, value: `n${index}` }))
     const wrapper = mountSelect({ treeData, showSearch: true, searchValue: 'n4' })
     await flush()
     expect(titles()).toHaveLength(11)
 
-    reads.value = 0
     await wrapper.setProps({ open: false, searchValue: '' })
     await flush()
-    expect(reads.value).toBe(0)
-
     await wrapper.setProps({ open: true })
     await flush()
     expect(titles().slice(0, 3)).toEqual(['n0', 'n1', 'n2'])
     wrapper.unmount()
   })
 
-  it('does not build a hidden tree for new data', async () => {
-    // Reads of a select which was never opened
-    const base = countNodes(50, 'new')
-    const closed = mountSelect({ open: false, treeData: [], value: 'new1' })
-    await flush()
-    await closed.setProps({ treeData: base.treeData })
-    await flush()
-    closed.unmount()
-
-    const wrapper = mountSelect({ treeData: countNodes(50, 'old').treeData, value: 'new1' })
+  it('expands data which was emptied and loaded again while closed', async () => {
+    const nextData = [{ title: 'C', value: 'c', children: [{ title: 'C1', value: 'c1' }] }]
+    const wrapper = mountSelect({ treeDefaultExpandAll: true })
     await flush()
     await wrapper.setProps({ open: false })
     await flush()
-
-    const next = countNodes(50, 'new')
-    await wrapper.setProps({ treeData: next.treeData })
+    await wrapper.setProps({ treeData: [] })
     await flush()
-    expect(next.reads.value).toBe(base.reads.value)
-    expect(wrapper.find('.vc-tree-select-content').text()).toBe('new1')
-
+    await wrapper.setProps({ treeData: nextData })
+    await flush()
     await wrapper.setProps({ open: true })
     await flush()
-    expect(titles().slice(0, 3)).toEqual(['new0', 'new1', 'new2'])
-    expect(document.body.querySelector('.vc-tree-select-tree-treenode-selected')!.textContent).toContain('new1')
+    expect(titles()).toEqual(['C', 'C1'])
+    wrapper.unmount()
+  })
+
+  it.each(['treeTitleRender', 'treeIcon', 'switcherIcon'])('does not call %s with nodes removed while closed', async (name) => {
+    const errorHandler = vi.fn()
+    const store = shallowRef<Record<string, { text: string }>>({ a: { text: 'A' }, b: { text: 'B' } })
+    const open = shallowRef(true)
+    const wrapper = mount(() => (
+      <TreeSelect
+        open={open.value}
+        treeData={Object.keys(store.value).map(value => ({ title: value, value }))}
+        showTreeIcon
+        {...{ [name]: (node: any) => store.value[node.value ?? node.data.value].text } as any}
+      />
+    ), { attachTo: document.body, global: { config: { errorHandler } } })
+    await flush()
+
+    open.value = false
+    await flush()
+    store.value = { b: { text: 'B' }, c: { text: 'C' } }
+    await flush()
+    expect(errorHandler).not.toHaveBeenCalled()
+    wrapper.unmount()
+  })
+
+  it('unmounts the title of a node removed while closed', async () => {
+    const errorHandler = vi.fn()
+    const store = shallowRef<Record<string, { text: string }>>({ a: { text: 'A' }, b: { text: 'B' } })
+    const Title = defineComponent({
+      props: { id: { type: String, required: true } },
+      setup: props => () => store.value[props.id].text,
+    })
+    const open = shallowRef(true)
+    const wrapper = mount(() => (
+      <TreeSelect
+        open={open.value}
+        treeData={Object.keys(store.value).map(value => ({ title: <Title id={value} />, value }))}
+      />
+    ), { attachTo: document.body, global: { config: { errorHandler } } })
+    await flush()
+    expect(titles()).toEqual(['A', 'B'])
+
+    open.value = false
+    await flush()
+    store.value = { b: { text: 'B' }, c: { text: 'C' } }
+    await flush()
+    expect(errorHandler).not.toHaveBeenCalled()
+
+    open.value = true
+    await flush()
+    expect(titles()).toEqual(['B', 'C'])
+    wrapper.unmount()
+  })
+
+  it('keeps the disabled state of `maxCount` when a node comes back while closed', async () => {
+    const parent = { title: 'P', value: 'p', children: ['p1', 'p2', 'p3', 'p4'].map(value => ({ title: value, value })) }
+    const other = { title: 'Q', value: 'q' }
+    const wrapper = mountSelect({ treeData: [parent, other], treeCheckable: true, maxCount: 3, value: [] })
+    await flush()
+    await wrapper.setProps({ open: false })
+    await wrapper.setProps({ treeData: [other], value: ['q'] })
+    await flush()
+    await wrapper.setProps({ treeData: [parent, other] })
+    await flush()
+    await wrapper.setProps({ open: true })
+    await flush()
+    expect(document.body.querySelector('.vc-tree-select-tree-treenode-disabled')!.textContent).toBe('P')
     wrapper.unmount()
   })
 
@@ -166,7 +203,7 @@ describe('treeSelect filter', () => {
     expect(titles()).toEqual(['A', 'A1', 'A11'])
     expect(legacyFilter.mock.calls[0]).toEqual(['A1', expect.objectContaining({ value: 'a' })])
 
-    const { treeData } = countNodes(20, 'n')
+    const treeData = Array.from({ length: 20 }, (_, index) => ({ title: `n${index}`, value: `n${index}` }))
     const copies = vi.fn()
     treeData.forEach((node) => {
       Object.defineProperty(node, 'extra', { enumerable: true, get: copies })
