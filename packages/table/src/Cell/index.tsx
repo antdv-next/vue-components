@@ -95,6 +95,12 @@ function getTitleFromCellRenderChildren({
   return undefined
 }
 
+function isMovingInRow(event?: MouseEvent) {
+  const row = (event?.currentTarget as Element | null | undefined)?.parentElement
+  const target = event?.relatedTarget
+  return !!row && target instanceof Node && target !== row && row.contains(target)
+}
+
 interface CellContent {
   rawChildNode: any
   legacyCellProps: CellType<any> | undefined
@@ -451,7 +457,10 @@ const Cell = defineComponent<CellProps<any>>({
 
       const onMouseLeave = (event: MouseEvent) => {
         if (record) {
-          onHover(-1, -1)
+          // The browser reports leaving a cell before entering the next one, and Vue renders in
+          // between. Within a row, the next cell hovers the same row again, so give it the
+          // chance to: a deferred reset is dropped by the next `onHover`.
+          onHover(-1, -1, isMovingInRow(event))
         }
         const onMouseLeaveHandler = additionalProps.onMouseLeave || additionalProps.onMouseleave
         onMouseLeaveHandler?.(event)

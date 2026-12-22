@@ -1,5 +1,6 @@
 import type { VueNode } from '@v-c/util'
 import type { InjectionKey, Ref } from 'vue'
+import type { OnHover } from '../hooks/useHover'
 import type { StartColumnResize } from '../hooks/useResizableColumns'
 import type {
   ColumnsType,
@@ -72,7 +73,7 @@ export interface TableContextProps<RecordType = any> {
   // Row
   hoverStartRow: number
   hoverEndRow: number
-  onHover: (start: number, end: number) => void
+  onHover: OnHover
   rowExpandable: (record: RecordType) => boolean
 
   expandedKeys: Set<string | number>
