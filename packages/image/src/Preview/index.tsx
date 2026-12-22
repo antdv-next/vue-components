@@ -10,7 +10,7 @@ import canUseDom from '@v-c/util/dist/Dom/canUseDom'
 import { useLockFocus } from '@v-c/util/dist/Dom/focus'
 import { KeyCodeStr } from '@v-c/util/dist/KeyCode'
 import { getTransitionProps } from '@v-c/util/dist/utils/transition'
-import { computed, defineComponent, nextTick, shallowRef, toRaw, Transition, watch, watchEffect } from 'vue'
+import { computed, defineComponent, nextTick, shallowRef, toRaw, toRef, Transition, watch, watchEffect } from 'vue'
 import { usePreviewGroupContext } from '../context'
 import useImageTransform from '../hooks/useImageTransform'
 import useMouseEvent from '../hooks/useMouseEvent'
@@ -131,6 +131,8 @@ export interface PreviewProps extends InternalPreviewConfig {
     height: number | string
   }
   fallback?: string
+  /** `src` already failed to load outside of the preview */
+  srcFailed?: boolean
 
   // Preview image
   imgCommonProps?: Record<string, any>
@@ -363,6 +365,8 @@ const Preview = defineComponent<PreviewProps>(
     const [getImgRef, srcAndOnload] = useStatus({
       src: computed(() => props.src),
       fallback: computed(() => props.fallback),
+      enabled: toRef(props, 'open'),
+      failed: toRef(props, 'srcFailed'),
     })
     // =========================== Focus ============================
     const focusTrap = computed(() => props.focusTrap ?? true)

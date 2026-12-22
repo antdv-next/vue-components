@@ -344,6 +344,7 @@ const Image = defineComponent<ImageProps>(
               onClose={onPreviewClose}
               mousePosition={mousePosition.value}
               src={src.value}
+              srcFailed={isError.value && src.value === props.src}
               alt={imgCommonProps.value.alt as any}
               imageInfo={{ width: props.width as any, height: props.height as any }}
               fallback={props.fallback}
