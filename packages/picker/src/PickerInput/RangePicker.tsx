@@ -30,6 +30,7 @@ import useRangeValueChange from './hooks/useRangeValueChange'
 import useShowNow from './hooks/useShowNow'
 import Popup from './Popup'
 import RangeSelector from './Selector/RangeSelector'
+import { getSelectorProps } from './Selector/selectorProps'
 
 export interface BaseRangePickerProps<DateType extends object>
   extends Omit<SharedPickerProps<DateType>, 'showTime' | 'id'> {
@@ -137,67 +138,64 @@ const RangePicker = defineComponent(
     { expose }: SetupContext,
   ) => {
     // ========================= Prop =========================
-    const [filledProps, internalPicker, complexPicker, formatList, maskFormat, isInvalidateDate]
+    const disabled = computed(() => separateConfig(props.disabled, false))
+    const allowEmpty = computed(() => separateConfig(props.allowEmpty, false))
+
+    const [filledProps, internalPicker, complexPicker, formatList, maskFormat, isInvalidateDate, sources]
       = useFilledProps<
         RangePickerProps,
         any,
         { disabled: [boolean, boolean], allowEmpty: [boolean, boolean] }
-      >(toRef(() => props) as any, () => {
-        const { disabled, allowEmpty } = props
-
-        const mergedDisabled = separateConfig(disabled, false)
-        const mergedAllowEmpty = separateConfig(allowEmpty, false)
-
-        return {
-          disabled: mergedDisabled,
-          allowEmpty: mergedAllowEmpty,
-        }
-      })
+      >(toRef(() => props) as any, () => ({
+        disabled: disabled.value,
+        allowEmpty: allowEmpty.value,
+      }))
 
     // `filledProps` is already a computed; alias it instead of wrapping it again.
     const fp = filledProps
-    const prefixCls = toRef(() => fp.value.prefixCls)
-    const rootClassName = toRef(() => fp.value.rootClassName)
-    const styles = toRef(() => fp.value.styles)
-    const classNames = toRef(() => fp.value.classNames)
-    const previewValue = toRef(() => fp.value.previewValue)
-    const defaultValue = toRef(() => fp.value.defaultValue)
-    const value = toRef(() => fp.value.value)
-    const needConfirm = toRef(() => fp.value.needConfirm)
-    const onKeyDown = toRef(() => fp.value.onKeyDown)
-    const disabled = toRef(() => fp.value.disabled)
-    const allowEmpty = toRef(() => fp.value.allowEmpty)
+    // `fp` changes with every prop: read single values from their source
+    const {
+      prefixCls,
+      styles,
+      classNames,
+      previewValue,
+      defaultValue,
+      value,
+      needConfirm,
+      locale,
+      picker,
+      showTime,
+      defaultPickerValue,
+      pickerValue,
+      inputReadOnly,
+      suffix,
+      components,
+    } = sources
+    const rootClassName = toRef(() => props.rootClassName)
+    const onKeyDown = toRef(() => props.onKeyDown)
     const disabledDate = toRef(() => fp.value.disabledDate)
-    const minDate = toRef(() => fp.value.minDate)
-    const maxDate = toRef(() => fp.value.maxDate)
-    const defaultOpen = toRef(() => fp.value.defaultOpen)
-    const open = toRef(() => fp.value.open)
-    const onOpenChange = toRef(() => fp.value.onOpenChange)
-    const locale = toRef(() => fp.value.locale)
-    const generateConfig = toRef(() => fp.value.generateConfig)
-    const picker = toRef(() => fp.value.picker)
-    const showNow = toRef(() => fp.value.showNow)
-    const showToday = toRef(() => fp.value.showToday)
-    const showTime = toRef(() => fp.value.showTime)
-    const mode = toRef(() => fp.value.mode)
-    const onPanelChange = toRef(() => fp.value.onPanelChange)
-    const onCalendarChange = toRef(() => fp.value.onCalendarChange)
-    const onOk = toRef(() => fp.value.onOk)
-    const valueFormat = toRef(() => fp.value.valueFormat)
-    const defaultPickerValue = toRef(() => fp.value.defaultPickerValue)
-    const pickerValue = toRef(() => fp.value.pickerValue)
-    const onPickerValueChange = toRef(() => fp.value.onPickerValueChange)
-    const inputReadOnly = toRef(() => fp.value.inputReadOnly)
-    const suffix = toRef(() => fp.value.suffix)
-    const onFocus = toRef(() => fp.value.onFocus)
-    const onBlur = toRef(() => fp.value.onBlur)
-    const presets = toRef(() => fp.value.presets)
+    const minDate = toRef(() => props.minDate)
+    const maxDate = toRef(() => props.maxDate)
+    const defaultOpen = toRef(() => props.defaultOpen)
+    const open = toRef(() => props.open)
+    const onOpenChange = toRef(() => props.onOpenChange)
+    const generateConfig = toRef(() => props.generateConfig)
+    const showNow = toRef(() => props.showNow)
+    const showToday = toRef(() => props.showToday)
+    const mode = toRef(() => props.mode)
+    const onPanelChange = toRef(() => props.onPanelChange)
+    const onCalendarChange = toRef(() => props.onCalendarChange)
+    const onOk = toRef(() => props.onOk)
+    const valueFormat = toRef(() => props.valueFormat)
+    const onPickerValueChange = toRef(() => props.onPickerValueChange)
+    const onFocus = toRef(() => props.onFocus)
+    const onBlur = toRef(() => props.onBlur)
+    const presets = toRef(() => props.presets)
     const ranges = toRef(() => props.ranges)
-    const components = toRef(() => fp.value.components)
-    const cellRender = toRef(() => fp.value.cellRender)
-    const dateRender = toRef(() => fp.value.dateRender)
-    const monthCellRender = toRef(() => fp.value.monthCellRender)
-    const onClick = toRef(() => fp.value.onClick)
+    const cellRender = toRef(() => props.cellRender)
+    const dateRender = toRef(() => props.dateRender)
+    const monthCellRender = toRef(() => props.monthCellRender)
+    const onClick = toRef(() => props.onClick)
 
     // ========================= Refs =========================
     const selectorRef = shallowRef()
@@ -299,9 +297,13 @@ const RangePicker = defineComponent(
       resetValue,
     ] = useRangeValue<RangeValueType<any>, any>(
       computed(() => ({
-        ...fp.value,
+        generateConfig: generateConfig.value,
+        locale: locale.value,
+        picker: picker.value,
+        allowEmpty: allowEmpty.value,
+        order: sources.order.value,
         onChange: (dates: any, dateStrings: any) => {
-          fp.value.onChange?.(
+          props.onChange?.(
             formatValuesByValueFormat(dates, {
               generateConfig: generateConfig.value,
               locale: locale.value,
@@ -802,14 +804,22 @@ const RangePicker = defineComponent(
       />
     )
 
+    // Created once, the selector would render again for new ones
+    const selectorStyle = computed(() => ({ ...semantic.value[1]?.root, ...props.style }))
+    const onSelectorSubmit = () => triggerPartConfirm(null, 'keyboard-submit')
+    const onSelectorClearBlur = (event: FocusEvent) => onClearBlur(activeIndex.value, event)
+    const onActiveInfo = (info: [number, number, number]) => {
+      activeInfo.value = info
+    }
+
     return () => {
       const [mergedClassNames, mergedStyles] = semantic.value
 
       const rangePickerProps = {
-        ...fp.value,
+        ...getSelectorProps(fp.value),
         // Style
         class: clsx(fp.value.className, rootClassName.value, mergedClassNames?.root),
-        style: { ...mergedStyles?.root, ...fp.value.style },
+        style: selectorStyle.value,
         // Icon
         suffix: suffix.value,
         // Active
@@ -820,7 +830,7 @@ const RangePicker = defineComponent(
         onFocus: onSelectorFocus,
         onBlur: onSelectorBlur,
         onKeyDown: onSelectorKeyDown,
-        onSubmit: () => triggerPartConfirm(null, 'keyboard-submit'),
+        onSubmit: onSelectorSubmit,
         value: hoverValues.value,
         maskFormat: maskFormat.value,
         onChange: onSelectorChange,
@@ -835,15 +845,15 @@ const RangePicker = defineComponent(
         // Click
         onClick: onSelectorClick,
         onClear: onSelectorClear,
-        onClearBlur: (event: FocusEvent) => onClearBlur(activeIndex.value, event),
+        onClearBlur: onSelectorClearBlur,
         onClearKeyDown,
         // Invalid
         invalid: submitInvalidates.value,
         onInvalid: onSelectorInvalid,
         // Offset
-        onActiveInfo: (info: [number, number, number]) => {
-          activeInfo.value = info
-        },
+        onActiveInfo,
+        // Handled by expose
+        ref: selectorRef,
       }
 
       return (
@@ -858,12 +868,7 @@ const RangePicker = defineComponent(
           // Range
           range
         >
-          <RangeSelector
-            // Shared
-            {...rangePickerProps as any}
-            // Ref
-            ref={selectorRef} // handled by expose
-          />
+          <RangeSelector {...rangePickerProps as any} />
         </PickerTrigger>
       )
     }

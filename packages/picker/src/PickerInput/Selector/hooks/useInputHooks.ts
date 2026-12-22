@@ -170,6 +170,78 @@ export default function useInputProps<DateType extends object = any>(
     return false
   }
 
+  // ======================= Handlers =======================
+  // Created once per input, it would render again for new ones. They read the latest props.
+  const createHandlers = (index?: number) => ({
+    validateFormat: (text: string) => !!validateFormat(text),
+    onFocus: (event: FocusEvent) => {
+      props.value.onFocus(event, index)
+    },
+    onBlur: (event: FocusEvent) => {
+      // Blur do not trigger close
+      // Since it may focus to the popup panel
+      props.value.onBlur(event, index)
+    },
+    // Get validate text value
+    onChange: (text: string) => {
+      const { onInputChange, onInvalid, onChange } = props.value
+      onInputChange()
+
+      const parsed = validateFormat(text)
+
+      if (parsed) {
+        onInvalid(false, index)
+        onChange(parsed, index)
+        return
+      }
+
+      // Tell outer that the value typed is invalid.
+      // If text is empty, it means valid.
+      onInvalid(!!text, index)
+    },
+    onHelp: () => {
+      props.value.onOpenChange(true, { index })
+    },
+    onKeyDown: (event: KeyboardEvent) => {
+      // `onKeyDown` can change `open`: use the state from before
+      const { onKeyDown, onOpenChange, open } = props.value
+      let prevented = false
+
+      onKeyDown?.(event, () => {
+        if (process.env.NODE_ENV !== 'production') {
+          warning(
+            false,
+            '`preventDefault` callback is deprecated. Please call `event.preventDefault` directly.',
+          )
+        }
+        prevented = true
+      })
+
+      if (!event.defaultPrevented && !prevented) {
+        switch (event.key) {
+          case 'Escape':
+            onOpenChange(false, { index })
+            break
+          case 'Enter':
+            if (!open) {
+              onOpenChange(true)
+            }
+            break
+        }
+      }
+    },
+  })
+
+  const handlers = new Map<number | undefined, ReturnType<typeof createHandlers>>()
+  const getHandlers = (index?: number) => {
+    let current = handlers.get(index)
+    if (!current) {
+      current = createHandlers(index)
+      handlers.set(index, current)
+    }
+    return current
+  }
+
   // ======================== Input =========================
   const getInputProps = (index?: number): InputProps => {
     function getProp<T>(propValue: T | T[]): T {
@@ -193,23 +265,15 @@ export default function useInputProps<DateType extends object = any>(
       activeIndex,
       allHelp,
       disabled,
-      onFocus,
-      onBlur,
       onSubmit,
-      onInputChange,
-      onInvalid,
-      onChange,
-      onOpenChange,
-      onKeyDown,
-      open,
     } = props.value
 
     const inputProps: InputProps = {
       ...pickedAttrs,
+      ...getHandlers(index),
 
       // ============== Shared ==============
       'format': maskFormat,
-      'validateFormat': (text: string) => !!validateFormat(text),
       preserveInvalidOnBlur,
 
       'readOnly': inputReadOnly,
@@ -238,62 +302,7 @@ export default function useInputProps<DateType extends object = any>(
 
       'disabled': getProp(disabled),
 
-      'onFocus': (event) => {
-        onFocus(event, index)
-      },
-      'onBlur': (event) => {
-        // Blur do not trigger close
-        // Since it may focus to the popup panel
-        onBlur(event, index)
-      },
-
       onSubmit,
-
-      // Get validate text value
-      'onChange': (text: string) => {
-        onInputChange()
-
-        const parsed = validateFormat(text)
-
-        if (parsed) {
-          onInvalid(false, index)
-          onChange(parsed, index)
-          return
-        }
-
-        // Tell outer that the value typed is invalid.
-        // If text is empty, it means valid.
-        onInvalid(!!text, index)
-      },
-      'onHelp': () => {
-        onOpenChange(true, { index })
-      },
-      'onKeyDown': (event: KeyboardEvent) => {
-        let prevented = false
-
-        onKeyDown?.(event, () => {
-          if (process.env.NODE_ENV !== 'production') {
-            warning(
-              false,
-              '`preventDefault` callback is deprecated. Please call `event.preventDefault` directly.',
-            )
-          }
-          prevented = true
-        })
-
-        if (!event.defaultPrevented && !prevented) {
-          switch (event.key) {
-            case 'Escape':
-              onOpenChange(false, { index })
-              break
-            case 'Enter':
-              if (!open) {
-                onOpenChange(true)
-              }
-              break
-          }
-        }
-      },
 
       // ============ Post Props ============
       ...postProps?.({ valueTexts: valueTexts.value }),
