@@ -1,6 +1,7 @@
 import { mount } from '@vue/test-utils'
-import { describe, expect, it } from 'vitest'
+import { describe, expect, it, vi } from 'vitest'
 import { QRCodeCanvas, QRCodeSVG } from '../src'
+import { QrCode } from '../src/libs/qrcodegen'
 
 describe('qrcode render', () => {
   it('basic Render', () => {
@@ -49,5 +50,18 @@ describe('qrcode render', () => {
 
     await wrapper.setProps({ imageSettings })
     expect(wrapper.find(selector).exists()).toBe(true)
+  })
+
+  it('encodes again for a new value, not for a new size', async () => {
+    const encode = vi.spyOn(QrCode, 'encodeSegments')
+    const wrapper = mount(QRCodeSVG as any, { props: { value: 'a', size: 64 } })
+    expect(encode).toHaveBeenCalledTimes(1)
+
+    await wrapper.setProps({ size: 128, fgColor: 'red', marginSize: 2 })
+    expect(wrapper.find('svg').attributes('width')).toBe('128')
+    expect(encode).toHaveBeenCalledTimes(1)
+
+    await wrapper.setProps({ value: 'b' })
+    expect(encode).toHaveBeenCalledTimes(2)
   })
 })

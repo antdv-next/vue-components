@@ -18,14 +18,11 @@ function getIndeterminateCircle({ id, loading }: IndeterminateOption) {
       transform: 'rotate(0deg)',
       animation: `${animationName} 1s linear infinite`,
     },
-    indeterminateStyleAnimation: (
-      <style>
-        {`@keyframes ${animationName} {
+    // Content of a `<style>`
+    indeterminateStyleAnimation: `@keyframes ${animationName} {
             0% { transform: rotate(0deg); }
             100% { transform: rotate(360deg); }
-          }`}
-      </style>
-    ),
+          }`,
   }
 }
 

@@ -1,8 +1,7 @@
-import type { VNode } from 'vue'
-import type { QRPropsSVG } from './interface.ts'
-import { computed, defineComponent, shallowRef, toRaw, watchEffect } from 'vue'
+<script setup lang="ts">
+import type { QRPropsSVG } from './interface'
+import { computed } from 'vue'
 import { useQRCode } from './hooks/useQRCode'
-import { defaults } from './interface.ts'
 import {
   DEFAULT_BACKGROUND_COLOR,
   DEFAULT_FRONT_COLOR,
@@ -14,91 +13,61 @@ import {
   generatePath,
 } from './utils'
 
-export const QRCodeSVG = defineComponent<QRPropsSVG>({
-  name: 'QRCodeSVG',
-  inheritAttrs: false,
-  setup(props = defaults, { attrs }) {
-    const image = shallowRef<VNode | null>(null)
-    const fgPath = shallowRef('')
-    const numCells = shallowRef(0)
+defineOptions({ name: 'QRCodeSVG', inheritAttrs: false })
 
-    const qrcode = useQRCode(computed(() => {
-      const {
-        value,
-        level = DEFAULT_LEVEL,
-        includeMargin = DEFAULT_NEED_MARGIN,
-        minVersion = DEFAULT_MINVERSION,
-        marginSize,
-        imageSettings,
-        size = DEFAULT_SIZE,
-        boostLevel,
-      } = props
-      return { value, level, minVersion, includeMargin, marginSize, imageSettings, size, boostLevel }
-    }))
-
-    watchEffect(() => {
-      const { imageSettings } = props
-
-      const { margin, cells, numCells: getNumCells, calculatedImageSettings } = qrcode.value
-
-      let cellsToDraw = cells
-      numCells.value = getNumCells
-
-      if (imageSettings != null && calculatedImageSettings != null) {
-        if (calculatedImageSettings.excavation != null) {
-          cellsToDraw = excavateModules(
-            cells,
-            calculatedImageSettings.excavation,
-          )
-        }
-
-        image.value = (
-          <image
-            href={imageSettings.src}
-            height={calculatedImageSettings.h}
-            width={calculatedImageSettings.w}
-            x={calculatedImageSettings.x + margin}
-            y={calculatedImageSettings.y + margin}
-            preserveAspectRatio="none"
-            opacity={calculatedImageSettings.opacity}
-            // when crossOrigin is not set, the image will be tainted
-            // and the canvas cannot be exported to an image
-            crossOrigin={calculatedImageSettings?.crossOrigin}
-          />
-        )
-      }
-      else {
-        image.value = null
-      }
-
-      fgPath.value = generatePath(cellsToDraw, margin)
-    })
-
-    return () => {
-      const {
-        bgColor = DEFAULT_BACKGROUND_COLOR,
-        fgColor = DEFAULT_FRONT_COLOR,
-        size,
-        title,
-      } = toRaw(props)
-      return (
-        <svg
-          {...attrs}
-          height={size}
-          width={size}
-          viewBox={`0 0 ${numCells.value} ${numCells.value}`}
-          role="img"
-        >
-          {!!title && <title>{title}</title>}
-          <path
-            fill={bgColor}
-            d={`M0,0 h${numCells.value}v${numCells.value}H0z`}
-            shape-rendering="crispEdges"
-          />
-          <path fill={fgColor} d={fgPath.value} shape-rendering="crispEdges" />
-          {image.value}
-        </svg>
-      )
-    }
-  },
+const props = withDefaults(defineProps<QRPropsSVG>(), {
+  size: DEFAULT_SIZE,
+  level: DEFAULT_LEVEL,
+  bgColor: DEFAULT_BACKGROUND_COLOR,
+  fgColor: DEFAULT_FRONT_COLOR,
+  includeMargin: DEFAULT_NEED_MARGIN,
+  minVersion: DEFAULT_MINVERSION,
+  boostLevel: undefined,
 })
+
+const qrcode = useQRCode(props)
+
+const image = computed(() => {
+  const { margin, calculatedImageSettings: settings } = qrcode.value
+  return settings && {
+    ...settings,
+    src: props.imageSettings!.src,
+    x: settings.x + margin,
+    y: settings.y + margin,
+  }
+})
+
+const fgPath = computed(() => {
+  const { margin, cells, calculatedImageSettings: settings } = qrcode.value
+  return generatePath(settings?.excavation ? excavateModules(cells, settings.excavation) : cells, margin)
+})
+</script>
+
+<template>
+  <svg
+    v-bind="$attrs"
+    :height="size"
+    :width="size"
+    :viewBox="`0 0 ${qrcode.numCells} ${qrcode.numCells}`"
+    role="img"
+  >
+    <title v-if="title">{{ title }}</title>
+    <path
+      :fill="bgColor"
+      :d="`M0,0 h${qrcode.numCells}v${qrcode.numCells}H0z`"
+      shape-rendering="crispEdges"
+    />
+    <path :fill="fgColor" :d="fgPath" shape-rendering="crispEdges" />
+    <image
+      v-if="image"
+      :href="image.src"
+      :height="image.h"
+      :width="image.w"
+      :x="image.x"
+      :y="image.y"
+      preserveAspectRatio="none"
+      :opacity="image.opacity"
+      :crossOrigin="image.crossOrigin"
+    />
+  </svg>
+</template>

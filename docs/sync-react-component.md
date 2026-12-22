@@ -74,4 +74,8 @@ CONFLICT (modify/delete): packages/checkbox/src/index.tsx deleted in HEAD and mo
 - 上游 `focus(options)` 接受 `FocusOptions`，这边忽略参数。
 - 上游 `onChange` 的 `target.type` 有默认值 `'checkbox'`，这边没传就是 `undefined`。
 
-这两处在 TSX 版里就存在，迁移时没有改动。
+Progress 目前与上游的差异：
+
+- 上游每次渲染后都会更新 `transitionDuration`，100 ms 内连续更新时关掉动画。这边只在挂载时设置一次。
+
+以上几处在 TSX 版里就存在，迁移时没有改动。

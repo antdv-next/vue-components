@@ -1,6 +1,10 @@
 // @vitest-environment jsdom
 
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
+import { Circle as TestedCircle } from '../src'
+
+// Its output holds DOM templates, a server has to render the Virtual DOM one.
+const isVapor = !!(TestedCircle as any).__vapor
 
 const gradient = { '0%': '#108ee9', '100%': '#87d068' }
 
@@ -18,7 +22,11 @@ async function load(target: 'server' | 'client') {
   vi.unstubAllGlobals()
   const circles = (count: number) => () =>
     Array.from({ length: count }, (_, i) => vue.h(Circle, { key: i, percent: 25, strokeColor: gradient } as any))
-  return { ...vue, circles, renderToString }
+  const createApp: typeof vue.createApp = (...args) => {
+    const app = vue.createApp(...args)
+    return isVapor ? app.use((vue as any).vaporInteropPlugin) : app
+  }
+  return { ...vue, createApp, circles, renderToString }
 }
 
 function getMasks() {
@@ -39,7 +47,7 @@ describe('progress ids', () => {
     document.body.innerHTML = ''
   })
 
-  it('are unique on the server and kept by hydration', async () => {
+  it.skipIf(isVapor)('are unique on the server and kept by hydration', async () => {
     const error = vi.spyOn(console, 'error').mockImplementation(() => {})
     const warn = vi.spyOn(console, 'warn').mockImplementation(() => {})
 
@@ -91,7 +99,7 @@ describe('progress ids', () => {
 
   it('work with Vue before 3.5', async () => {
     // It does not export `useId`, so importing it fails to load the package
-    const sources = import.meta.glob<string>('../src/**/*.{ts,tsx}', { query: '?raw', import: 'default', eager: true })
+    const sources = import.meta.glob<string>('../src/**/*.{ts,tsx,vue}', { query: '?raw', import: 'default', eager: true })
     expect(Object.keys(sources)).toContain('../src/hooks/useId.ts')
     Object.values(sources).forEach(source => expect(source).not.toMatch(/import [^;']*\buseId\b[^;']* from 'vue'/))
 

@@ -1,142 +1,117 @@
-import type { KeyboardEventHandler } from '@v-c/util/dist/EventInterface'
-import type { CSSProperties, VNodeChild } from 'vue'
-import useMergedState from '@v-c/util/dist/hooks/useMergedState'
+<script setup lang="ts">
+import type { SwitchProps } from './interface'
+import useRenderNode from '@v-c/util/dist/hooks/useRenderNode'
 import KeyCode from '@v-c/util/dist/KeyCode'
-import { computed, defineComponent, shallowRef, toRaw } from 'vue'
+import { computed, shallowRef, useAttrs } from 'vue'
 
-export type SwitchChangeEventHandler = (
-  checked: boolean,
+defineOptions({ name: 'Switch', inheritAttrs: false })
+
+const props = withDefaults(defineProps<SwitchProps>(), {
+  prefixCls: 'vc-switch',
+  checked: undefined,
+  defaultChecked: undefined,
+  disabled: undefined,
+})
+
+const attrs = useAttrs()
+const renderNode = useRenderNode()
+const btnRef = shallowRef<HTMLButtonElement>()
+
+// `checked` wins while it is given and clears the inner state, so a released
+// switch starts unchecked. Clearing in place triggers nothing.
+const inner = shallowRef<{ checked?: boolean }>({ checked: props.defaultChecked ?? false })
+const innerChecked = computed(() => {
+  const state = inner.value
+  if (props.checked === undefined)
+    return state.checked
+  state.checked = undefined
+  return props.checked
+})
+
+function triggerChange(
+  newChecked: boolean,
   event: MouseEvent | KeyboardEvent,
-) => void
-export type SwitchClickEventHandler = SwitchChangeEventHandler
-export interface SwitchProps {
-  'className'?: string
-  'prefixCls'?: string
-  'disabled'?: boolean
-  'checkedChildren'?: VNodeChild | (() => VNodeChild)
-  'unCheckedChildren'?: VNodeChild | (() => VNodeChild)
-  'onChange'?: SwitchChangeEventHandler
-  'onUpdate:checked'?: (value: boolean) => void
-  'onKeyDown'?: KeyboardEventHandler
-  'onClick'?: SwitchClickEventHandler
-  'tabIndex'?: number
-  'checked'?: boolean
-  'defaultChecked'?: boolean
-  'loadingIcon'?: VNodeChild | (() => VNodeChild)
-  'title'?: string
-  'styles'?: { content?: CSSProperties }
-  'classNames'?: { content?: string }
+) {
+  let mergedChecked = innerChecked.value
+
+  if (!props.disabled && newChecked !== innerChecked.value) {
+    mergedChecked = newChecked
+    if (props.checked === undefined)
+      inner.value = { checked: newChecked }
+    props.onChange?.(mergedChecked, event)
+  }
+  props['onUpdate:checked']?.(mergedChecked!)
+
+  return mergedChecked
 }
 
-const defaults = {
-  prefixCls: 'vc-switch',
-  defaultChecked: undefined,
-  checked: undefined,
-} as SwitchProps
+function onInternalKeyDown(e: KeyboardEvent) {
+  if (e.which === KeyCode.LEFT)
+    triggerChange(false, e)
+  else if (e.which === KeyCode.RIGHT)
+    triggerChange(true, e)
 
-const Switch = defineComponent<SwitchProps>(
-  (props = defaults, { attrs, expose }) => {
-    const btnRef = shallowRef<HTMLButtonElement>()
-    const [innerChecked, setInnerChecked] = useMergedState(false, {
-      value: computed(() => props.checked),
-      defaultValue: props.defaultChecked,
-    })
+  props.onKeyDown?.(e as any)
+}
 
-    function triggerChange(
-      newChecked: boolean,
-      event: MouseEvent | KeyboardEvent,
-    ) {
-      let mergedChecked = innerChecked.value
+function onInternalClick(e: MouseEvent) {
+  const ret = triggerChange(!innerChecked.value, e)
+  // [Legacy] trigger onClick with value
+  props.onClick?.(ret!, e)
+}
 
-      if (!props.disabled && newChecked !== innerChecked.value) {
-        mergedChecked = newChecked
-        setInnerChecked(mergedChecked)
-        props?.onChange?.(mergedChecked, event)
-      }
-      props?.['onUpdate:checked']?.(mergedChecked!)
+defineExpose({
+  btnRef,
+})
 
-      return mergedChecked
-    }
+// Listed instead of `...rest`, which would track every prop in Vapor. `checked` is
+// bound in the template, so that toggling does not redo the others.
+const forwardedProps = ['tabIndex', 'title', 'defaultChecked'] as const
 
-    function onInternalKeyDown(e: KeyboardEvent) {
-      if (e.which === KeyCode.LEFT) {
-        triggerChange(false, e)
-      }
-      else if (e.which === KeyCode.RIGHT) {
-        triggerChange(true, e)
-      }
-      props?.onKeyDown?.(e)
-    }
+const buttonAttrs = computed(() => {
+  const res: Record<string, any> = {}
+  for (const key of forwardedProps) {
+    if (props[key] !== undefined)
+      res[key] = props[key]
+  }
+  // Reading a key is what tracks `attrs` in the Virtual DOM, listing them is not.
+  const { class: _class, ...rest } = attrs
+  return Object.assign(res, rest)
+})
 
-    function onInternalClick(e: MouseEvent) {
-      const ret = triggerChange(!innerChecked.value, e)
-      // [Legacy] trigger onClick with value
-      props?.onClick?.(ret!, e)
-    }
+function getClass() {
+  const { prefixCls } = props
+  return [
+    attrs.class,
+    prefixCls,
+    props.className,
+    innerChecked.value && `${prefixCls}-checked`,
+    props.disabled && `${prefixCls}-disabled`,
+  ] as any
+}
+</script>
 
-    expose({
-      btnRef,
-    })
-    return () => {
-      const {
-        prefixCls,
-        className,
-        disabled,
-        loadingIcon,
-        checkedChildren,
-        unCheckedChildren,
-        classNames,
-        styles,
-        onChange: _onChange,
-        onClick: _onClick,
-        onKeyDown: _onKeyDown,
-        'onUpdate:checked': _onUpdateChecked,
-        ...restProps
-      } = toRaw(props)
-      const switchClassName = [
-        prefixCls,
-        className,
-        {
-          [`${prefixCls}-checked`]: innerChecked.value,
-          [`${prefixCls}-disabled`]: disabled,
-        },
-      ]
-      return (
-        <button
-          {...(restProps as any)}
-          {...attrs}
-          type="button"
-          role="switch"
-          aria-checked={innerChecked.value}
-          disabled={disabled}
-          class={switchClassName}
-          ref={btnRef}
-          onKeydown={onInternalKeyDown as any}
-          onClick={onInternalClick}
-        >
-          {typeof loadingIcon === 'function' ? loadingIcon() : loadingIcon}
-          <span class={`${prefixCls}-inner`}>
-            <span
-              class={[`${prefixCls}-inner-checked`, classNames?.content]}
-              style={styles?.content}
-            >
-              {checkedChildren}
-            </span>
-            <span
-              class={[`${prefixCls}-inner-unchecked`, classNames?.content]}
-              style={styles?.content}
-            >
-              {unCheckedChildren}
-            </span>
-          </span>
-        </button>
-      )
-    }
-  },
-  {
-    name: 'Switch',
-    inheritAttrs: false,
-  },
-)
-
-export default Switch
+<template>
+  <button
+    v-bind="buttonAttrs"
+    ref="btnRef"
+    :checked="checked as any"
+    type="button"
+    role="switch"
+    :aria-checked="innerChecked"
+    :disabled="disabled"
+    :class="getClass()"
+    @keydown="onInternalKeyDown"
+    @click="onInternalClick"
+  >
+    <component :is="renderNode(loadingIcon)" />
+    <span :class="`${prefixCls}-inner`">
+      <span :class="[`${prefixCls}-inner-checked`, classNames?.content]" :style="styles?.content">
+        <component :is="renderNode(checkedChildren)" />
+      </span>
+      <span :class="[`${prefixCls}-inner-unchecked`, classNames?.content]" :style="styles?.content">
+        <component :is="renderNode(unCheckedChildren)" />
+      </span>
+    </span>
+  </button>
+</template>

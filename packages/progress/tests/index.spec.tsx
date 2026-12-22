@@ -2,6 +2,7 @@
 
 import { mount } from '@vue/test-utils'
 import { describe, expect, it } from 'vitest'
+import { nextTick, shallowRef } from 'vue'
 import { Circle, Line } from '../src'
 
 describe('progress semantics', () => {
@@ -109,5 +110,27 @@ describe('progress semantics', () => {
     }
     expect(svg.getAttribute('aria-label')).toBe('Upload')
     expect(svg.getAttribute('data-testid')).toBe('line')
+  })
+
+  it.each([
+    ['line', Line],
+    ['circle', Circle],
+  ])('goes back to presentational semantics for %s progress', async (_, Component) => {
+    const attrs = shallowRef<Record<string, any>>({ 'role': 'progressbar', 'aria-valuenow': '50', 'style': 'height: 3px' })
+    const wrapper = mount(() => <Component percent={50} {...attrs.value} />)
+    const svg = wrapper.find('svg').element
+    expect(svg.style.height).toBe('3px')
+
+    attrs.value = { 'data-a': '1' }
+    await nextTick()
+    expect(svg.getAttribute('role')).toBe('presentation')
+    expect(svg.hasAttribute('aria-valuenow')).toBe(false)
+    expect(svg.dataset.a).toBe('1')
+  })
+
+  it('gives every step the same transition', () => {
+    const wrapper = mount(Circle, { props: { steps: 3, percent: 50 } })
+    const durations = wrapper.findAll('circle').map(circle => (circle.element as SVGElement).style.transitionDuration)
+    expect(durations).toEqual(Array.from({ length: 3 }).fill('.3s, .3s, .3s, .06s'))
   })
 })

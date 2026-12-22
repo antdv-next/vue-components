@@ -30,6 +30,20 @@ vapor 的优势在更新：只改一个时约快 4 倍，因为 vdom 要重新�
 
 最后把 `classNames` 的对象写法换成字符串拼接，更新又降到 64 ms 左右。
 
+其他包的结果（对比 4f6a739d，单位 ms，列的含义同第一张表；progress 和 qrcode 只跑了 3 轮，qrcode 是 200 个）：
+
+| 包 | 版本 | 首次挂载 | 预热后挂载 | 全部更新 20 次 | 只更新一个 20 次 |
+| --- | --- | ---: | ---: | ---: | ---: |
+| switch | TSX | 35.3 | 17.4 | 113.4 | 2.7 |
+| | SFC，vdom | 35.5 | 15.7 | 114.0 | 2.6 |
+| | SFC，vapor | 38.3 | 19.1 | 50.0 | 0.6 |
+| progress（Circle） | TSX | 58.3 | 37.1 | 572.5 | 3.3 |
+| | SFC，vdom | 54.0 | 36.6 | 568.9 | 3.1 |
+| | SFC，vapor | 59.3 | 37.2 | 356.5 | 2.1 |
+| qrcode（SVG，只改颜色） | TSX | 65.1 | 45.3 | 11.1 | 0.7 |
+| | SFC，vdom | 62.6 | 45.5 | 11.9 | 0.6 |
+| | SFC，vapor | 64.9 | 44.3 | 6.5 | 0.2 |
+
 ## 二、原理：两种模式的开销不在同一处
 
 - **vdom**：父组件传入的 props 变化时，整个组件重新渲染。开销主要是渲染函数和 diff。
@@ -71,6 +85,10 @@ const inputAttrs = computed(() => {
 
 ⚠️ **在 `computed` 里用 `attrs` 时，至少要读一个 key。** vdom 下 `useAttrs()` 只在读取 key 时追踪，`for...in` 和 `Object.keys` 不追踪。只遍历的话，挂载后才加上的 `data-*` 不会更新。上面的写法解构了 `class`，所以没有这个问题。
 
+**经常变的值不要放进透传对象。** Switch 的 `checked` 原来也在列表里，每次切换都要重建整个对象。改成在模板里单独写 `:checked="checked"` 之后，vapor 的全部更新从 76 ms 降到 50 ms，vdom 从 126 ms 降到 114 ms。
+
+`computed` 里也只读需要的 prop。qrcode 原来把所有参数合成一个对象再计算，改一下 `size` 就要重新编码；分开读取后，只有内容、纠错级别等变化时才重新编码。
+
 ### 3. 减少每个实例的 `ref` / `watch`
 
 `useMergedState` 每个实例要建 2 个 ref 和 2 个 watcher。只需要“受控优先，否则用内部值”时，1 个 ref 加 1 个 `computed` 就够了：
@@ -102,6 +120,30 @@ const rawValue = computed(() => {
 
 试过把透传的 props 逐个写成静态绑定、去掉 `v-bind`：只省约 2 ms，而且会丢掉 `data-*` / `aria-*`，不值得改。
 
+### 6. 用 prop 传内容：`useRenderNode`
+
+`checkedChildren` 这类 prop 可以是文字、vnode、数组或函数。用 `@v-c/util` 的 `useRenderNode`，两种模式写法相同：
+
+```vue
+<script setup lang="ts">
+const renderNode = useRenderNode() // 在 setup 里调用
+</script>
+
+<template>
+  <component :is="renderNode(checkedChildren)" />
+</template>
+```
+
+- 纯 vapor 应用没有 vnode，可以传文字、DOM 节点或返回它们的函数；装了 `vaporInteropPlugin` 才能传 vnode。
+- 不要再用 `v-if` 把文字单独分出来：每处会多出一个 Fragment，Switch 的 vdom 挂载因此从 15 ms 变成 20 ms。
+
+### 7. 两种模式行为不同的地方
+
+- **根节点要自己绑定 attrs**：设 `inheritAttrs: false`，再写 `v-bind`。靠自动透传时，vapor 移除一个透传属性后，不会恢复组件自己写的同名属性。例如 Circle 传入 `role` 再去掉，`role="presentation"` 就没了。
+- **根节点旁边不要写注释**。开发构建会保留注释，组件就变成了多根节点。
+- **属性与 `v-bind` 的先后决定谁生效**。`vue/attributes-order` 的自动修复会改变这个顺序，已在 ESLint 配置里关掉。
+- **`dist/vapor` 不能做服务端渲染**，里面是 DOM 模板。服务端要用 vdom 产物。
+
 ## 四、每个组件的检查流程
 
 1. **先定行为**：现有用例在 vdom 和 vapor 两种模式下都通过，再开始优化。
@@ -122,7 +164,7 @@ const rawValue = computed(() => {
 5. **核对行为没变**：重点是挂载后增删属性、受控与非受控切换、显式传 `undefined`、SSR 输出。为改动补用例，并故意改坏一次，确认用例会失败。
 6. **记录结果**：把数字写进 PR。发现新规律就补到本文。
 
-目前仓库里还有 6 个包用 `useMergedState`：cascader、color-picker、pagination、rate、switch、tabs。展开 `props` / `attrs` 的写法更普遍，涉及 80 多个文件。
+目前仓库里还有 5 个包用 `useMergedState`：cascader、color-picker、pagination、rate、tabs。展开 `props` / `attrs` 的写法更普遍，涉及 80 多个文件。
 
 `perf/` 里的测试会统计每个实例的 `computed` / `watch` 数量，增加就会失败。它只跑 vdom，也不测耗时，适合用来防止回退（`pnpm vitest run --project perf`）。实例多的组件（表格单元格、菜单项、树节点等）建议加一个场景。
 

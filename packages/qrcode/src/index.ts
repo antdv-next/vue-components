@@ -1,4 +1,6 @@
+import QRCodeCanvas from './QRCodeCanvas.vue'
+import QRCodeSVG from './QRCodeSVG.vue'
+
 export type * from './interface'
-export * from './QRCodeCanvas'
-export * from './QRCodeSVG'
+export { QRCodeCanvas, QRCodeSVG }
 export * from './utils'

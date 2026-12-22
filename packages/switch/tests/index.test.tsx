@@ -1,6 +1,6 @@
 import { mount } from '@vue/test-utils'
 import { describe, expect, it, vi } from 'vitest'
-import { nextTick } from 'vue'
+import { nextTick, shallowRef } from 'vue'
 import Switch from '../src'
 
 describe('switch event handlers', () => {
@@ -75,5 +75,44 @@ describe('switch event handlers', () => {
     await keyDown(checked ? 37 : 39)
     expect(onChange).toHaveBeenCalledTimes(1)
     expect(onChange).toHaveBeenLastCalledWith(!checked, expect.any(KeyboardEvent))
+  })
+
+  it('renders text, vnodes and functions as content', async () => {
+    const wrapper = mount(Switch, {
+      props: { checkedChildren: 'on', unCheckedChildren: () => <i>off</i>, loadingIcon: <b>1</b> } as any,
+    })
+    const text = (name: string) => wrapper.find(`.vc-switch-inner-${name}`).text()
+    expect(text('checked')).toBe('on')
+    expect(text('unchecked')).toBe('off')
+    expect(wrapper.find('button > b').text()).toBe('1')
+
+    await wrapper.setProps({ checkedChildren: <u>yes</u>, unCheckedChildren: () => 'no', loadingIcon: undefined } as any)
+    expect(wrapper.find('u').text()).toBe('yes')
+    expect(text('unchecked')).toBe('no')
+    expect(wrapper.find('b').exists()).toBe(false)
+  })
+
+  it('follows attributes added, changed and removed after mount', async () => {
+    const attrs = shallowRef<Record<string, any>>({})
+    const wrapper = mount(() => <Switch {...attrs.value} />)
+    const button = wrapper.find('button').element
+
+    // Not a prop, so only `attrs` tell that it was added
+    attrs.value = { 'data-a': '0' }
+    await nextTick()
+    expect(button.dataset.a).toBe('0')
+
+    attrs.value = { 'data-a': '1', 'title': 'one', 'class': 'x', 'tabIndex': 2 }
+    await nextTick()
+    expect(button.dataset.a).toBe('1')
+    expect(button.title).toBe('one')
+    expect(button.className).toBe('x vc-switch')
+    expect(button.tabIndex).toBe(2)
+
+    attrs.value = { 'data-a': '2' }
+    await nextTick()
+    expect(button.dataset.a).toBe('2')
+    expect(button.hasAttribute('title')).toBe(false)
+    expect(button.className).toBe('vc-switch')
   })
 })

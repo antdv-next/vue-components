@@ -36,16 +36,17 @@ Build config shared via `scripts/vite.package.ts` → `definePackageConfig()`. E
 
 ### Virtual DOM + Vapor
 
-`checkbox` ships both from the same SFC: `@v-c/checkbox` (Vue 3) and `@v-c/checkbox/vapor` (Vue 3.6+, experimental). Declaring `./vapor` in a package's `exports` is what opts it in to the Vapor tests and the playground's Vapor pane. To add a package:
+`checkbox`, `switch`, `progress` and `qrcode` ship both from the same SFC, e.g. `@v-c/checkbox` (Vue 3) and `@v-c/checkbox/vapor` (Vue 3.6+, experimental). Declaring `./vapor` in a package's `exports` is what opts it in to the Vapor tests and the playground's Vapor pane. To add a package:
 
 1. Turn its components into SFCs, without the `vapor` attribute. Keep injection keys and module state in `.ts` files: these are emitted once and shared by both outputs.
 2. Use `defineDualPackageConfig()` in `vite.config.ts`, `vite build && vite build --mode vapor` as the `build` script, and add the `./vapor` export.
 3. Every `@v-c/*` dependency with components needs its own `./vapor` first; the build fails otherwise.
 
-`tests/` runs in both modes. Put tests that need a plain Vapor app in `tests/vapor/`.
+`tests/` runs in both modes. Put tests that need a plain Vapor app in `tests/vapor/` and mount them with `scripts/mount-vapor.ts`.
 
 **Every package turned into SFCs must go through the performance checklist in `docs/sfc-performance.md` before it is committed** (search for the known slow patterns, measure both modes, record the numbers). The rules that matter most:
 
+- Render content passed as a prop (text, vnode, function) with `useRenderNode` of `@v-c/util`.
 - Never spread `props` or take `...rest` from it in anything that runs while rendering; list the forwarded keys. `toRaw(props)` does not help in Vapor.
 - Wrap objects built for `v-bind` in a `computed`, and read at least one key of `attrs` in it: the Virtual DOM does not track listing them.
 - Avoid `useMergedState` where one `shallowRef` and one `computed` do.

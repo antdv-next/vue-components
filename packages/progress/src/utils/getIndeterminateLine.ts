@@ -25,13 +25,10 @@ export default (options: IndeterminateOption) => {
       animation: `${animationName} .6s linear alternate infinite`,
       strokeDashoffset: 0,
     },
-    indeterminateStyleAnimation: (
-      <style>
-        {`@keyframes ${animationName} {
+    // Content of a `<style>`
+    indeterminateStyleAnimation: `@keyframes ${animationName} {
             0% { stroke-dashoffset: 0; }
             100% { stroke-dashoffset: -${strokeDashOffset};
-          }`}
-      </style>
-    ),
+          }`,
   }
 }

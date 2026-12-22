@@ -1,31 +1,11 @@
-import type { ProgressProps } from '..'
-import type { StrokeColorObject } from '../interface.ts'
-import { computed, defineComponent, shallowRef, toRaw } from 'vue'
+<script setup lang="ts">
+import type { CSSProperties } from 'vue'
+import type { ProgressProps, StrokeColorObject } from '../interface'
+import { computed } from 'vue'
 
-interface BlockProps {
-  bg: string
-}
-const Block = defineComponent<BlockProps>(
-  (props, { slots }) => {
-    return () => {
-      return <div style={{ width: '100%', height: '100%', background: props.bg }}>{slots.default?.()}</div>
-    }
-  },
-)
-
-function getPtgColors(color: Record<string, string | boolean>, scale: number) {
-  return Object.keys(color).map((key) => {
-    const parsedKey = parseFloat(key)
-    const ptgKey = `${Math.floor(parsedKey * scale)}%`
-
-    return `${color[key]} ${ptgKey}`
-  })
-}
-
-export interface ColorGradientProps {
+export interface PtgCircleProps {
   prefixCls: string
   gradientId: string
-  // style: ColorGradientPropsSSProperties;
   ptg: number
   radius: number
   strokeLinecap: ProgressProps['strokeLinecap']
@@ -34,79 +14,66 @@ export interface ColorGradientProps {
   color?: string | StrokeColorObject
   gapDegree: number
   className?: string
+  circleStyle?: CSSProperties
 }
 
-const PtgCircle = defineComponent<ColorGradientProps>(
-  (props, { expose, attrs }) => {
-    const isGradient = computed(() => props.color && typeof props.color === 'object')
-    const stroke = computed(() => isGradient.value ? `#FFF` : undefined)
+defineOptions({ name: 'PtgCircle', inheritAttrs: false })
 
-    const circleRef = shallowRef<SVGCircleElement>()
-    expose({
-      circleRef,
-    })
-    return () => {
-      const {
-        prefixCls,
-        color,
-        gradientId,
-        radius,
-        ptg,
-        strokeLinecap,
-        strokeWidth,
-        size,
-        gapDegree,
-        className,
-      } = toRaw(props)
-      // ========================== Circle ==========================
-      const halfSize = size / 2
+const props = defineProps<PtgCircleProps>()
 
-      const circleNode = (
-        <circle
-          class={[`${prefixCls}-circle-path`, className]}
-          r={radius}
-          cx={halfSize}
-          cy={halfSize}
-          stroke={stroke.value}
-          stroke-linecap={strokeLinecap!}
-          stroke-width={strokeWidth}
-          opacity={ptg === 0 ? 0 : 1}
-          style={attrs?.style as any}
-        />
-      )
+function getPtgColors(color: StrokeColorObject, scale: number) {
+  return Object.keys(color).map((key) => {
+    const parsedKey = Number.parseFloat(key)
+    const ptgKey = `${Math.floor(parsedKey * scale)}%`
 
-      // ========================== Render ==========================
-      if (!isGradient.value) {
-        return circleNode
-      }
+    return `${color[key]} ${ptgKey}`
+  }).join(', ')
+}
 
-      const maskId = `${gradientId}-conic`
+const gradient = computed(() => {
+  const { color, gapDegree, gradientId } = props
+  if (!color || typeof color !== 'object')
+    return null
 
-      const fromDeg = gapDegree ? `${180 + gapDegree / 2}deg` : '0deg'
+  const fromDeg = gapDegree ? `${180 + gapDegree / 2}deg` : '0deg'
+  return {
+    maskId: `${gradientId}-conic`,
+    conic: `conic-gradient(from ${fromDeg}, ${getPtgColors(color, (360 - gapDegree) / 360)})`,
+    linear: `linear-gradient(to ${gapDegree ? 'bottom' : 'top'}, ${getPtgColors(color, 1)})`,
+  }
+})
+</script>
 
-      const conicColors = getPtgColors(color as any, (360 - gapDegree) / 360)
-      const linearColors = getPtgColors(color as any, 1)
-
-      const conicColorBg = `conic-gradient(from ${fromDeg}, ${conicColors.join(', ')})`
-      const linearColorBg = `linear-gradient(to ${gapDegree ? 'bottom' : 'top'}, ${linearColors.join(
-        ', ',
-      )})`
-      return (
-        <>
-          <mask id={maskId}>{circleNode}</mask>
-          <foreignObject x={0} y={0} width={size} height={size} mask={`url(#${maskId})`}>
-            <Block bg={linearColorBg}>
-              <Block bg={conicColorBg} />
-            </Block>
-          </foreignObject>
-        </>
-      )
-    }
-  },
-  {
-    name: 'PtgCircle',
-    inheritAttrs: false,
-  },
-)
-
-export default PtgCircle
+<template>
+  <circle
+    v-if="!gradient"
+    :class="[`${prefixCls}-circle-path`, className]"
+    :r="radius"
+    :cx="size / 2"
+    :cy="size / 2"
+    :stroke-linecap="strokeLinecap"
+    :stroke-width="strokeWidth"
+    :opacity="ptg === 0 ? 0 : 1"
+    :style="circleStyle"
+  />
+  <template v-else>
+    <mask :id="gradient.maskId">
+      <circle
+        :class="[`${prefixCls}-circle-path`, className]"
+        :r="radius"
+        :cx="size / 2"
+        :cy="size / 2"
+        stroke="#FFF"
+        :stroke-linecap="strokeLinecap"
+        :stroke-width="strokeWidth"
+        :opacity="ptg === 0 ? 0 : 1"
+        :style="circleStyle"
+      />
+    </mask>
+    <foreignObject :x="0" :y="0" :width="size" :height="size" :mask="`url(#${gradient.maskId})`">
+      <div :style="{ width: '100%', height: '100%', background: gradient.linear }">
+        <div :style="{ width: '100%', height: '100%', background: gradient.conic }" />
+      </div>
+    </foreignObject>
+  </template>
+</template>

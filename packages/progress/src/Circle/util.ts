@@ -1,6 +1,5 @@
 import type { CSSProperties } from 'vue'
-import type { ProgressProps } from '..'
-import type { StrokeColorType } from '../interface'
+import type { ProgressProps, StrokeColorType } from '../interface'
 
 export const VIEW_BOX_SIZE = 100
 
