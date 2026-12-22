@@ -1,10 +1,10 @@
-import type { CSSProperties, HTMLAttributes, TransitionProps } from 'vue'
+import type { CSSProperties, HTMLAttributes, TransitionProps, VNode } from 'vue'
 import type { CollapsePanelProps } from './interface'
 import { classNames as classnames, isNonNullable, isVueRenderable } from '@v-c/util'
 import useId from '@v-c/util/dist/hooks/useId'
 import KeyCode from '@v-c/util/dist/KeyCode'
 import omit from '@v-c/util/dist/omit'
-import { computed, defineComponent, ref, toRaw, Transition } from 'vue'
+import { computed, defineComponent, getCurrentInstance, ref, toRaw, Transition } from 'vue'
 import PanelContent from './PanelContent'
 
 // The content is a prop, so toggling another panel leaves what is mounted here alone.
@@ -88,8 +88,10 @@ const CollapsePanel = defineComponent<CollapsePanelProps>({
       ref: refWrapper,
     })
 
+    const instance = getCurrentInstance()!
+    let renderedVNode: VNode | undefined
     let wasActive = props.isActive
-    let openCount = 0
+    let ownVersion = 0
 
     return () => {
       const {
@@ -113,15 +115,18 @@ const CollapsePanel = defineComponent<CollapsePanelProps>({
         children,
         ...restProps
       } = toRaw(props)
-      if (wasActive !== isActive) {
-        wasActive = isActive
-        openCount += isActive ? 1 : 0
-      }
       // Only `Collapse` knows whether its parent has rendered, which may change what the
       // content reads. Without it, every render has to reach the content. Opening the panel
-      // does as well, what the content reads may have changed while it was closed.
+      // does as well, what the content reads may have changed while it was closed. So does a
+      // render without a new vnode, which comes from something the user changed, e.g. in
+      // `expandIcon`.
+      if ((isActive && !wasActive) || renderedVNode === instance.vnode) {
+        ownVersion += 1
+      }
+      wasActive = isActive
+      renderedVNode = instance.vnode
       const { contentVersion } = attrs as any
-      const bodyVersion = contentVersion === undefined ? {} : `${contentVersion}-${openCount}`
+      const bodyVersion = contentVersion === undefined ? {} : `${contentVersion}-${ownVersion}`
 
       const collapsePanelClassNames = classnames(
         `${prefixCls}-item`,

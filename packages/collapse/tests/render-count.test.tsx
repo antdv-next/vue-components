@@ -87,6 +87,53 @@ describe('collapse content updates', () => {
     expect(texts()).toEqual(['ab', 'c'])
   })
 
+  it('updates content that reads outer state when an item is changed in place', async () => {
+    let text = 'a'
+    const items = reactive([
+      { key: 1, label: 1, children: h(Card, null, { default: () => text }), styles: { header: { color: 'red' } } },
+      { key: 2, label: 2, children: 'c' },
+    ])
+    const wrapper = mount(Collapse, {
+      props: {
+        items,
+        defaultActiveKey: [1],
+        // Together with the panel that is opened
+        onChange: () => {
+          text = 'd'
+          items[1].label = 3
+        },
+      },
+    })
+    const content = () => wrapper.find('section').text()
+
+    text = 'b'
+    items[1].label = 2.5
+    await nextTick()
+    expect(content()).toBe('b')
+
+    text = 'c'
+    items[0].styles!.header.color = 'blue'
+    await nextTick()
+    expect(content()).toBe('c')
+
+    await toggle(wrapper, 1)
+    expect(content()).toBe('d')
+  })
+
+  it('updates content that reads outer state when the expand icon changes', async () => {
+    let text = 'a'
+    const icon = ref('x')
+    const items = [{ key: 1, label: 1, children: h(Card, null, { default: () => text }) }]
+    const wrapper = mount(Collapse, {
+      props: { items, defaultActiveKey: [1], expandIcon: () => <i>{icon.value}</i> },
+    })
+
+    text = 'b'
+    icon.value = 'y'
+    await nextTick()
+    expect(wrapper.find('section').text()).toBe('b')
+  })
+
   it('remounts the same content with destroyOnHidden', async () => {
     const text = ref('a')
     const items = [1, 2].map(key => ({
