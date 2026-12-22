@@ -490,8 +490,8 @@ export default function useAlign(
         }
       }
 
-      const popupHeight = popupRect.height
-      const popupWidth = popupRect.width
+      let popupHeight = popupRect.height
+      let popupWidth = popupRect.width
 
       // Calculate scale
       const scaleX = (cache && cacheScale)
@@ -825,6 +825,42 @@ export default function useAlign(
         flatPoints(nextPoints[0]),
         flatPoints(nextPoints[1]),
       ]
+
+      // ============================ Room =============================
+      // Placed by `left` with its right edge on the target, an auto width can
+      // find more room than at the measuring position (`left: 0`) and grow. In a
+      // container narrower than the popup it would then cover the target, so
+      // align the full size instead. Only do so if the popup keeps that size
+      // there and stays in view.
+      const dynamicInset = placementInfo.dynamicInset || (placementInfo as any)._experimental?.dynamicInset
+      if (nextPoints[0][1] === 'r' && !dynamicInset) {
+        const measureAt = (left: string) => {
+          popupElement.style.left = left
+          const rect = popupElement.getBoundingClientRect()
+          return {
+            width: selfTransform ? rect.width / selfTransform.scaleX : rect.width,
+            height: selfTransform ? rect.height / selfTransform.scaleY : rect.height,
+          }
+        }
+
+        popupElement.style.right = 'auto'
+        if (measureAt(`${nextOffsetX / scaleX}px`).width - popupWidth > 1) {
+          const fullSize = measureAt('-1000vw')
+          const fullOffsetX = nextOffsetX - (fullSize.width - popupWidth)
+          if (
+            popupRect.x + fullOffsetX >= adjustCheckVisibleArea.left
+            && Math.abs(measureAt(`${fullOffsetX / scaleX}px`).width - fullSize.width) < 1
+          ) {
+            const ratioY = { t: 0, c: 0.5, b: 1 }[nextPoints[0][0]] ?? 0
+            nextOffsetX = fullOffsetX
+            nextOffsetY -= (fullSize.height - popupHeight) * ratioY
+            popupWidth = popupRect.width = fullSize.width
+            popupHeight = popupRect.height = fullSize.height
+          }
+        }
+        popupElement.style.left = originLeft
+        popupElement.style.right = originRight
+      }
 
       // ============================ Shift ============================
       syncNextPopupPosition()

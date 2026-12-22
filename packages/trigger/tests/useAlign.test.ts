@@ -778,4 +778,76 @@ describe('useAlign', () => {
     expect(offsetY.value).toBe(44)
     expect(arrowX.value).toBe(20)
   })
+
+  it.each([
+    // Full size: it grows once it leaves the narrow container
+    { targetX: 150, offsetX: -120, offsetY: 0, arrowY: 10 },
+    // No room for the full size in view: keep the measured one
+    { targetX: 110, offsetX: -60, offsetY: -20, arrowY: 30 },
+  ])('keeps a popup that outgrows its narrow container off the target at $targetX', async ({ targetX, offsetX: x, offsetY: y, arrowY }) => {
+    // The container is as wide as the target, so the popup wraps to 60x60 at
+    // `left: 0` but has room for its natural 120x20 on the left of the target.
+    const containerWidth = 40
+    const { element: target } = createRectElement({ x: targetX, y: 80, width: containerWidth, height: 20 })
+
+    const popup = document.createElement('div')
+    popup.style.position = 'absolute'
+    popup.style.left = '-1000vw'
+    popup.style.top = '-1000vh'
+
+    const isMirrored = () => popup.style.left === 'auto'
+    const getLeft = () => Number.parseFloat(popup.style.left)
+    const getWidth = () => Math.max(
+      60,
+      Math.min(120, containerWidth - (isMirrored() ? 0 : getLeft())),
+    )
+    const getHeight = () => getWidth() < 120 ? 60 : 20
+    Object.defineProperty(popup, 'getBoundingClientRect', {
+      configurable: true,
+      value: () => new DOMRect(
+        targetX + (isMirrored() ? containerWidth - getWidth() : getLeft()),
+        80 + (isMirrored() ? 20 - getHeight() : Number.parseFloat(popup.style.top)),
+        getWidth(),
+        getHeight(),
+      ),
+    })
+    Object.defineProperty(popup, 'offsetWidth', { configurable: true, get: getWidth })
+    Object.defineProperty(popup, 'offsetHeight', { configurable: true, get: getHeight })
+    setMockComputedStyle(popup)
+    Object.defineProperties((popup as any).__vcComputedStyle, {
+      width: { get: () => `${getWidth()}px` },
+      height: { get: () => `${getHeight()}px` },
+    })
+
+    document.body.appendChild(target)
+    document.body.appendChild(popup)
+
+    scope = effectScope()
+    let result!: ReturnType<typeof useAlign>
+    scope.run(() => {
+      result = useAlign(
+        ref(true),
+        shallowRef(popup),
+        shallowRef(target),
+        ref('left'),
+        ref<BuildInPlacements>({ left: { points: ['cr', 'cl'], overflow: {} } }),
+        ref(),
+        undefined,
+        ref(false),
+      )
+    })
+
+    await nextTick()
+    await runAlign(result[10])
+
+    const [ready, offsetX, offsetY, , , , arrowYRef, scaleX, scaleY] = result
+    expect(ready.value).toBe(true)
+    expect([scaleX.value, scaleY.value]).toEqual([1, 1])
+    expect(offsetX.value).toBe(x)
+    expect(offsetY.value).toBe(y)
+    expect(arrowYRef.value).toBe(arrowY)
+    // Measuring leaves the inline position untouched
+    expect(popup.style.left).toBe('-1000vw')
+    expect(popup.style.right).toBe('')
+  })
 })
