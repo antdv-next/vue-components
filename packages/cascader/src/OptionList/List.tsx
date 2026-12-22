@@ -241,6 +241,38 @@ const RawOptionList = defineComponent<RawOptionListProps>(
       { deep: true },
     )
 
+    // ======================= Column Path ========================
+    let pathCache: {
+      activeValueCells: LegacyKey[]
+      options: DefaultOptionType[]
+      open?: boolean
+      paths: LegacyKey[][]
+    } | undefined
+
+    /**
+     * Value path before each column. When only the active path moved, an unchanged
+     * path keeps its reference so that its column can skip the update. Any other
+     * render hands out new ones, plain options may have been changed in place.
+     */
+    const getPrevValuePaths = (count: number) => {
+      const cells = activeValueCells.value
+      const onlyPathChanged = pathCache?.activeValueCells !== cells
+        && pathCache?.options === mergedOptions.value
+        && pathCache.open === props.open
+      const cachedPaths = (onlyPathChanged && pathCache?.paths) || []
+
+      const paths = Array.from({ length: count }, (_, index) => {
+        const path = cells.slice(0, index)
+        const cachedPath = cachedPaths[index]
+        return cachedPath?.length === path.length && cachedPath.every((cell, i) => cell === path[i])
+          ? cachedPath
+          : path
+      })
+
+      pathCache = { activeValueCells: cells, options: mergedOptions.value, open: props.open, paths }
+      return paths
+    }
+
     // ========================== Render ==========================
     return () => {
       const fieldNames = mergedFieldNames.value
@@ -274,8 +306,9 @@ const RawOptionList = defineComponent<RawOptionListProps>(
       // >>>>> Columns
       const mergedOptionColumns = isEmpty ? [{ options: emptyList }] : optionColumns.value
 
+      const prevValuePaths = getPrevValuePaths(mergedOptionColumns.length)
+
       const columnNodes = mergedOptionColumns.map((col, index) => {
-        const prevValuePath = activeValueCells.value.slice(0, index)
         const activeValue = activeValueCells.value[index]
 
         return (
@@ -284,7 +317,7 @@ const RawOptionList = defineComponent<RawOptionListProps>(
             {...columnProps as any}
             prefixCls={mergedPrefixCls.value}
             options={col.options}
-            prevValuePath={prevValuePath}
+            prevValuePath={prevValuePaths[index]}
             activeValue={activeValue}
           />
         )
