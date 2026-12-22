@@ -19,8 +19,6 @@ import { useInjectTableContext } from '../context/TableContext'
 import { omitClassName } from '../utils/valueUtil'
 import useHoverState from './useHoverState'
 
-const NO_SHADOW: readonly [boolean, boolean] = [false, false]
-
 export interface CellProps<RecordType extends DefaultRecordType> {
   prefixCls?: string
   className?: string
@@ -206,23 +204,31 @@ const Cell = defineComponent<CellProps<any>>({
 
     const isFixEnd = toRef(() => typeof props.fixEnd === 'number' && !tableContext.allColumnsFixedLeft)
 
-    const shadowInfo = toRef(() => {
-      // Skip scrollInfo subscription for non-fixed cells. Reading
-      // tableContext.scrollInfo before this early return made every cell
-      // re-render on horizontal scroll, even though the result was constant.
-      if (!isFixStart.value && !isFixEnd.value) {
-        return NO_SHADOW
-      }
-      const { fixedEndShadow, offsetFixedStartShadow, offsetFixedEndShadow, fixedStartShadow } = props
-      const [absScroll = 0, scrollWidth = 0] = tableContext.scrollInfo || []
-      const showStartShadow = isFixStart.value && fixedStartShadow
-        ? absScroll - (offsetFixedStartShadow || 0) >= 1
-        : false
-      const showEndShadow = isFixEnd && fixedEndShadow
-        ? scrollWidth - absScroll - (offsetFixedEndShadow || 0) > 1
-        : false
+    // Computed, so scrolling re-renders a cell only when its shadow shows or hides. Created
+    // on demand: just the cells next to the scrolling columns can have a shadow.
+    let startShadowMemo: ComputedRef<boolean> | undefined
+    let endShadowMemo: ComputedRef<boolean> | undefined
 
-      return [showStartShadow, showEndShadow]
+    const showFixStartShadow = toRef(() => {
+      if (!props.fixedStartShadow || !isFixStart.value) {
+        return false
+      }
+      startShadowMemo ??= computed(() => {
+        const [absScroll = 0] = tableContext.scrollInfo || []
+        return absScroll - (props.offsetFixedStartShadow || 0) >= 1
+      })
+      return startShadowMemo.value
+    })
+
+    const showFixEndShadow = toRef(() => {
+      if (!props.fixedEndShadow || (!isFixStart.value && !isFixEnd.value)) {
+        return false
+      }
+      endShadowMemo ??= computed(() => {
+        const [absScroll = 0, scrollRange = 0] = tableContext.scrollInfo || []
+        return scrollRange - absScroll - (props.offsetFixedEndShadow || 0) > 1
+      })
+      return endShadowMemo.value
     })
 
     // ====================== Render Memo ======================
@@ -418,7 +424,6 @@ const Cell = defineComponent<CellProps<any>>({
       const mergedAppendNode = appendNode ?? slots?.appendNode?.()
       const { rawChildNode, legacyCellProps } = readContent()
       const fixedStyle: CSSProperties = {}
-      const [showFixStartShadow, showFixEndShadow] = shadowInfo.value
       if (isFixStart.value) {
         fixedStyle.insetInlineStart = getStylePxValue(fixStart as number)
         fixedStyle['--z-offset' as any] = zIndex
@@ -473,9 +478,9 @@ const Cell = defineComponent<CellProps<any>>({
           [`${cellPrefixCls}-fix-start`]: isFixStart.value,
           [`${cellPrefixCls}-fix-end`]: isFixEnd.value,
           [`${cellPrefixCls}-fix-start-shadow`]: fixedStartShadow,
-          [`${cellPrefixCls}-fix-start-shadow-show`]: fixedStartShadow && showFixStartShadow,
+          [`${cellPrefixCls}-fix-start-shadow-show`]: showFixStartShadow.value,
           [`${cellPrefixCls}-fix-end-shadow`]: fixedEndShadow,
-          [`${cellPrefixCls}-fix-end-shadow-show`]: fixedEndShadow && showFixEndShadow,
+          [`${cellPrefixCls}-fix-end-shadow-show`]: showFixEndShadow.value,
           [`${cellPrefixCls}-ellipsis`]: ellipsis,
           [`${cellPrefixCls}-with-append`]: mergedAppendNode,
           [`${cellPrefixCls}-fix-sticky`]: (isFixStart.value || isFixEnd.value) && isSticky,
