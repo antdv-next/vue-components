@@ -475,11 +475,11 @@
           "description": "@rc-component/select -> @v-c/select"
         }
       ],
-      "last_synced_commit": "ac7450379eeb8e6194758c73cdc34e4d1820f3cf",
-      "last_synced_commit_short": "ac7450379e",
-      "last_synced_at": "2026-12-15T13:10:05Z",
+      "last_synced_commit": "ee1fccc81309e96649e4b4203c979d7ddef12f58",
+      "last_synced_commit_short": "ee1fccc813",
+      "last_synced_at": "2026-12-22T12:46:53Z",
       "last_synced_tag": "@rc-component/select@1.13.0",
-      "sync_count": 13
+      "sync_count": 14
     },
     {
       "name": "@ant-design/react-slick",
