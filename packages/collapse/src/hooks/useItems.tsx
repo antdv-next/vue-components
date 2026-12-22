@@ -62,6 +62,7 @@ type Props = Pick<
 >
 & Pick<CollapseProps, 'accordion' | 'collapsible' | 'destroyOnHidden'> & {
   activeKey: Key[]
+  contentVersion: number
 }
 
 interface ChildrenSlots {
@@ -80,6 +81,7 @@ function convertItemsToNodes(items: ItemType[], props: Props) {
     destroyOnHidden,
     classNames: collapseClassNames,
     styles: collapseStyles,
+    contentVersion,
   } = props
 
   return items.map((item, index) => {
@@ -129,6 +131,7 @@ function convertItemsToNodes(items: ItemType[], props: Props) {
         destroyOnHidden={mergedDestroyOnHidden}
         collapsible={mergeCollapsible}
         onItemClick={handleItemClick}
+        {...{ contentVersion }}
       />
     )
   })

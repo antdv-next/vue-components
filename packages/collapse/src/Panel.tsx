@@ -7,6 +7,22 @@ import omit from '@v-c/util/dist/omit'
 import { computed, defineComponent, ref, toRaw, Transition } from 'vue'
 import PanelContent from './PanelContent'
 
+// The content is a prop, so toggling another panel leaves what is mounted here alone
+const PanelChildren = defineComponent<{
+  content?: CollapsePanelProps['children']
+  version?: unknown
+}>({
+  name: 'PanelChildren',
+  props: ['content', 'version'] as any,
+  inheritAttrs: false,
+  setup(props) {
+    return () => {
+      const { content } = props
+      return Array.isArray(content) ? content : [content]
+    }
+  },
+})
+
 const defaults = {
   showArrow: true,
   classNames: {},
@@ -87,6 +103,9 @@ const CollapsePanel = defineComponent<CollapsePanelProps>({
         children,
         ...restProps
       } = toRaw(props)
+      // Only `Collapse` knows whether its parent has rendered, which may change what the
+      // content reads. Without it, every render has to reach the content.
+      const contentVersion = (attrs as any).contentVersion ?? {}
 
       const collapsePanelClassNames = classnames(
         `${prefixCls}-item`,
@@ -144,7 +163,7 @@ const CollapsePanel = defineComponent<CollapsePanelProps>({
           forceRender={forceRender}
           id={panelId}
           role={accordion ? 'tabpanel' : undefined}
-          v-slots={{ default: () => children }}
+          children={<PanelChildren content={children} version={contentVersion} />}
         />
       )
 
@@ -156,7 +175,7 @@ const CollapsePanel = defineComponent<CollapsePanelProps>({
 
       const mergedRestProps = {
         ...restProps,
-        ...omit(attrs, ['class']),
+        ...omit(attrs as any, ['class', 'contentVersion']),
       }
 
       return (

@@ -4,7 +4,7 @@ import { classNames as classnames } from '@v-c/util'
 import useMergedState from '@v-c/util/dist/hooks/useMergedState'
 import omit from '@v-c/util/dist/omit'
 import pickAttrs from '@v-c/util/dist/pickAttrs'
-import { defineComponent, ref, toRaw, toRef } from 'vue'
+import { defineComponent, getCurrentInstance, ref, toRaw, toRef } from 'vue'
 import { useItems } from './hooks/useItems'
 
 function getActiveKeysArray(activeKey: Key | Array<Key>) {
@@ -61,7 +61,17 @@ const Collapse = defineComponent<CollapseProps>({
       ref: refWrapper,
     })
 
+    // Toggling a panel renders with the vnode of the last update by the parent
+    const instance = getCurrentInstance()!
+    let parentVNode = instance.vnode
+    let contentVersion = 0
+
     return () => {
+      if (parentVNode !== instance.vnode) {
+        parentVNode = instance.vnode
+        contentVersion += 1
+      }
+
       const {
         prefixCls = 'vc-collapse',
         openMotion,
@@ -89,6 +99,7 @@ const Collapse = defineComponent<CollapseProps>({
         destroyOnHidden,
         classNames,
         styles,
+        contentVersion,
       })
 
       return (

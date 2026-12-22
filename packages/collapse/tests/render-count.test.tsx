@@ -1,0 +1,104 @@
+import { mount } from '@vue/test-utils'
+import { describe, expect, it, vi } from 'vitest'
+import { defineComponent, h, nextTick, onUpdated, reactive, ref, shallowRef } from 'vue'
+import Collapse, { Panel } from '../src'
+
+const onContentUpdated = vi.fn()
+
+const Card = defineComponent((_, { slots }) => {
+  onUpdated(onContentUpdated)
+  return () => <section>{slots.default?.()}</section>
+})
+
+function toggle(wrapper: any, index: number) {
+  return wrapper.findAll('.vc-collapse-header')[index].trigger('click')
+}
+
+describe('collapse content updates', () => {
+  it('does not update the content when a panel is toggled', async () => {
+    onContentUpdated.mockClear()
+    const items = Array.from({ length: 10 }, (_, i) => ({
+      key: i,
+      label: i,
+      children: i % 2 ? h(Card, null, { default: () => i }) : [h(Card, null, { default: () => i })] as any,
+    }))
+    const wrapper = mount(Collapse, { props: { items, defaultActiveKey: items.map(item => item.key) } })
+
+    await toggle(wrapper, 0)
+    expect(wrapper.findAll('.vc-collapse-item-active')).toHaveLength(9)
+    await toggle(wrapper, 0)
+    expect(wrapper.findAll('section')).toHaveLength(10)
+    expect(onContentUpdated).not.toHaveBeenCalled()
+  })
+
+  it('updates content that reads outer state when the parent renders', async () => {
+    let text = 'a'
+    const tick = ref(0)
+    const list = ['a']
+    const items = [
+      { key: 1, label: 1, children: h(Card, null, { default: () => text }) },
+      { key: 2, label: 2, children: list as any },
+    ]
+    const wrapper = mount(() => (
+      <Collapse items={items} defaultActiveKey={[1, 2]} data-tick={tick.value} />
+    ))
+    const texts = () => wrapper.findAll('.vc-collapse-body').map(body => body.text())
+    await toggle(wrapper, 0)
+    await toggle(wrapper, 0)
+
+    text = 'b'
+    list.push('b')
+    tick.value += 1
+    await nextTick()
+    expect(texts()).toEqual(['b', 'ab'])
+  })
+
+  it('updates items that change in place', async () => {
+    const items = reactive([
+      { key: 1, label: 1, children: ['a'] as any },
+      { key: 2, label: 2, children: 'a' },
+    ])
+    const wrapper = mount(Collapse, { props: { items, defaultActiveKey: [1, 2] } })
+    const texts = () => wrapper.findAll('.vc-collapse-body').map(body => body.text())
+
+    items[0].children.push('b')
+    items[1].children = 'c'
+    await nextTick()
+    expect(texts()).toEqual(['ab', 'c'])
+  })
+
+  it('remounts the same content with destroyOnHidden', async () => {
+    const text = ref('a')
+    const items = [1, 2].map(key => ({
+      key,
+      label: key,
+      children: h('p', [h(Card, null, { default: () => `${text.value}${key}` })]),
+    }))
+    const wrapper = mount(Collapse, {
+      props: { items, defaultActiveKey: [1, 2], destroyOnHidden: true },
+      global: { stubs: { transition: true } },
+    })
+    const texts = () => wrapper.findAll('.vc-collapse-body').map(body => body.text())
+
+    for (const value of ['b', 'c']) {
+      await toggle(wrapper, 0)
+      expect(texts()).toEqual([wrapper.findAll('section')[0].text()])
+      text.value = value
+      await toggle(wrapper, 0)
+      expect(texts()).toEqual([`${value}1`, `${value}2`])
+    }
+  })
+
+  it('updates a panel that is used on its own', async () => {
+    const list = ['a']
+    const tick = shallowRef(0)
+    const wrapper = mount(() => (
+      <Panel prefixCls="vc-collapse" isActive header={tick.value} children={list as any} />
+    ))
+    list.push('b')
+    tick.value += 1
+    await nextTick()
+    expect(wrapper.find('.vc-collapse-body').text()).toBe('ab')
+    expect(wrapper.html()).not.toContain('version')
+  })
+})
