@@ -32,7 +32,7 @@ import {
   toPathKeys,
   toRawValues,
 } from './utils/commonUtil'
-import { formatStrategyValues, toPathOptions } from './utils/treeUtil'
+import { formatStrategyValues, toPathOptionsList } from './utils/treeUtil'
 import { warningNullOptions } from './utils/warningPropsUtil'
 
 export interface BaseOptionType {
@@ -383,11 +383,8 @@ const Cascader = defineComponent<CascaderProps<DefaultOptionType, keyof DefaultO
       if (props.onChange) {
         const nextRawValues = toRawValues(nextValues)
 
-        const valueOptions = nextRawValues.map(valueCells =>
-          toPathOptions(valueCells, mergedOptions.value, mergedFieldNames.value).map(
-            valueOpt => valueOpt.option,
-          ),
-        )
+        const valueOptions = toPathOptionsList(nextRawValues, mergedOptions.value, mergedFieldNames.value)
+          .map(pathOptions => pathOptions.map(valueOpt => valueOpt.option))
 
         const triggerValues = multiple.value ? nextRawValues : nextRawValues[0]
         const triggerOptions = multiple.value ? valueOptions : valueOptions[0]

@@ -16,7 +16,7 @@ import useSelect from './hooks/useSelect'
 import useValues from './hooks/useValues'
 import RawOptionList from './OptionList/List'
 import { fillFieldNames, SHOW_PARENT, toRawValues } from './utils/commonUtil'
-import { toPathOptions } from './utils/treeUtil'
+import { toPathOptionsList } from './utils/treeUtil'
 
 export type PickType
   = | 'value'
@@ -108,11 +108,8 @@ const Panel = defineComponent<PanelProps<DefaultOptionType, keyof DefaultOptionT
     if (props.onChange) {
       const nextRawValues = toRawValues(nextValues)
 
-      const valueOptions = nextRawValues.map(valueCells =>
-        toPathOptions(valueCells, mergedOptions.value, mergedFieldNames.value).map(
-          valueOpt => valueOpt.option,
-        ),
-      )
+      const valueOptions = toPathOptionsList(nextRawValues, mergedOptions.value, mergedFieldNames.value)
+        .map(pathOptions => pathOptions.map(valueOpt => valueOpt.option))
 
       const triggerValues = multiple.value ? nextRawValues : nextRawValues[0]
       const triggerOptions = multiple.value ? valueOptions : valueOptions[0]

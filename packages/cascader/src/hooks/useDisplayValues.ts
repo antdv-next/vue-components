@@ -7,7 +7,7 @@ import type {
 } from '../Cascader'
 import { cloneVNode, computed, isVNode } from 'vue'
 import { toPathKey } from '../utils/commonUtil'
-import { toPathOptions } from '../utils/treeUtil'
+import { toPathOptionsList } from '../utils/treeUtil'
 
 export default (
   rawValues: Ref<SingleValueType[]>,
@@ -17,6 +17,10 @@ export default (
   displayRender: Ref<CascaderProps['displayRender'] | undefined>,
 ): ComputedRef<any[]> => {
   return computed(() => {
+    if (!rawValues.value.length) {
+      return []
+    }
+
     const mergedDisplayRender
       = displayRender.value
         || ((labels: any[]) => {
@@ -36,8 +40,10 @@ export default (
           }, [])
         })
 
-    return rawValues.value.map((valueCells) => {
-      const valueOptions = toPathOptions(valueCells, options.value, fieldNames.value)
+    const valueOptionsList = toPathOptionsList(rawValues.value, options.value, fieldNames.value)
+
+    return rawValues.value.map((valueCells, index) => {
+      const valueOptions = valueOptionsList[index]
 
       const label = mergedDisplayRender(
         valueOptions.map(({ option, value }) => option?.[fieldNames.value.label] ?? value),
