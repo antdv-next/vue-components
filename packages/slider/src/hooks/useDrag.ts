@@ -2,6 +2,7 @@ import type { ComputedRef, Ref, ShallowRef } from 'vue'
 import type { Direction, OnStartMove } from '../interface'
 import type { IsHandleDisabled } from './useDisabled'
 import type { OffsetValues } from './useOffset'
+import isEqual from '@v-c/util/dist/isEqual'
 import { computed, inject, onUnmounted, ref, watch } from 'vue'
 import { defaultUnstableContextValue, UnstableContextKey } from '../context'
 
@@ -74,7 +75,9 @@ function useDrag(
     if (nextValue !== undefined) {
       draggingValue.value = nextValue
     }
-    cacheValues.value = nextValues
+    if (!isEqual(cacheValues.value, nextValues, true)) {
+      cacheValues.value = nextValues
+    }
 
     let changeValues = nextValues
     if (deleteMark) {

@@ -313,6 +313,15 @@ const Slider = defineComponent<SliderProps>((props = sliderDefaults, {
       const triggerValue = getTriggerValue(cloneNextValues)
       emit('change', triggerValue)
     }
+    // Dragging inside one step: a new array would only update every child for nothing.
+    // The array from the prop is always replaced, the user may still mutate it.
+    else if (
+      Array.isArray(mergedValue.value)
+        ? mergedValue.value !== props.value && isEqual(cloneNextValues, mergedValue.value, true)
+        : cloneNextValues.length === 1 && cloneNextValues[0] === mergedValue.value
+    ) {
+      return
+    }
 
     mergedValue.value = cloneNextValues as ValueType
   }
