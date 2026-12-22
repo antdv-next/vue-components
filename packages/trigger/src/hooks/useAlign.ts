@@ -916,8 +916,9 @@ export default function useAlign(
       const offsetX4Right = popupMirrorRect.right - popupRect.x - (nextOffsetX + popupRect.width)
       const offsetY4Bottom = popupMirrorRect.bottom - popupRect.y - (nextOffsetY + popupRect.height)
       // Keep the previous object when it says the same, or every scroll event
-      // would re-render the popup without moving it.
-      if (!lastAlign || !isSameAlign(lastAlign, nextAlignInfo)) {
+      // would re-render the popup without moving it. `onPopupAlign` receives the
+      // popup element, so what it may have written needs the render.
+      if (onPopupAlign || !lastAlign || !isSameAlign(lastAlign, nextAlignInfo)) {
         lastAlign = nextAlignInfo
       }
       // Divide by scale (same as React version)

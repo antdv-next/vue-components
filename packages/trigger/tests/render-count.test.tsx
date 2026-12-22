@@ -71,6 +71,29 @@ describe('open popup render count', () => {
     expect(document.querySelector<HTMLElement>('.vc-trigger-popup')!.style.left).toBe('35px')
   })
 
+  it('keeps its own offsets over styles written in onPopupAlign', async () => {
+    wrapper = mount(Trigger as any, {
+      attachTo: document.body,
+      props: {
+        popupVisible: true,
+        popup: 'popup',
+        popupPlacement: 'bottom',
+        builtinPlacements: { bottom: { points: ['tl', 'bl'] } },
+        onPopupAlign: (element: HTMLElement) => {
+          element.style.left = '77px'
+        },
+      },
+      slots: { default: () => h('button') },
+    })
+    await flush()
+    const popupElement = document.querySelector<HTMLElement>('.vc-trigger-popup')!
+    expect(popupElement.style.left).toBe('0px')
+
+    window.dispatchEvent(new Event('scroll'))
+    await flush()
+    expect(popupElement.style.left).toBe('0px')
+  })
+
   it('follows a placement that is changed in place', async () => {
     const placement = { points: ['tl', 'bl'] }
     wrapper = mount(Trigger as any, {
