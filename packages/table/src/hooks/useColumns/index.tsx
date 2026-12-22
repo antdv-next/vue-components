@@ -130,6 +130,8 @@ export default function useColumns<RecordType>(
     children?: Ref<any> | any
     expandable: Ref<boolean> | boolean
     expandedKeys: Ref<Set<Key>> | Set<Key>
+    /** Whether the user passes the keys, so that they only change with an update of the user. */
+    controlledExpandedKeys?: Ref<boolean> | boolean
     columnTitle?: Ref<ExpandColumnTitle | undefined> | ExpandColumnTitle
     getRowKey: Ref<GetRowKey<RecordType>> | GetRowKey<RecordType>
     onTriggerExpand: TriggerEventHandler<RecordType>
@@ -252,16 +254,19 @@ export default function useColumns<RecordType>(
           const expanded = expandedKeySet.has(rowKey)
           const rowExpandable = unref(options.rowExpandable)
           const expandIcon = unref(options.expandIcon)
-          if (!isReactive(record)) {
-            // `rowExpandable` may read a plain record changed in place before the data was
-            // replaced or a row was toggled, which the cell can't see. So run again on each.
-            // A custom icon may read one too, but it only ever ran again on a toggle.
-            if (rowExpandable) {
-              void unref(options.data)
-            }
-            if (rowExpandable || expandIcon !== renderExpandIcon) {
-              void unref(options.expandedKeys)
-            }
+          const isPlain = !isReactive(record)
+          // `rowExpandable` may read a plain record changed in place before the data was
+          // replaced, which the cell can't see. So run again on each replacement.
+          if (isPlain && rowExpandable) {
+            void unref(options.data)
+          }
+          // The same goes for a toggled row, also with a custom icon. And when the user changes
+          // the keys, anything else that isn't reactive may have changed along with them.
+          if (
+            unref(options.controlledExpandedKeys)
+            || (isPlain && (rowExpandable || expandIcon !== renderExpandIcon))
+          ) {
+            void unref(options.expandedKeys)
           }
           const recordExpandable = rowExpandable ? rowExpandable(record) : true
 

@@ -2,7 +2,7 @@
 
 import { mount } from '@vue/test-utils'
 import { describe, expect, it } from 'vitest'
-import { h, nextTick, reactive } from 'vue'
+import { h, nextTick, reactive, shallowReactive, shallowRef } from 'vue'
 import Table from '../src'
 
 const ROW_COUNT = 20
@@ -143,6 +143,35 @@ describe('expand cells', () => {
     expect(unlocked()).toEqual([3])
     await wrapper.findAll('.icon')[5]!.trigger('click')
     expect(unlocked()).toEqual([5])
+
+    wrapper.unmount()
+  })
+
+  it.each([
+    ['expandIcon', { expandIcon: ({ record }: any) => h('i', { class: 'flag' }, record.meta.flag) }],
+    ['rowExpandable', { rowExpandable: (record: any) => !record.meta.flag }],
+    ['bodyCell', {}],
+  ])('runs `%s` again for all rows when the user changes the expanded keys', async (name, extra) => {
+    // Reactive records with a plain field
+    const data = makeData().map(item => shallowReactive({ ...item, meta: { flag: '' } }))
+    const keys = shallowRef([1])
+    const bodyCell = ({ column, text, record }: any) =>
+      column.title === undefined ? h('i', { class: 'flag' }, [text, record.meta.flag]) : text
+    const wrapper = mount(() => h(Table as any, {
+      columns,
+      data,
+      bodyCell: name === 'bodyCell' ? bodyCell : undefined,
+      expandable: { expandedRowRender, expandedRowKeys: keys.value, ...extra },
+    }))
+    const flagged = () => name === 'rowExpandable'
+      ? wrapper.findAll('.vc-table-row-spaced').length
+      : wrapper.findAll('.flag').filter(item => item.text() === 'on').length
+
+    expect(flagged()).toBe(0)
+    data[5]!.meta.flag = 'on'
+    keys.value = [2]
+    await nextTick()
+    expect(flagged()).toBe(1)
 
     wrapper.unmount()
   })
