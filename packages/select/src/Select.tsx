@@ -270,8 +270,16 @@ const Select = defineComponent<SelectProps>({
     // 从 slots 转换的 children options
     const { data: childrenOptions, activate: activateChildrenOptions } = useSlotData<any>(slots, convertChildrenToData, 'options')
 
+    const mergedOptions = computed<DefaultOptionType[]>(() => {
+      if (props.options && props.options.length > 0) {
+        return props.options
+      }
+      return childrenOptions.value
+    })
+
+    // Only parsed when a value or the dropdown needs it
     const parsedOptions = useOptions(
-      toRef(props, 'options'),
+      mergedOptions,
       childrenOptions,
       mergedFieldNames,
       normalizedOptionFilterProps,
@@ -280,7 +288,6 @@ const Select = defineComponent<SelectProps>({
 
     const valueOptions = computed(() => parsedOptions.value.valueOptions)
     const labelOptions = computed(() => parsedOptions.value.labelOptions)
-    const mergedOptions = computed(() => parsedOptions.value.options)
 
     // ========================= Wrap Value =========================
     const convert2LabelValues = (draftValues: DraftValueType): LabelInValueType[] => {
@@ -728,7 +735,7 @@ const Select = defineComponent<SelectProps>({
           popupMatchSelectWidth={popupMatchSelectWidth}
           // >>> OptionList
           OptionList={OptionList}
-          emptyOptions={!displayOptions.value.length}
+          emptyOptions={!orderedFilteredOptions.value.length}
           // >>> Accessibility
           activeValue={activeValue.value || undefined}
           activeDescendantId={
