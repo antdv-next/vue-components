@@ -12,6 +12,7 @@
     "build": "pnpm run -r build",
     "test": "vitest",
     "test:u": "vitest -u",
+    "bench": "node perf/bench/run.ts",
     "typecheck": "tsc --noEmit -p tsconfig.typecheck.json",
     "lint": "eslint . --fix"
   },
@@ -32,6 +33,7 @@
     "jsdom": "^22.1.0",
     "less": "^4.9.1",
     "npm-run-all": "^4.1.5",
+    "playwright-core": "^1.66.1",
     "typescript": "^5.9.3",
     "vite": "^8.3.0",
     "vite-plugin-dayjs": "^1.0.3",
