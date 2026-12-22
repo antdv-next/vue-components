@@ -179,7 +179,7 @@ const ResizableTextArea = defineComponent<
       return (
         <textarea
           {...omit(restAttrs, ['readonly'])}
-          {...omit(props, [
+          {...omit(toRaw(props), [
             'suffix',
             'classNames',
             'styles',
