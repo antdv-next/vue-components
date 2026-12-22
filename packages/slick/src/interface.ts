@@ -152,4 +152,6 @@ export interface TrackProps {
   onMouseOver?: (e: MouseEvent) => void
   onMouseLeave?: (e: MouseEvent) => void
   nodeRef?: Ref<HTMLDivElement | null>
+  /** Renders the contents of the slides again when it changes */
+  contentVersion?: number
 }

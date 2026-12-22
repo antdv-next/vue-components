@@ -1,11 +1,34 @@
-import type { HTMLAttributes, TransitionProps } from 'vue'
+import type { CSSProperties, HTMLAttributes, TransitionProps, VNode } from 'vue'
 import type { CollapsePanelProps } from './interface'
 import { classNames as classnames, isNonNullable, isVueRenderable } from '@v-c/util'
 import useId from '@v-c/util/dist/hooks/useId'
 import KeyCode from '@v-c/util/dist/KeyCode'
 import omit from '@v-c/util/dist/omit'
-import { computed, defineComponent, ref, toRaw, Transition } from 'vue'
+import { computed, defineComponent, getCurrentInstance, ref, toRaw, Transition } from 'vue'
 import PanelContent from './PanelContent'
+
+// The content is a prop, so toggling another panel leaves what is mounted here alone.
+// It renders the body as well: hydration only removes unexpected nodes inside of an element.
+const PanelBody = defineComponent<{
+  bodyClass?: string
+  bodyStyle?: CSSProperties
+  content?: CollapsePanelProps['children']
+  version?: unknown
+}>({
+  name: 'PanelBody',
+  props: ['bodyClass', 'bodyStyle', 'content', 'version'] as any,
+  inheritAttrs: false,
+  setup(props) {
+    return () => {
+      const { bodyClass, bodyStyle, content } = props
+      return (
+        <div class={bodyClass} style={bodyStyle}>
+          {Array.isArray(content) ? content : [content]}
+        </div>
+      )
+    }
+  },
+})
 
 const defaults = {
   showArrow: true,
@@ -65,6 +88,11 @@ const CollapsePanel = defineComponent<CollapsePanelProps>({
       ref: refWrapper,
     })
 
+    const instance = getCurrentInstance()!
+    let renderedVNode: VNode | undefined
+    let wasActive = props.isActive
+    let ownVersion = 0
+
     return () => {
       const {
         extra,
@@ -87,6 +115,18 @@ const CollapsePanel = defineComponent<CollapsePanelProps>({
         children,
         ...restProps
       } = toRaw(props)
+      // Only `Collapse` knows whether its parent has rendered, which may change what the
+      // content reads. Without it, every render has to reach the content. Opening the panel
+      // does as well, what the content reads may have changed while it was closed. So does a
+      // render without a new vnode, which comes from something the user changed, e.g. in
+      // `expandIcon`.
+      if ((isActive && !wasActive) || renderedVNode === instance.vnode) {
+        ownVersion += 1
+      }
+      wasActive = isActive
+      renderedVNode = instance.vnode
+      const { contentVersion } = attrs as any
+      const bodyVersion = contentVersion === undefined ? {} : `${contentVersion}-${ownVersion}`
 
       const collapsePanelClassNames = classnames(
         `${prefixCls}-item`,
@@ -138,13 +178,18 @@ const CollapsePanel = defineComponent<CollapsePanelProps>({
         <PanelContent
           v-show={isActive}
           prefixCls={prefixCls}
-          classNames={customizeClassNames}
-          styles={styles}
           isActive={isActive}
           forceRender={forceRender}
           id={panelId}
           role={accordion ? 'tabpanel' : undefined}
-          v-slots={{ default: () => children }}
+          children={(
+            <PanelBody
+              bodyClass={classnames(`${prefixCls}-body`, customizeClassNames?.body)}
+              bodyStyle={styles?.body}
+              content={children}
+              version={bodyVersion}
+            />
+          )}
         />
       )
 
@@ -156,7 +201,7 @@ const CollapsePanel = defineComponent<CollapsePanelProps>({
 
       const mergedRestProps = {
         ...restProps,
-        ...omit(attrs, ['class']),
+        ...omit(attrs as any, ['class', 'contentVersion']),
       }
 
       return (

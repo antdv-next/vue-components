@@ -16,12 +16,14 @@ import type {
 import type { ResizedWidth } from '../useResizableColumns'
 import { warning } from '@v-c/util'
 import { flattenChildren } from '@v-c/util/dist/props-util'
-import { computed, h, isReactive, isVNode, toRaw, unref, withCtx } from 'vue'
+import { computed, h, isReactive, isVNode, shallowReactive, toRaw, unref, watch, withCtx } from 'vue'
 import { EXPAND_COLUMN } from '../../constant'
-import { DefaultExpandIcon } from '../../utils/expandUtil'
+import { DefaultExpandIcon, renderExpandIcon } from '../../utils/expandUtil'
 import { INTERNAL_COL_DEFINE } from '../../utils/legacyUtil'
 import { getColumnsKey } from '../../utils/valueUtil'
 import useWidthColumns from './useWidthColumns'
+
+const NO_KEYS: Set<Key> = new Set()
 
 /**
  * `EXPAND_COLUMN` is a sentinel matched by reference. When `columns` comes from a deep
@@ -128,6 +130,8 @@ export default function useColumns<RecordType>(
     children?: Ref<any> | any
     expandable: Ref<boolean> | boolean
     expandedKeys: Ref<Set<Key>> | Set<Key>
+    /** Whether the user passes the keys, so that they only change with an update of the user. */
+    controlledExpandedKeys?: Ref<boolean> | boolean
     columnTitle?: Ref<ExpandColumnTitle | undefined> | ExpandColumnTitle
     getRowKey: Ref<GetRowKey<RecordType>> | GetRowKey<RecordType>
     onTriggerExpand: TriggerEventHandler<RecordType>
@@ -166,6 +170,18 @@ export default function useColumns<RecordType>(
     const newColumns = unref(options.columns) || childrenColumns.value
     return filterHiddenColumns(newColumns.slice())
   })
+
+  // The keys come as a new Set after each toggle. Copying just the difference lets an expand
+  // cell depend on its own key only, instead of all of them rendering again.
+  const expandedKeySet = shallowReactive(new Set<Key>())
+  watch(() => unref(options.expandable) ? unref(options.expandedKeys) : NO_KEYS, (keys) => {
+    toRaw(expandedKeySet).forEach((key) => {
+      if (!keys.has(key)) {
+        expandedKeySet.delete(key)
+      }
+    })
+    keys.forEach(key => expandedKeySet.add(key))
+  }, { immediate: true })
 
   const withExpandColumns = computed<ColumnsType<RecordType>>(() => {
     if (unref(options.expandable)) {
@@ -235,16 +251,25 @@ export default function useColumns<RecordType>(
         width: unref(options.columnWidth),
         render: (_: any, record: RecordType, index: number) => {
           const rowKey = unref(options.getRowKey)(record, index)
-          const expanded = unref(options.expandedKeys).has(rowKey)
+          const expanded = expandedKeySet.has(rowKey)
           const rowExpandable = unref(options.rowExpandable)
-          if (rowExpandable && !isReactive(record)) {
-            // `rowExpandable` may read a plain record changed in place before the data was
-            // replaced, which the cell can't see. So run again on each replacement.
+          const expandIcon = unref(options.expandIcon)
+          const isPlain = !isReactive(record)
+          // `rowExpandable` may read a plain record changed in place before the data was
+          // replaced, which the cell can't see. So run again on each replacement.
+          if (isPlain && rowExpandable) {
             void unref(options.data)
+          }
+          // The same goes for a toggled row, also with a custom icon. And when the user changes
+          // the keys, anything else that isn't reactive may have changed along with them.
+          if (
+            unref(options.controlledExpandedKeys)
+            || (isPlain && (rowExpandable || expandIcon !== renderExpandIcon))
+          ) {
+            void unref(options.expandedKeys)
           }
           const recordExpandable = rowExpandable ? rowExpandable(record) : true
 
-          const expandIcon = unref(options.expandIcon)
           const icon = expandIcon
             ? expandIcon({
                 prefixCls,

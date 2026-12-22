@@ -11,6 +11,7 @@ import type { DisplayValueType, FlattenOptionData, RawValueType, RenderNode } fr
 import { isNonNullable } from '@v-c/util'
 import useId from '@v-c/util/dist/hooks/useId'
 import { useSlotData } from '@v-c/util/dist/hooks/useSlotData'
+import isEqual from '@v-c/util/dist/isEqual'
 import pickDefined from '@v-c/util/dist/pickDefined'
 import { computed, defineComponent, shallowRef, toRaw, toRef, watch } from 'vue'
 import {
@@ -270,8 +271,16 @@ const Select = defineComponent<SelectProps>({
     // 从 slots 转换的 children options
     const { data: childrenOptions, activate: activateChildrenOptions } = useSlotData<any>(slots, convertChildrenToData, 'options')
 
+    const mergedOptions = computed<DefaultOptionType[]>(() => {
+      if (props.options && props.options.length > 0) {
+        return props.options
+      }
+      return childrenOptions.value
+    })
+
+    // Only parsed when a value or the dropdown needs it
     const parsedOptions = useOptions(
-      toRef(props, 'options'),
+      mergedOptions,
       childrenOptions,
       mergedFieldNames,
       normalizedOptionFilterProps,
@@ -280,7 +289,6 @@ const Select = defineComponent<SelectProps>({
 
     const valueOptions = computed(() => parsedOptions.value.valueOptions)
     const labelOptions = computed(() => parsedOptions.value.labelOptions)
-    const mergedOptions = computed(() => parsedOptions.value.options)
 
     // ========================= Wrap Value =========================
     const convert2LabelValues = (draftValues: DraftValueType): LabelInValueType[] => {
@@ -355,7 +363,7 @@ const Select = defineComponent<SelectProps>({
       valueOptions,
     )
 
-    const displayValues = computed(() => {
+    const displayValues = computed<DisplayValueType[]>((prevDisplayValues) => {
       // `null` need show as placeholder instead
       // https://github.com/ant-design/ant-design/issues/25057
       if (!props.mode && mergedValues.value.length === 1) {
@@ -368,10 +376,18 @@ const Select = defineComponent<SelectProps>({
         }
       }
 
-      return mergedValues.value.map(item => ({
-        ...item,
-        label: (typeof props.labelRender === 'function' ? props.labelRender(item) : item.label) ?? item.value,
-      }))
+      // A tag updates only when it gets another object. Custom renders always get
+      // a new one, they may read state that is not reactive.
+      const reusable = !props.tagRender && typeof props.removeIcon !== 'function'
+
+      return mergedValues.value.map((item, index) => {
+        const displayValue = {
+          ...item,
+          label: (typeof props.labelRender === 'function' ? props.labelRender(item) : item.label) ?? item.value,
+        }
+        const prevDisplayValue = prevDisplayValues?.[index]
+        return reusable && isEqual(prevDisplayValue, displayValue, true) ? prevDisplayValue! : displayValue
+      })
     })
 
     /** Convert `displayValues` to raw value type set */
@@ -728,7 +744,7 @@ const Select = defineComponent<SelectProps>({
           popupMatchSelectWidth={popupMatchSelectWidth}
           // >>> OptionList
           OptionList={OptionList}
-          emptyOptions={!displayOptions.value.length}
+          emptyOptions={!orderedFilteredOptions.value.length}
           // >>> Accessibility
           activeValue={activeValue.value || undefined}
           activeDescendantId={

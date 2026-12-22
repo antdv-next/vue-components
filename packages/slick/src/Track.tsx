@@ -135,8 +135,47 @@ function cloneSlide(slide: VNode, props?: Record<string, any>) {
   return cloned
 }
 
-function renderSlides(spec: TrackProps) {
+// Passed as a prop, so a slide that only moves or changes its state leaves what is mounted
+// here alone.
+const SlideContent = defineComponent<{ content?: any, version?: string }>({
+  name: 'SlideContent',
+  props: ['content', 'version'] as any,
+  inheritAttrs: false,
+  setup: props => () => props.content,
+})
+
+interface RenderedContent {
+  source: VNode
+  content: any
+}
+
+function renderSlides(
+  spec: TrackProps,
+  prevContents: Map<PropertyKey, RenderedContent>,
+  contentVersion: string,
+) {
   let key = 0
+  const contents = new Map<PropertyKey, RenderedContent>()
+
+  const renderSlide = (source: any, props: Record<string, any>, isCopy = false) => {
+    const { type, children } = source
+    if (typeof type !== 'string' || !Array.isArray(children) || children.length !== 1) {
+      return isCopy ? cloneSlide(source, props) : cloneVNode(source, props)
+    }
+
+    // A copy that is no longer rendered is dropped, its nodes can't be mounted twice
+    let rendered = prevContents.get(props.key)
+    if (rendered?.source !== source) {
+      rendered = { source, content: (isCopy ? cloneChildren(children) : children)[0] }
+    }
+    contents.set(props.key, rendered!)
+
+    const slide: any = cloneVNode(source, props)
+    slide.children = [<SlideContent content={rendered!.content} version={contentVersion} />]
+    slide.dynamicChildren = null
+    return slide
+  }
+
   const slides: any[] = []
   const preCloneSlides: any[] = []
   const postCloneSlides: any[] = []
@@ -174,7 +213,7 @@ function renderSlides(spec: TrackProps) {
       }
     }
     slides.push(
-      cloneVNode(child, {
+      renderSlide(child, {
         'key': `original${getKey(child, index)}`,
         'data-index': index,
         'class': clsx(slideClasses, slideClass),
@@ -203,7 +242,7 @@ function renderSlides(spec: TrackProps) {
         }
         const preSlideClasses = getSlideClasses({ ...spec, index: key })
         preCloneSlides.push(
-          cloneSlide(child, {
+          renderSlide(child, {
             'key': `precloned${getKey(child, key)}`,
             'data-index': key,
             'tabindex': -1,
@@ -214,7 +253,7 @@ function renderSlides(spec: TrackProps) {
               ...childStyle,
             },
             'onClick': clickHandler,
-          }),
+          }, true),
         )
       }
       if (index < getPostClones(spec)) {
@@ -224,7 +263,7 @@ function renderSlides(spec: TrackProps) {
         }
         const postSlideClasses = getSlideClasses({ ...spec, index: key })
         postCloneSlides.push(
-          cloneSlide(child, {
+          renderSlide(child, {
             'key': `postcloned${getKey(child, key)}`,
             'data-index': key,
             'tabindex': -1,
@@ -235,16 +274,14 @@ function renderSlides(spec: TrackProps) {
               ...childStyle,
             },
             'onClick': clickHandler,
-          }),
+          }, true),
         )
       }
     }
   })
 
-  if (spec.rtl) {
-    return preCloneSlides.concat(slides, postCloneSlides).reverse()
-  }
-  return preCloneSlides.concat(slides, postCloneSlides)
+  const allSlides = preCloneSlides.concat(slides, postCloneSlides)
+  return { slides: spec.rtl ? allSlides.reverse() : allSlides, contents }
 }
 
 const Track = defineComponent<TrackProps>((props) => {
@@ -254,8 +291,25 @@ const Track = defineComponent<TrackProps>((props) => {
     }
   }
 
+  let contents = new Map<PropertyKey, RenderedContent>()
+  let contentVersion = 0
+  let isFirstRender = true
+  let isContentChanged = false
+
   return () => {
-    const slides = renderSlides(props)
+    // An element that moved to another slide, or the copy of one that was removed, may call
+    // a function ref with `null` after the remaining element has. Rendering the contents once
+    // more after a change calls it again.
+    if (isContentChanged) {
+      contentVersion += 1
+    }
+    const rendered = renderSlides(props, contents, `${props.contentVersion}-${contentVersion}`)
+    isContentChanged = !isFirstRender && (
+      rendered.contents.size !== contents.size
+      || [...rendered.contents].some(([key, { source }]) => contents.get(key)?.source !== source)
+    )
+    isFirstRender = false
+    contents = rendered.contents
     return (
       <div
         ref={setRef}
@@ -265,7 +319,7 @@ const Track = defineComponent<TrackProps>((props) => {
         onMouseover={props.onMouseOver}
         onMouseleave={props.onMouseLeave}
       >
-        {slides}
+        {rendered.slides}
       </div>
     )
   }

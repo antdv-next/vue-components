@@ -52,7 +52,7 @@ const WeekPanel = defineComponent<SharedPanelProps<any>>(
       }
       return (
         <DatePanel
-          {...props}
+          {...toRaw(props)}
           mode="week"
           panelName="week"
           rowClassName={rowClassName}

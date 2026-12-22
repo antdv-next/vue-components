@@ -4,6 +4,7 @@ import type { DisabledDate } from '../interface'
 import { clsx } from '@v-c/util'
 import { defineComponent, toRaw } from 'vue'
 import { formatValue, isInRange, isSame } from '../utils/dateUtil'
+import { isEnteringEnabledCell } from '../utils/uiUtil'
 import { usePanelContext, usePickerHackContext } from './context'
 
 export interface PanelBodyProps<DateType = any> {
@@ -142,8 +143,8 @@ const PanelBody = defineComponent<PanelBodyProps<any>>(
                   onHover?.(currentDate)
                 }
               }}
-              onMouseleave={() => {
-                if (!disabled) {
+              onMouseleave={(event: MouseEvent) => {
+                if (!disabled && !isEnteringEnabledCell(event, cellPrefixCls)) {
                   onHover?.(null)
                 }
               }}

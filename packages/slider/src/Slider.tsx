@@ -306,6 +306,9 @@ const Slider = defineComponent<SliderProps>((props = sliderDefaults, {
   const getTriggerValue = (triggerValues: number[]): ValueType =>
     (rangeEnabled.value ? triggerValues : triggerValues[0]) as ValueType
 
+  // The last array created here. The others belong to the user, who may still mutate them.
+  let ownValues: number[] | undefined
+
   const triggerChange = (nextValues: number[]) => {
     const cloneNextValues = [...nextValues].sort((a, b) => a - b)
 
@@ -313,7 +316,19 @@ const Slider = defineComponent<SliderProps>((props = sliderDefaults, {
       const triggerValue = getTriggerValue(cloneNextValues)
       emit('change', triggerValue)
     }
+    // Dragging inside one step: a new array would only update every child for nothing.
+    // An array from the props is always replaced.
+    else if (
+      Array.isArray(mergedValue.value)
+        ? mergedValue.value === ownValues
+        && mergedValue.value !== props.value
+        && isEqual(cloneNextValues, mergedValue.value, true)
+        : cloneNextValues.length === 1 && cloneNextValues[0] === mergedValue.value
+    ) {
+      return
+    }
 
+    ownValues = cloneNextValues
     mergedValue.value = cloneNextValues as ValueType
   }
 

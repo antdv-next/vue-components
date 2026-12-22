@@ -164,6 +164,15 @@ function flatPoints(points: Points): string {
   return points.join('')
 }
 
+/** `points` is rebuilt by every align, the other fields keep their reference. */
+function isSameAlign(prev: AlignType, next: AlignType) {
+  const keys = Object.keys(next) as (keyof AlignType)[]
+  return keys.length === Object.keys(prev).length
+    && keys.every(key => key === 'points'
+      ? next.points?.join() === prev.points?.join()
+      : next[key] === prev[key])
+}
+
 function shouldSwitchPlacement(
   isOverflow: boolean,
   isVisibleFirst: boolean,
@@ -236,6 +245,11 @@ export default function useAlign(
   let cacheTargetRect: any = null
 
   let cacheScale: any = null
+
+  // Last align info built here. Never the caller's own placement object, which
+  // may be changed in place and would then always equal the next one.
+  let lastAlign: AlignType | null = null
+  let renewAlign = false
 
   // ====================== Transitions ======================
   // The inline `transition-property` the popup had before we suppressed it.
@@ -902,6 +916,13 @@ export default function useAlign(
       // on a sub-pixel, shifting and blurring the content by ~1px.
       const offsetX4Right = popupMirrorRect.right - popupRect.x - (nextOffsetX + popupRect.width)
       const offsetY4Bottom = popupMirrorRect.bottom - popupRect.y - (nextOffsetY + popupRect.height)
+      // Keep the previous object when it says the same, or every scroll event
+      // would re-render the popup without moving it. `onPopupAlign` receives the
+      // popup element, so what it may have written needs the render.
+      if (renewAlign || onPopupAlign || !lastAlign || !isSameAlign(lastAlign, nextAlignInfo)) {
+        lastAlign = nextAlignInfo
+      }
+      renewAlign = false
       // Divide by scale (same as React version)
       const nextOffsetInfo = {
         ready: true,
@@ -913,7 +934,7 @@ export default function useAlign(
         arrowY: nextArrowY / scaleY,
         scaleX,
         scaleY,
-        align: nextAlignInfo,
+        align: lastAlign,
       }
       Object.assign(offsetInfo, nextOffsetInfo)
       // The offsets reach the popup's style in the render this schedules
@@ -923,7 +944,9 @@ export default function useAlign(
   // 给onAlign添加一个requestAnimationFrame的效果，合并多次调用
   const onAlign = _onAlign
 
-  const triggerAlign = (cache?: boolean) => {
+  /** `renew` renders the popup even when the alignment stays the same */
+  const triggerAlign = (cache?: boolean, renew?: boolean) => {
+    renewAlign ||= !!renew
     alignCountRef.value += 1
     const id = alignCountRef.value
 
@@ -948,6 +971,8 @@ export default function useAlign(
   // Reset ready status when placement & open changed
   const resetReady = () => {
     offsetInfo.ready = false
+    // Getting ready renders the popup anyway, so tell about the align info again
+    lastAlign = null
   }
   watch(placement, () => {
     resetReady()

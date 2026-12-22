@@ -1,6 +1,7 @@
 import type { Locale } from '../../../interface'
 import { clsx } from '@v-c/util'
 import { computed, defineComponent, onBeforeUnmount, onMounted, ref, shallowRef, toRaw, watch } from 'vue'
+import { getEnteredSibling } from '../../../utils/uiUtil'
 import { usePanelContext } from '../../context'
 import useScrollTo from './useScrollTo'
 
@@ -29,34 +30,42 @@ const LIST_LABEL_MAP: Record<TimeUnitType, (locale: Locale) => string | undefine
 // `en_US` → `en-US`, `sr_Cyrl_RS` → `sr-Cyrl-RS`
 const toBCP47 = (code: string) => code.replace(/_/g, '-')
 
+// Building an `Intl.NumberFormat` is far more expensive than using it, and every
+// cell of every column needs one, so keep one per locale and unit.
+const unitFormatters = new Map<string, Intl.NumberFormat>()
+
+function formatUnit(
+  value: string | number,
+  locale: Locale,
+  unit: Exclude<TimeUnitType, 'meridiem'>,
+) {
+  // `toLocaleString` only accepts a locale and options for numbers
+  if (typeof value !== 'number') {
+    return value.toLocaleString()
+  }
+
+  const code = toBCP47(locale.locale)
+  const cacheKey = `${code}|${unit}`
+  let formatter = unitFormatters.get(cacheKey)
+  if (!formatter) {
+    formatter = new Intl.NumberFormat(code, {
+      style: 'unit',
+      unit,
+      unitDisplay: 'long',
+    })
+    unitFormatters.set(cacheKey, formatter)
+  }
+  return formatter.format(value)
+}
+
 const LIST_ITEM_LABEL_MAP: Record<
   TimeUnitType,
   (value: string | number, locale: Locale) => string
 > = {
-  hour: (value, locale) =>
-    value.toLocaleString(toBCP47(locale.locale), {
-      style: 'unit',
-      unit: 'hour',
-      unitDisplay: 'long',
-    }),
-  minute: (value, locale) =>
-    value.toLocaleString(toBCP47(locale.locale), {
-      style: 'unit',
-      unit: 'minute',
-      unitDisplay: 'long',
-    }),
-  second: (value, locale) =>
-    value.toLocaleString(toBCP47(locale.locale), {
-      style: 'unit',
-      unit: 'second',
-      unitDisplay: 'long',
-    }),
-  millisecond: (value, locale) =>
-    value.toLocaleString(toBCP47(locale.locale), {
-      style: 'unit',
-      unit: 'millisecond',
-      unitDisplay: 'long',
-    }),
+  hour: (value, locale) => formatUnit(value, locale, 'hour'),
+  minute: (value, locale) => formatUnit(value, locale, 'minute'),
+  second: (value, locale) => formatUnit(value, locale, 'second'),
+  millisecond: (value, locale) => formatUnit(value, locale, 'millisecond'),
   meridiem: value => value.toString(),
 }
 
@@ -229,8 +238,10 @@ const TimeColumn = defineComponent<TimeColumnProps>(
                 onMouseenter={() => {
                   onHover(unitValue)
                 }}
-                onMouseleave={() => {
-                  onHover(null!)
+                onMouseleave={(event: MouseEvent) => {
+                  if (!getEnteredSibling(event, 'li', 'ul')) {
+                    onHover(null!)
+                  }
                 }}
                 onKeydown={onCellKeyDown}
                 data-value={unitValue}

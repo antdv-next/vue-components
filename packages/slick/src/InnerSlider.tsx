@@ -193,6 +193,8 @@ const InnerSlider = defineComponent<SlickProps>(
 
     Object.assign(state, ssrInit())
 
+    const imageClickHandlers = new WeakMap<HTMLImageElement, HTMLImageElement['onclick']>()
+
     const checkImagesLoad = () => {
       const listNode = listRef.value
       if (!listNode || typeof document === 'undefined') {
@@ -208,16 +210,19 @@ const InnerSlider = defineComponent<SlickProps>(
             onWindowResized()
           }
         }
+        // Runs after every change of the props, so skip an image that still has our handler
         if (!image.onclick) {
           image.onclick = () => image.parentElement?.focus()
+          imageClickHandlers.set(image, image.onclick)
         }
-        else {
+        else if (image.onclick !== imageClickHandlers.get(image)) {
           const prevClickHandler = image.onclick
           image.onclick = (e) => {
           // @ts-expect-error this error
             prevClickHandler(e)
             image.parentElement?.focus()
           }
+          imageClickHandlers.set(image, image.onclick)
         }
         if (!image.onload) {
           if (mergedProps.value.lazyLoad) {
@@ -767,15 +772,24 @@ const InnerSlider = defineComponent<SlickProps>(
       ro?.disconnect()
     })
 
+    // What the slides read may have changed before the user calls a method, so the render that
+    // follows has to reach their contents
+    let contentVersion = 0
+    const withContent = <T extends (...args: any[]) => any>(method: T) => ((...args) => {
+      contentVersion += 1
+      return method(...args)
+    }) as T
+
     expose<InnerSliderRef>({
-      slickPrev,
-      slickNext,
-      slickGoTo,
-      autoPlay,
-      pause,
-      play,
+      slickPrev: withContent(slickPrev),
+      slickNext: withContent(slickNext),
+      slickGoTo: withContent(slickGoTo),
+      autoPlay: withContent(autoPlay),
+      pause: withContent(pause),
+      play: withContent(play),
+      // Also called by the slider that has this one as `asNavFor`
       slideHandler,
-      changeSlide,
+      changeSlide: withContent(changeSlide),
     })
 
     return () => {
@@ -832,6 +846,7 @@ const InnerSlider = defineComponent<SlickProps>(
           : undefined,
         children: renderChildren,
         nodeRef: trackRef,
+        contentVersion,
       }
 
       let dots: any

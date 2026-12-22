@@ -5,7 +5,7 @@ import { defineComponent, ref, toRaw, watch } from 'vue'
 const PanelContent = defineComponent<CollapsePanelProps>({
   name: 'PanelContent',
   inheritAttrs: false,
-  setup(props, { slots }) {
+  setup(props) {
     const rendered = ref(props.isActive || props.forceRender)
 
     watch(
@@ -29,8 +29,7 @@ const PanelContent = defineComponent<CollapsePanelProps>({
         id,
         role,
         class: className,
-        classNames: customizeClassNames,
-        styles,
+        children,
       } = toRaw(props)
 
       return (
@@ -47,15 +46,7 @@ const PanelContent = defineComponent<CollapsePanelProps>({
           id={id}
           role={role}
         >
-          <div
-            class={classnames(
-              `${prefixCls}-body`,
-              customizeClassNames?.body,
-            )}
-            style={styles?.body}
-          >
-            {slots.default?.()}
-          </div>
+          {children}
         </div>
       )
     }

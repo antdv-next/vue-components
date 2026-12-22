@@ -1,6 +1,6 @@
 import type { Ref } from 'vue'
 import type { DefaultOptionType, InternalFieldNames, SingleValueType } from '../Cascader'
-import { toPathOptions } from '../utils/treeUtil'
+import { toPathOptionsList } from '../utils/treeUtil'
 
 export type GetMissValues = ReturnType<typeof useMissingValues>
 
@@ -12,8 +12,12 @@ export default function useMissingValues(
     const missingValues: SingleValueType[] = []
     const existsValues: SingleValueType[] = []
 
-    rawValues.forEach((valueCell) => {
-      const pathOptions = toPathOptions(valueCell, options.value, fieldNames.value)
+    if (!rawValues.length) {
+      return [existsValues, missingValues]
+    }
+
+    toPathOptionsList(rawValues, options.value, fieldNames.value).forEach((pathOptions, index) => {
+      const valueCell = rawValues[index]
       if (pathOptions.every(opt => opt.option)) {
         existsValues.push(valueCell)
       }

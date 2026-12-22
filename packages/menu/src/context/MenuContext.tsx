@@ -71,12 +71,14 @@ export interface MenuContextProps {
 const MenuContextKey: InjectionKey<Ref<MenuContextProps>> = Symbol('MenuContextKey')
 
 function mergeProps(origin: MenuContextProps, target: Partial<MenuContextProps>): MenuContextProps {
-  const clone = { ...origin }
+  // Copy descriptors: a spread would read the state getters of the root context
+  // and subscribe every level to them.
+  const clone = Object.defineProperties({}, Object.getOwnPropertyDescriptors(origin)) as MenuContextProps
 
   Object.keys(target).forEach((key) => {
     const value = (target as any)[key]
     if (value !== undefined) {
-      (clone as any)[key] = value
+      Object.defineProperty(clone, key, { value, configurable: true, enumerable: true, writable: true })
     }
   })
 

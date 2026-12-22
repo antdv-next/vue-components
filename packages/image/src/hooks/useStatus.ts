@@ -8,14 +8,23 @@ export default function useStatus(options: {
   src: Ref<string | undefined>
   fallback?: Ref<string | undefined>
   onError?: (e: Event) => void
+  /** Checking the src requests it, so nothing is checked while this is false. */
+  enabled?: Ref<boolean | undefined>
+  /** The src has failed elsewhere, so it is taken as failed until it is checked here. */
+  failed?: Ref<boolean | undefined>
 }) {
-  const { src, fallback, onError } = options
+  const { src, fallback, onError, enabled, failed } = options
 
   // Only tracks the image itself. Whether a placeholder is shown meanwhile is up to the render,
   // so that one added while the image is loading still shows up.
   const status = shallowRef<ImageStatus>('loading')
 
-  const isError = computed(() => status.value === 'error')
+  // The src was checked here and is available, even if it has failed elsewhere before
+  const isAvailable = shallowRef(false)
+
+  const isError = computed(() =>
+    status.value === 'error' || (!!failed?.value && !isAvailable.value),
+  )
 
   let imgEle: HTMLImageElement | null | undefined
 
@@ -29,6 +38,10 @@ export default function useStatus(options: {
 
   // https://github.com/react-component/image/pull/187
   watchEffect((onCleanup) => {
+    if (enabled && !enabled.value) {
+      return
+    }
+
     let isCurrentSrc = true
     let errorTimer: ReturnType<typeof setTimeout> | undefined
     isErrorFired = false
@@ -76,8 +89,11 @@ export default function useStatus(options: {
           // Missed, or still loading, or not started yet like a lazy one. No need to wait for it
           fireError()
         }
+        return
       }
-      else if (status.value === 'loading' && imgEle?.complete) {
+
+      isAvailable.value = true
+      if (status.value === 'loading' && imgEle?.complete) {
         // The load event can be missed, e.g. before hydration
         if (imgEle.naturalWidth || imgEle.naturalHeight) {
           status.value = 'normal'
@@ -104,6 +120,7 @@ export default function useStatus(options: {
     () => src.value,
     () => {
       status.value = 'loading'
+      isAvailable.value = false
     },
   )
 

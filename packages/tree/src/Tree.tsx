@@ -355,6 +355,8 @@ const Tree = defineComponent<TreeProps>(
       rawHalfCheckedKeys.value = parsed?.halfCheckedKeys || []
     })
 
+    const hasTreeEntity = computed(() => Object.keys(keyEntities.value).some(key => key !== MOTION_KEY))
+
     const mergedChecked = computed(() => {
       if (!mergedCheckable.value) {
         return { checkedKeys: [], halfCheckedKeys: [] }
@@ -366,8 +368,7 @@ const Tree = defineComponent<TreeProps>(
       if (!mergedCheckStrictly.value) {
         // Skip conduct check when tree data not ready to avoid warning:
         // `Tree missing follow keys: ...`
-        const hasTreeEntity = Object.keys(keyEntities.value || {}).some(key => key !== MOTION_KEY)
-        if (hasTreeEntity) {
+        if (hasTreeEntity.value) {
           const conductKeys = conductCheck(checkedKeysValue, true, keyEntities.value)
           checkedKeysValue = conductKeys.checkedKeys
           halfCheckedKeysValue = conductKeys.halfCheckedKeys

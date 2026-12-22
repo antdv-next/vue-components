@@ -347,7 +347,7 @@ const Input = defineComponent<
       }
 
       const otherProps = omit(
-        props as any,
+        toRaw(props) as any,
         [
           'prefixCls',
           'onPressEnter',

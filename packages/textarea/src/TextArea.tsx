@@ -286,6 +286,30 @@ const TextArea = defineComponent<TextAreaProps>(
         onCompositionstart: onInternalCompositionStart,
         onCompositionend: onInternalCompositionEnd,
       }
+      // Read here and not in the slot below, which would track every prop for `BaseInput`
+      const resizableProps = omit(toRaw(props), [
+        'suffix',
+        'classNames',
+        'styles',
+        'prefixCls',
+        'allowClear',
+        'autoSize',
+        'showCount',
+        'disabled',
+        'hidden',
+        'readOnly',
+        'onClear',
+        'maxLength',
+        'onResize',
+        'onChange',
+        'onInput',
+        'onKeydown',
+        'onPressEnter',
+        'onFocus',
+        'onBlur',
+        'changeOnComposing',
+        'valueModifiers',
+      ])
       return (
         <BaseInput
           ref={holderRef}
@@ -319,29 +343,7 @@ const TextArea = defineComponent<TextAreaProps>(
         >
           <ResizableTextArea
             {...restAttrs}
-            {...omit(props, [
-              'suffix',
-              'classNames',
-              'styles',
-              'prefixCls',
-              'allowClear',
-              'autoSize',
-              'showCount',
-              'disabled',
-              'hidden',
-              'readOnly',
-              'onClear',
-              'maxLength',
-              'onResize',
-              'onChange',
-              'onInput',
-              'onKeydown',
-              'onPressEnter',
-              'onFocus',
-              'onBlur',
-              'changeOnComposing',
-              'valueModifiers',
-            ])}
+            {...resizableProps}
             autoSize={autoSize}
             maxLength={maxLength}
             valueModifiers={valueModifiers.value}

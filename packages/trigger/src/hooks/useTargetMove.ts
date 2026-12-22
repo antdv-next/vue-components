@@ -31,6 +31,9 @@ const DRAG_IDLE_FRAMES = 600
  * bring it back when something might move the target again. A popup that is
  * merely open costs nothing, and while a transition really is running the
  * browser is laying out every frame regardless.
+ *
+ * Returns a function for callers that already re-align the current movement
+ * (scroll), so that the next sample does not align it a second time.
  */
 export default function useTargetMove(
   open: Ref<boolean>,
@@ -38,6 +41,8 @@ export default function useTargetMove(
   onAlign: VoidFunction,
   mobile?: Ref<boolean | undefined>,
 ) {
+  let syncBaseline: VoidFunction | undefined
+
   watch(
     [open, target, mobile ?? open],
     (_value, _oldValue, onCleanup) => {
@@ -68,17 +73,20 @@ export default function useTargetMove(
       let idle = 0
       let dragging = false
 
-      const sample = () => {
+      const updateBaseline = () => {
         const { left, top } = targetElement.getBoundingClientRect()
+        const moved = left !== lastX || top !== lastY
+        lastX = left
+        lastY = top
+        return moved
+      }
 
+      const sample = () => {
         if (lastX === null) {
           // First sample only establishes the baseline.
-          lastX = left
-          lastY = top
+          updateBaseline()
         }
-        else if (left !== lastX || top !== lastY) {
-          lastX = left
-          lastY = top
+        else if (updateBaseline()) {
           idle = 0
           onAlign()
         }
@@ -123,11 +131,19 @@ export default function useTargetMove(
 
       rearm()
 
+      // A parked loop has no baseline to protect, and must not cost a rect read.
+      syncBaseline = () => {
+        if (rafId !== undefined && lastX !== null && updateBaseline()) {
+          idle = 0
+        }
+      }
+
       listeners.forEach(([node, type, handler]) => {
         node?.addEventListener(type, handler, { capture: true, passive: true })
       })
 
       onCleanup(() => {
+        syncBaseline = undefined
         if (rafId !== undefined) {
           win.cancelAnimationFrame(rafId)
         }
@@ -138,4 +154,6 @@ export default function useTargetMove(
     },
     { flush: 'post', immediate: true },
   )
+
+  return () => syncBaseline?.()
 }

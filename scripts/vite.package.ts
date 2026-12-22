@@ -95,7 +95,7 @@ export function definePackageConfig({ entries: entryPatterns, external: extraExt
       vue(),
       vueJsx(),
       tsxResolveTypes({
-        defaultPropsToUndefined: true,
+        defaultPropsToUndefined: ['Boolean'],
       }),
       dts({
         entryRoot: paths.inputDir,

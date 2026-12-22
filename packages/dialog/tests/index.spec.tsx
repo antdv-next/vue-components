@@ -206,4 +206,28 @@ describe('@v-c/dialog', () => {
       expect(wrapper.find('[role="dialog"]').attributes('aria-labelledby')).toBeUndefined()
     })
   })
+
+  it('keeps updating a dialog nested in the content of a closed one', async () => {
+    const Demo = (props: { outer: boolean, inner: boolean }) => (
+      <Dialog visible={props.outer} wrapClassName="outer">
+        <Dialog visible={props.inner} wrapClassName="inner">inner</Dialog>
+      </Dialog>
+    )
+    Demo.props = ['outer', 'inner']
+    const wrapper = mount(Demo, {
+      props: { outer: true, inner: false },
+      global: { stubs: { transition: false } },
+    })
+    await flushDialog()
+
+    await wrapper.setProps({ outer: false, inner: true })
+    await flushDialog()
+    expect(document.querySelector<HTMLElement>('.outer')!.style.display).toBe('none')
+    expect(document.querySelector<HTMLElement>('.inner')!.style.display).toBe('')
+
+    await wrapper.setProps({ inner: false })
+    await flushDialog()
+    expect(document.querySelector<HTMLElement>('.inner')!.style.display).toBe('none')
+    wrapper.unmount()
+  })
 })

@@ -11,7 +11,12 @@ export type Items = Omit<PreviewImageElementProps & { id?: string }, 'canPreview
  */
 export default function usePreviewItems(
   items?: Ref<PreviewGroupProps['items'] | undefined>,
-): [items: Ref<Items>, registerImage: RegisterImage, fromItems: Ref<boolean>] {
+): [
+  items: Ref<Items>,
+  registerImage: RegisterImage,
+  fromItems: Ref<boolean>,
+  isSrcFailed: (src?: string) => boolean,
+] {
   // Context collection image data
   const images = shallowRef<Record<string, PreviewImageElementProps>>({})
 
@@ -58,5 +63,8 @@ export default function usePreviewItems(
     }, [])
   })
 
-  return [mergedItems, registerImage, computed(() => !!items?.value)]
+  const isSrcFailed = (src?: string) =>
+    Object.values(images.value).some(({ data, failed }) => failed && data.src === src)
+
+  return [mergedItems, registerImage, computed(() => !!items?.value), isSrcFailed]
 }

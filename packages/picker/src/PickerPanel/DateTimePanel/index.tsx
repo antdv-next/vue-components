@@ -34,14 +34,16 @@ const DateTimePanel = defineComponent<SharedPanelProps>(
       }
 
       const datePanelProps = {
-        ...omit(props, ['onSelect', 'onHover']),
+        ...omit(toRaw(props), ['onSelect', 'onHover']),
         onSelect: onDateSelect,
         onHover: onDateHover,
       }
+      // A copy, since a vnode must not share the props object of this instance
+      const timePanelProps = { ...toRaw(props) }
       return (
         <div class={panelPrefixCls}>
           <DatePanel {...datePanelProps} />
-          <TimePanel {...props} />
+          <TimePanel {...timePanelProps} />
         </div>
       )
     }

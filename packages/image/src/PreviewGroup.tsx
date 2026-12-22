@@ -57,12 +57,14 @@ const PreviewGroup = defineComponent<PreviewGroupProps>(
     const canPreview = computed(() => props.preview !== false && props.preview !== null)
 
     // ========================== Items ===========================
-    const [mergedItems, register, fromItems] = usePreviewItems(toRef(props, 'items'))
+    const [mergedItems, register, fromItems, isSrcFailed] = usePreviewItems(toRef(props, 'items'))
 
     // ========================= Preview ==========================
     const [current, setCurrent] = useMergedState<number>(0, {
       value: previewCurrent as any,
     })
+
+    const srcFailed = computed(() => isSrcFailed(mergedItems.value[current.value]?.data.src))
 
     const keepOpenIndex = shallowRef(false)
 
@@ -168,6 +170,7 @@ const PreviewGroup = defineComponent<PreviewGroupProps>(
             mousePosition={mousePosition.value}
             imgCommonProps={imgCommonProps}
             src={src}
+            srcFailed={srcFailed.value}
             fallback={props.fallback}
             icons={props.icons}
             current={current.value}

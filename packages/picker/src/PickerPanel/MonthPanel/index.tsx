@@ -101,7 +101,7 @@ const MonthPanel = defineComponent<SharedPanelProps>(
           </PanelHeader>
 
           <PanelBody
-            {...props}
+            {...toRaw(props)}
             disabledDate={mergedDisabledDate}
             titleFormat={locale.fieldMonthFormat}
             colNum={3}

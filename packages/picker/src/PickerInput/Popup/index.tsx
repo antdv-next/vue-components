@@ -229,9 +229,9 @@ const Popup = defineComponent<PopupProps>(
             onHover={onPresetHover}
           />
           <div>
-            <PopupPanel {...props} value={popupPanelValue.value} />
+            <PopupPanel {...toRaw(props)} value={popupPanelValue.value} />
             <Footer
-              {...omit(props, ['onSubmit'])}
+              {...omit(toRaw(props), ['onSubmit'])}
               showNow={multiple ? false : showNow}
               invalid={disableSubmit.value}
               onSubmit={onFooterSubmit}

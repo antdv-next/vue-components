@@ -13,7 +13,7 @@ export default defineConfig({
   plugins: [
     vue(),
     VueJsxAutoProps({
-      defaultPropsToUndefined: true,
+      defaultPropsToUndefined: ['Boolean'],
     }),
     vueJsx(),
   ],
