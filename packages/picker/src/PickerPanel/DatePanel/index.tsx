@@ -8,6 +8,7 @@ import {
   isSameMonth,
   WEEK_DAY_COUNT,
 } from '../../utils/dateUtil'
+import { isEnteringEnabledCell } from '../../utils/uiUtil'
 import { providePanelContext, useInfo, useSharedPanelContext } from '../context'
 import PanelBody from '../PanelBody'
 import PanelHeader from '../PanelHeader'
@@ -78,8 +79,8 @@ const DatePanel = defineComponent<DatePanelProps>(
                     onHover?.(date)
                   }
                 }}
-                onMouseleave={() => {
-                  if (!disabled) {
+                onMouseleave={(event: MouseEvent) => {
+                  if (!disabled && !isEnteringEnabledCell(event, cellPrefixCls)) {
                     onHover?.(null)
                   }
                 }}

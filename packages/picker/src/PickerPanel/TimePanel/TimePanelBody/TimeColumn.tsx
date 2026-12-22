@@ -1,6 +1,7 @@
 import type { Locale } from '../../../interface'
 import { clsx } from '@v-c/util'
 import { computed, defineComponent, onBeforeUnmount, onMounted, ref, shallowRef, toRaw, watch } from 'vue'
+import { getEnteredSibling } from '../../../utils/uiUtil'
 import { usePanelContext } from '../../context'
 import useScrollTo from './useScrollTo'
 
@@ -237,8 +238,10 @@ const TimeColumn = defineComponent<TimeColumnProps>(
                 onMouseenter={() => {
                   onHover(unitValue)
                 }}
-                onMouseleave={() => {
-                  onHover(null!)
+                onMouseleave={(event: MouseEvent) => {
+                  if (!getEnteredSibling(event, 'li', 'ul')) {
+                    onHover(null!)
+                  }
                 }}
                 onKeydown={onCellKeyDown}
                 data-value={unitValue}

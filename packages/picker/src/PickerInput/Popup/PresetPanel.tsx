@@ -1,5 +1,6 @@
 import type { ValueDate } from '../../interface'
 import { defineComponent, toRaw } from 'vue'
+import { getEnteredSibling } from '../../utils/uiUtil'
 
 export interface PresetPanelProps<ValueType extends object = any> {
   prefixCls: string | undefined
@@ -33,8 +34,10 @@ const PresetPanel = defineComponent(<ValueType extends object = any>(
               onMouseenter={() => {
                 onHover(executeValue<ValueType>(value))
               }}
-              onMouseleave={() => {
-                onHover(null)
+              onMouseleave={(event: MouseEvent) => {
+                if (!getEnteredSibling(event, 'li', 'ul')) {
+                  onHover(null)
+                }
               }}
             >
               {label}
