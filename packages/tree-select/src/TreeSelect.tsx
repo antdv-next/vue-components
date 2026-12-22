@@ -472,7 +472,19 @@ const TreeSelect = defineComponent<TreeSelectProps>({
       }))
     })
 
-    const [cachedDisplayValues] = useCache(displayValues)
+    // Props of BaseSelect which are not declared here come with the attrs
+    const hasCustomTag = () => [
+      (props as any).tagRender,
+      (props as any).removeIcon,
+      attrs.tagRender,
+      attrs.removeIcon,
+      attrs['tag-render'],
+      attrs['remove-icon'],
+    ].some(render => typeof render === 'function')
+
+    // A tag updates only when it gets another object. Custom renders always get
+    // a new one, they may read state that is not reactive.
+    const [cachedDisplayValues] = useCache(displayValues, () => !hasCustomTag())
 
     // ========================== MaxCount ==========================
     const mergedMaxCount = computed(() => {
