@@ -372,6 +372,11 @@ export default function useAlign(
         }
       }
       const rawPopupRect = popupElement.getBoundingClientRect()
+      // `popupComputedStyle` is live: read it while the popup is still parked,
+      // together with the rect. Back at its real position an auto width shrinks
+      // to the room left there, and comparing that width with the parked rect
+      // would look like an ancestor scale.
+      const { height, width, transform, transformOrigin } = popupComputedStyle
       const {
         clientWidth,
         clientHeight,
@@ -437,10 +442,6 @@ export default function useAlign(
 
       popupElement.parentElement?.removeChild(placeholderElement)
 
-      // Use the same logic as React version:
-      // Get popup dimensions from getBoundingClientRect and computedStyle
-      const { height, width } = popupComputedStyle
-
       // React aligns in rc-motion's prepare phase, before motion start classes
       // apply their transform, and React re-renders interrupted motions back
       // to a clean className. Vue's <Transition> mutates classes imperatively,
@@ -448,7 +449,7 @@ export default function useAlign(
       // scaleY(0.8) keyframe, or classes stuck by an interrupted enter) while
       // we measure. Map the rects back to layout space so only ancestor
       // transforms remain in the scale compensation below.
-      const selfTransform = getSelfTransform(popupComputedStyle.transform)
+      const selfTransform = getSelfTransform(transform)
       // Only usable as a fallback when the rect collapsed; `auto` (an unrendered
       // popup) parses to NaN and is rejected so the bail below still applies.
       const layoutSize = {
@@ -469,7 +470,7 @@ export default function useAlign(
         popupRect = unscaleSelfRect(
           popupRect,
           selfTransform,
-          popupComputedStyle.transformOrigin,
+          transformOrigin,
           layoutSize,
         )
         const mirror = unscaleSelfRect(
@@ -480,7 +481,7 @@ export default function useAlign(
             height: rawPopupMirrorRect.height,
           },
           selfTransform,
-          popupComputedStyle.transformOrigin,
+          transformOrigin,
           layoutSize,
         )
         popupMirrorRect = {

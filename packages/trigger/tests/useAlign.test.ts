@@ -706,4 +706,76 @@ describe('useAlign', () => {
     expect(viewport.width - offsetR.value - popupWidth).toBeCloseTo(66, 6)
     expect(viewport.height - offsetB.value - popupHeight).toBeCloseTo(105, 6)
   })
+
+  it('does not take an auto width shrunk at the real position for a scale', async () => {
+    // An absolute popup without a fixed width shrinks to the room between its
+    // `left` and the container edge. Measured at `left: 0` it is 60px wide,
+    // while at its real position near the right edge only 50px are left.
+    const { element: target } = createRectElement({ x: 150, y: 20, width: 40, height: 20 })
+
+    const naturalWidth = 60
+    const popup = document.createElement('div')
+    popup.style.position = 'absolute'
+    popup.style.left = '150px'
+    popup.style.top = '44px'
+
+    const isMirrored = () => popup.style.left === 'auto'
+    const getWidth = () => Math.min(
+      naturalWidth,
+      viewport.width - (isMirrored() ? 0 : Number.parseFloat(popup.style.left)),
+    )
+    Object.defineProperty(popup, 'getBoundingClientRect', {
+      configurable: true,
+      value: () => new DOMRect(
+        isMirrored() ? viewport.width - getWidth() : Number.parseFloat(popup.style.left),
+        isMirrored() ? viewport.height - 30 : Number.parseFloat(popup.style.top),
+        getWidth(),
+        30,
+      ),
+    })
+    Object.defineProperty(popup, 'offsetWidth', { configurable: true, get: getWidth })
+    Object.defineProperty(popup, 'offsetHeight', { configurable: true, get: () => 30 })
+    // The real `getComputedStyle` result is live as well
+    setMockComputedStyle(popup)
+    Object.defineProperty((popup as any).__vcComputedStyle, 'width', {
+      get: () => `${getWidth()}px`,
+    })
+
+    document.body.appendChild(target)
+    document.body.appendChild(popup)
+
+    const placements: BuildInPlacements = {
+      bottomLeft: {
+        points: ['tl', 'bl'],
+        offset: [0, 4],
+        overflow: {},
+      },
+    }
+
+    scope = effectScope()
+    let result!: ReturnType<typeof useAlign>
+    scope.run(() => {
+      result = useAlign(
+        ref(true),
+        shallowRef(popup),
+        shallowRef(target),
+        ref('bottomLeft'),
+        ref(placements),
+        ref(),
+        undefined,
+        ref(false),
+      )
+    })
+
+    await nextTick()
+    await runAlign(result[10])
+
+    const [ready, offsetX, offsetY, , , arrowX, , scaleX, scaleY] = result
+    expect(ready.value).toBe(true)
+    expect(scaleX.value).toBe(1)
+    expect(scaleY.value).toBe(1)
+    expect(offsetX.value).toBe(150)
+    expect(offsetY.value).toBe(44)
+    expect(arrowX.value).toBe(20)
+  })
 })
