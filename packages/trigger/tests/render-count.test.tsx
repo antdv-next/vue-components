@@ -38,13 +38,11 @@ describe('open popup render count', () => {
 
   it('does not render again when a scroll leaves the alignment unchanged', async () => {
     const popup = vi.fn(() => h('span', 'popup'))
-    const onPopupAlign = vi.fn()
     wrapper = mount(Trigger as any, {
       attachTo: document.body,
       props: {
         popupVisible: true,
         popup,
-        onPopupAlign,
         popupPlacement: 'top',
         builtinPlacements: { top: { points: ['bc', 'tc'], offset: [0, -4], overflow: { adjustY: true } } },
       },
@@ -52,16 +50,18 @@ describe('open popup render count', () => {
     })
     await flush()
     popup.mockClear()
-    onPopupAlign.mockClear()
+    // Every align suppresses the transitions of the popup once
+    const popupStyle = document.querySelector<HTMLElement>('.vc-trigger-popup')!.style
+    const setProperty = vi.spyOn(popupStyle, 'setProperty')
 
     for (let i = 0; i < 5; i += 1) {
       window.dispatchEvent(new Event('scroll'))
       await flush()
     }
-    expect(onPopupAlign).toHaveBeenCalledTimes(5)
+    expect(setProperty.mock.calls.filter(([, value]) => value === 'none')).toHaveLength(5)
     expect(popup).not.toHaveBeenCalled()
     // Transitions suppressed for measuring come back without a render
-    expect(document.querySelector<HTMLElement>('.vc-trigger-popup')!.style.transitionProperty).toBe('')
+    expect(popupStyle.transitionProperty).toBe('')
 
     const target = wrapper.find('button').element
     target.getBoundingClientRect = () => new DOMRect(30, 40, 10, 10)
@@ -69,6 +69,30 @@ describe('open popup render count', () => {
     await flush()
     expect(popup).toHaveBeenCalled()
     expect(document.querySelector<HTMLElement>('.vc-trigger-popup')!.style.left).toBe('35px')
+  })
+
+  it('follows a placement that is changed in place', async () => {
+    const placement = { points: ['tl', 'bl'] }
+    wrapper = mount(Trigger as any, {
+      attachTo: document.body,
+      props: {
+        popupVisible: true,
+        popup: 'popup',
+        arrow: true,
+        popupPlacement: 'custom',
+        builtinPlacements: { custom: placement },
+      },
+      slots: { default: () => h('button') },
+    })
+    await flush()
+    const arrow = document.querySelector<HTMLElement>('.vc-trigger-popup-arrow')!
+    expect(arrow.style.top).toBe('0px')
+
+    placement.points = ['bl', 'tl']
+    window.dispatchEvent(new Event('scroll'))
+    await flush()
+    expect(arrow.style.top).toBe('')
+    expect(arrow.style.bottom).toBe('0px')
   })
 
   it('aligns once per scroll frame while the target is being sampled', async () => {

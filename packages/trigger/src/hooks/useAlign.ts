@@ -8,7 +8,7 @@ import type {
 } from '../interface'
 import { isDOM } from '@v-c/util/dist/Dom/findDOMNode'
 import isVisible from '@v-c/util/dist/Dom/isVisible'
-import { computed, nextTick, reactive, ref, shallowRef, toRaw, toRefs, watch } from 'vue'
+import { computed, nextTick, reactive, ref, shallowRef, toRefs, watch } from 'vue'
 import { collectScroller, getVisibleArea, getWin, toNum } from '../util'
 
 type Rect = Record<'x' | 'y' | 'width' | 'height', number>
@@ -245,6 +245,10 @@ export default function useAlign(
   let cacheTargetRect: any = null
 
   let cacheScale: any = null
+
+  // Last align info built here. Never the caller's own placement object, which
+  // may be changed in place and would then always equal the next one.
+  let lastAlign: AlignType | null = null
 
   // ====================== Transitions ======================
   // The inline `transition-property` the popup had before we suppressed it.
@@ -913,7 +917,9 @@ export default function useAlign(
       const offsetY4Bottom = popupMirrorRect.bottom - popupRect.y - (nextOffsetY + popupRect.height)
       // Keep the previous object when it says the same, or every scroll event
       // would re-render the popup without moving it.
-      const prevAlign = toRaw(toRaw(offsetInfo).align)
+      if (!lastAlign || !isSameAlign(lastAlign, nextAlignInfo)) {
+        lastAlign = nextAlignInfo
+      }
       // Divide by scale (same as React version)
       const nextOffsetInfo = {
         ready: true,
@@ -925,7 +931,7 @@ export default function useAlign(
         arrowY: nextArrowY / scaleY,
         scaleX,
         scaleY,
-        align: isSameAlign(prevAlign, nextAlignInfo) ? prevAlign : nextAlignInfo,
+        align: lastAlign,
       }
       Object.assign(offsetInfo, nextOffsetInfo)
       // The offsets reach the popup's style in the render this schedules
