@@ -262,7 +262,11 @@ export default function useOffset(
     return values[valueIndex]
   }
 
-  /** Same as `offsetValue` but return `changed` mark to tell value changed */
+  /**
+   * Same as `offsetValue` but return `changed` mark to tell value moved in the direction of
+   * `offset`. Only then may the callers go on: beyond the range (a mark can be outside of it)
+   * `offsetValue` turns back to `min` or `max`, from where it would take the same way again.
+   */
   const offsetChangedValue = (
     values: number[],
     offset: number,
@@ -273,7 +277,7 @@ export default function useOffset(
     const nextValue = offsetValue(values, offset, valueIndex, mode)
     return {
       value: nextValue,
-      changed: nextValue !== originValue,
+      changed: offset < 0 ? nextValue < originValue : nextValue > originValue,
     }
   }
 
