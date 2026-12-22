@@ -516,6 +516,10 @@ const TreeSelect = defineComponent<TreeSelectProps>({
           return
         }
 
+        // `onChange` needs the values before this change, `setInternalValue` replaces them at once
+        const prevLabeledValues = rawLabeledValues.value
+        const prevHalfLabeledValues = rawHalfLabeledValues.value
+
         const labeledValues = convert2LabelValues(newRawValues as any)
         setInternalValue(labeledValues)
 
@@ -542,13 +546,13 @@ const TreeSelect = defineComponent<TreeSelectProps>({
 
           // We need fill half check back
           if (props.treeCheckStrictly) {
-            const halfValues = rawHalfLabeledValues.value.filter(item => !eventValues.includes(item.value as any))
+            const halfValues = prevHalfLabeledValues.filter(item => !eventValues.includes(item.value as any))
             returnRawValues = [...returnRawValues, ...halfValues]
           }
 
           const returnLabeledValues = convert2LabelValues(returnRawValues as any)
           const additionalInfo: any = {
-            preValue: rawLabeledValues.value,
+            preValue: prevLabeledValues,
             triggerValue,
           }
 
