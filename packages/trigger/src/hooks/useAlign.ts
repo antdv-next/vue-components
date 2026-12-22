@@ -372,6 +372,11 @@ export default function useAlign(
         }
       }
       const rawPopupRect = popupElement.getBoundingClientRect()
+      // `popupComputedStyle` is live: read it while the popup is still parked,
+      // together with the rect. Back at its real position an auto width shrinks
+      // to the room left there, and comparing that width with the parked rect
+      // would look like an ancestor scale.
+      const { height, width, transform, transformOrigin } = popupComputedStyle
       const {
         clientWidth,
         clientHeight,
@@ -437,10 +442,6 @@ export default function useAlign(
 
       popupElement.parentElement?.removeChild(placeholderElement)
 
-      // Use the same logic as React version:
-      // Get popup dimensions from getBoundingClientRect and computedStyle
-      const { height, width } = popupComputedStyle
-
       // React aligns in rc-motion's prepare phase, before motion start classes
       // apply their transform, and React re-renders interrupted motions back
       // to a clean className. Vue's <Transition> mutates classes imperatively,
@@ -448,7 +449,7 @@ export default function useAlign(
       // scaleY(0.8) keyframe, or classes stuck by an interrupted enter) while
       // we measure. Map the rects back to layout space so only ancestor
       // transforms remain in the scale compensation below.
-      const selfTransform = getSelfTransform(popupComputedStyle.transform)
+      const selfTransform = getSelfTransform(transform)
       // Only usable as a fallback when the rect collapsed; `auto` (an unrendered
       // popup) parses to NaN and is rejected so the bail below still applies.
       const layoutSize = {
@@ -469,7 +470,7 @@ export default function useAlign(
         popupRect = unscaleSelfRect(
           popupRect,
           selfTransform,
-          popupComputedStyle.transformOrigin,
+          transformOrigin,
           layoutSize,
         )
         const mirror = unscaleSelfRect(
@@ -480,7 +481,7 @@ export default function useAlign(
             height: rawPopupMirrorRect.height,
           },
           selfTransform,
-          popupComputedStyle.transformOrigin,
+          transformOrigin,
           layoutSize,
         )
         popupMirrorRect = {
@@ -489,8 +490,8 @@ export default function useAlign(
         }
       }
 
-      const popupHeight = popupRect.height
-      const popupWidth = popupRect.width
+      let popupHeight = popupRect.height
+      let popupWidth = popupRect.width
 
       // Calculate scale
       const scaleX = (cache && cacheScale)
@@ -824,6 +825,44 @@ export default function useAlign(
         flatPoints(nextPoints[0]),
         flatPoints(nextPoints[1]),
       ]
+
+      // ============================ Room =============================
+      // Placed by `left` with its right edge on the target, an auto width can
+      // find more room than at the measuring position (`left: 0`) and grow. In a
+      // container narrower than the popup it would then cover the target, so
+      // align the full size instead. Only do so if the popup keeps that size
+      // there and stays in view.
+      const dynamicInset = placementInfo.dynamicInset || (placementInfo as any)._experimental?.dynamicInset
+      if (nextPoints[0][1] === 'r' && !dynamicInset) {
+        const measureAt = (left: string) => {
+          popupElement.style.left = left
+          const rect = popupElement.getBoundingClientRect()
+          return selfTransform
+            ? unscaleSelfRect(rect, selfTransform, transformOrigin, {
+                width: toNum(parseFloat(popupComputedStyle.width), 0),
+                height: toNum(parseFloat(popupComputedStyle.height), 0),
+              })
+            : rect
+        }
+
+        popupElement.style.right = 'auto'
+        if (measureAt(`${nextOffsetX / scaleX}px`).width - popupWidth > 1) {
+          const fullSize = measureAt('-1000vw')
+          const fullOffsetX = nextOffsetX - (fullSize.width - popupWidth)
+          if (
+            popupRect.x + fullOffsetX >= adjustCheckVisibleArea.left
+            && Math.abs(measureAt(`${fullOffsetX / scaleX}px`).width - fullSize.width) < 1
+          ) {
+            const ratioY = { t: 0, c: 0.5, b: 1 }[nextPoints[0][0]] ?? 0
+            nextOffsetX = fullOffsetX
+            nextOffsetY -= (fullSize.height - popupHeight) * ratioY
+            popupWidth = popupRect.width = fullSize.width
+            popupHeight = popupRect.height = fullSize.height
+          }
+        }
+        popupElement.style.left = originLeft
+        popupElement.style.right = originRight
+      }
 
       // ============================ Shift ============================
       syncNextPopupPosition()

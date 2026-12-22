@@ -101,6 +101,19 @@ function isMovingInRow(event?: MouseEvent) {
   return !!row && target instanceof Node && target !== row && row.contains(target)
 }
 
+/**
+ * For `onMouseEnter` / `onMouseLeave`, the names React uses: to Vue they are not the native
+ * events. It does call `onMouseenter` / `onMouseleave`, which are spread onto the cell.
+ */
+function callHandler(handler: any, event: MouseEvent) {
+  if (Array.isArray(handler)) {
+    handler.forEach(fn => fn?.(event))
+  }
+  else {
+    handler?.(event)
+  }
+}
+
 interface CellContent {
   rawChildNode: any
   legacyCellProps: CellType<any> | undefined
@@ -451,8 +464,7 @@ const Cell = defineComponent<CellProps<any>>({
         if (record) {
           onHover(index!, index! + mergedHoverRowSpan - 1)
         }
-        const onMouseEnterHandler = additionalProps.onMouseEnter || additionalProps.onMouseenter
-        onMouseEnterHandler?.(event)
+        callHandler(additionalProps.onMouseEnter, event)
       }
 
       const onMouseLeave = (event: MouseEvent) => {
@@ -462,8 +474,7 @@ const Cell = defineComponent<CellProps<any>>({
           // chance to: a deferred reset is dropped by the next `onHover`.
           onHover(-1, -1, isMovingInRow(event))
         }
-        const onMouseLeaveHandler = additionalProps.onMouseLeave || additionalProps.onMouseleave
-        onMouseLeaveHandler?.(event)
+        callHandler(additionalProps.onMouseLeave, event)
       }
 
       if (mergedColSpan === 0 || mergedRowSpan === 0) {
