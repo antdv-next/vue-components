@@ -193,6 +193,8 @@ const InnerSlider = defineComponent<SlickProps>(
 
     Object.assign(state, ssrInit())
 
+    const imageClickHandlers = new WeakMap<HTMLImageElement, HTMLImageElement['onclick']>()
+
     const checkImagesLoad = () => {
       const listNode = listRef.value
       if (!listNode || typeof document === 'undefined') {
@@ -208,16 +210,19 @@ const InnerSlider = defineComponent<SlickProps>(
             onWindowResized()
           }
         }
+        // Runs after every change of the props, so skip an image that still has our handler
         if (!image.onclick) {
           image.onclick = () => image.parentElement?.focus()
+          imageClickHandlers.set(image, image.onclick)
         }
-        else {
+        else if (image.onclick !== imageClickHandlers.get(image)) {
           const prevClickHandler = image.onclick
           image.onclick = (e) => {
           // @ts-expect-error this error
             prevClickHandler(e)
             image.parentElement?.focus()
           }
+          imageClickHandlers.set(image, image.onclick)
         }
         if (!image.onload) {
           if (mergedProps.value.lazyLoad) {
