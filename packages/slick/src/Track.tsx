@@ -137,7 +137,7 @@ function cloneSlide(slide: VNode, props?: Record<string, any>) {
 
 // Passed as a prop, so a slide that only moves or changes its state leaves what is mounted
 // here alone.
-const SlideContent = defineComponent<{ content?: any, version?: number }>({
+const SlideContent = defineComponent<{ content?: any, version?: string }>({
   name: 'SlideContent',
   props: ['content', 'version'] as any,
   inheritAttrs: false,
@@ -152,7 +152,7 @@ interface RenderedContent {
 function renderSlides(
   spec: TrackProps,
   prevContents: Map<PropertyKey, RenderedContent>,
-  contentVersion: number,
+  contentVersion: string,
 ) {
   let key = 0
   const contents = new Map<PropertyKey, RenderedContent>()
@@ -303,7 +303,7 @@ const Track = defineComponent<TrackProps>((props) => {
     if (isContentChanged) {
       contentVersion += 1
     }
-    const rendered = renderSlides(props, contents, contentVersion)
+    const rendered = renderSlides(props, contents, `${props.contentVersion}-${contentVersion}`)
     isContentChanged = !isFirstRender && (
       rendered.contents.size !== contents.size
       || [...rendered.contents].some(([key, { source }]) => contents.get(key)?.source !== source)
