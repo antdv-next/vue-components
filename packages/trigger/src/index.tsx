@@ -773,8 +773,11 @@ export function generateTrigger(PortalComponent: any = Portal) {
             isMobile,
           )
 
-          useWatch(effectOpen, targetEle as any, popupEle as any, triggerAlign, onScroll)
-          useTargetMove(effectOpen, alignTarget as any, triggerAlign, isMobile)
+          const syncTargetMove = useTargetMove(effectOpen, alignTarget as any, triggerAlign, isMobile)
+          useWatch(effectOpen, targetEle as any, popupEle as any, triggerAlign, () => {
+            syncTargetMove()
+            onScroll()
+          })
           watch(
             [mousePos, () => props.popupPlacement],
             async () => {

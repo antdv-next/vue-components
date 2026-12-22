@@ -70,4 +70,35 @@ describe('open popup render count', () => {
     expect(popup).toHaveBeenCalled()
     expect(document.querySelector<HTMLElement>('.vc-trigger-popup')!.style.left).toBe('35px')
   })
+
+  it('aligns once per scroll frame while the target is being sampled', async () => {
+    const onPopupAlign = vi.fn()
+    wrapper = mount(Trigger as any, {
+      attachTo: document.body,
+      props: { popupVisible: true, popup: 'popup', onPopupAlign },
+      slots: { default: () => h('button') },
+    })
+    await flush()
+
+    const target = wrapper.find('button').element
+    let top = 0
+    target.getBoundingClientRect = () => new DOMRect(0, top, 10, 10)
+    document.dispatchEvent(new Event('transitionrun', { bubbles: true }))
+    await flush()
+    onPopupAlign.mockClear()
+
+    const frame = () => new Promise(resolve => requestAnimationFrame(resolve))
+    for (let i = 0; i < 10; i += 1) {
+      top += 5
+      window.dispatchEvent(new Event('scroll'))
+      await frame()
+    }
+    await frame()
+    expect(onPopupAlign).toHaveBeenCalledTimes(10)
+
+    // Moves without a scroll are still followed
+    top += 5
+    await flush()
+    expect(onPopupAlign).toHaveBeenCalledTimes(11)
+  })
 })

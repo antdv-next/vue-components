@@ -259,4 +259,47 @@ describe('useTargetMove', () => {
     expect(pointAlign).not.toHaveBeenCalled()
     expect(mobileAlign).not.toHaveBeenCalled()
   })
+
+  it('does not align a movement the caller has synced, yet keeps following the target', async () => {
+    const { element, moveTo } = createTarget(50, 100)
+    const onAlign = vi.fn()
+    let sync!: VoidFunction
+
+    scope = effectScope()
+    scope.run(() => {
+      sync = useTargetMove(ref(true), shallowRef(element) as any, onAlign)
+    })
+    await frames(2)
+
+    // Longer than the idle cutoff: a synced movement keeps the loop alive too
+    for (let i = 0; i < 30; i += 1) {
+      moveTo(50, 100 + i)
+      sync()
+      await frames(1)
+    }
+    expect(onAlign).not.toHaveBeenCalled()
+
+    moveTo(400, 100)
+    await frames(2)
+    expect(onAlign).toHaveBeenCalledTimes(1)
+  })
+
+  it('does not read the rect for a sync while parked or closed', async () => {
+    const { element } = createTarget(50, 100)
+    const open = ref(true)
+    let sync!: VoidFunction
+
+    scope = effectScope()
+    scope.run(() => {
+      sync = useTargetMove(open, shallowRef(element) as any, vi.fn())
+    })
+    await frames(30)
+
+    const rectSpy = vi.spyOn(element, 'getBoundingClientRect')
+    sync()
+    open.value = false
+    await nextTick()
+    sync()
+    expect(rectSpy).not.toHaveBeenCalled()
+  })
 })
