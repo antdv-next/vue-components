@@ -78,7 +78,7 @@ const QuarterPanel = defineComponent<SharedPanelProps<any>>(
           </PanelHeader>
 
           <PanelBody
-            {...props}
+            {...toRaw(props)}
             titleFormat={locale.fieldQuarterFormat}
             colNum={4}
             rowNum={1}

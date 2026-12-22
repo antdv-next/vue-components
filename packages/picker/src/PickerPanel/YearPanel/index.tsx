@@ -113,7 +113,7 @@ const YearPanel = defineComponent<SharedPanelProps>(
           </PanelHeader>
 
           <PanelBody
-            {...props}
+            {...toRaw(props)}
             disabledDate={mergedDisabledDate}
             titleFormat={locale.fieldYearFormat}
             colNum={3}

@@ -107,7 +107,7 @@ const DecadePanel = defineComponent<SharedPanelProps>(
           </PanelHeader>
 
           <PanelBody
-            {...props}
+            {...toRaw(props)}
             disabledDate={mergedDisabledDate}
             colNum={3}
             rowNum={4}

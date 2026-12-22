@@ -198,7 +198,7 @@ const DatePanel = defineComponent<DatePanelProps>(
           </PanelHeader>
 
           <PanelBody
-            {...props}
+            {...toRaw(props)}
             titleFormat={locale?.fieldDateFormat}
             colNum={WEEK_DAY_COUNT}
             rowNum={6}
