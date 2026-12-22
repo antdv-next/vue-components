@@ -113,6 +113,25 @@ describe('open popup render count', () => {
     expect(popupElement.textContent).toBe('after')
   })
 
+  it('asks for the class name from the align info again when reopened', async () => {
+    let theme = 'light'
+    wrapper = mount(Trigger as any, {
+      attachTo: document.body,
+      props: { popupVisible: true, popup: 'popup', getPopupClassNameFromAlign: () => theme },
+      slots: { default: () => h('button') },
+    })
+    await flush()
+    const popupElement = document.querySelector<HTMLElement>('.vc-trigger-popup')!
+    expect(popupElement.classList).toContain('light')
+
+    await wrapper.setProps({ popupVisible: false })
+    await flush()
+    theme = 'dark'
+    await wrapper.setProps({ popupVisible: true })
+    await flush()
+    expect(popupElement.classList).toContain('dark')
+  })
+
   it('follows a placement that is changed in place', async () => {
     const placement = { points: ['tl', 'bl'] }
     wrapper = mount(Trigger as any, {

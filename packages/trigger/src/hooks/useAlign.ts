@@ -971,6 +971,8 @@ export default function useAlign(
   // Reset ready status when placement & open changed
   const resetReady = () => {
     offsetInfo.ready = false
+    // Getting ready renders the popup anyway, so tell about the align info again
+    lastAlign = null
   }
   watch(placement, () => {
     resetReady()
