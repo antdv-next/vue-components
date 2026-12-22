@@ -153,4 +153,22 @@ describe('requests of the preview image', () => {
     expect(previewImg()?.getAttribute('src')).toBe('/good.png')
     wrapper.unmount()
   })
+
+  it('shows an image of a group that failed before and is available again', async () => {
+    const wrapper = mount(() => (
+      <Image.PreviewGroup fallback="/fallback.png" preview={{ getContainer: false } as any}>
+        <Image src="/1.png" />
+        <Image src="/2.png" />
+      </Image.PreviewGroup>
+    ), { attachTo: document.body })
+    await settle(() => false)
+
+    await wrapper.find('.vc-image').trigger('click')
+    ;(document.body.querySelector('.vc-image-preview-switch-next') as HTMLElement).click()
+    await nextTick()
+    expect(previewImg()?.getAttribute('src')).toBe('/fallback.png')
+    await settle(() => true)
+    expect(previewImg()?.getAttribute('src')).toBe('/2.png')
+    wrapper.unmount()
+  })
 })

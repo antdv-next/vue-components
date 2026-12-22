@@ -10,7 +10,7 @@ export default function useStatus(options: {
   onError?: (e: Event) => void
   /** Checking the src requests it, so nothing is checked while this is false. */
   enabled?: Ref<boolean | undefined>
-  /** The src is already known to have failed elsewhere. */
+  /** The src has failed elsewhere, so it is taken as failed until it is checked here. */
   failed?: Ref<boolean | undefined>
 }) {
   const { src, fallback, onError, enabled, failed } = options
@@ -19,7 +19,12 @@ export default function useStatus(options: {
   // so that one added while the image is loading still shows up.
   const status = shallowRef<ImageStatus>('loading')
 
-  const isError = computed(() => status.value === 'error' || !!failed?.value)
+  // The src was checked here and is available, even if it has failed elsewhere before
+  const isAvailable = shallowRef(false)
+
+  const isError = computed(() =>
+    status.value === 'error' || (!!failed?.value && !isAvailable.value),
+  )
 
   let imgEle: HTMLImageElement | null | undefined
 
@@ -84,8 +89,11 @@ export default function useStatus(options: {
           // Missed, or still loading, or not started yet like a lazy one. No need to wait for it
           fireError()
         }
+        return
       }
-      else if (status.value === 'loading' && imgEle?.complete) {
+
+      isAvailable.value = true
+      if (status.value === 'loading' && imgEle?.complete) {
         // The load event can be missed, e.g. before hydration
         if (imgEle.naturalWidth || imgEle.naturalHeight) {
           status.value = 'normal'
@@ -112,6 +120,7 @@ export default function useStatus(options: {
     () => src.value,
     () => {
       status.value = 'loading'
+      isAvailable.value = false
     },
   )
 
