@@ -3,7 +3,7 @@ import { fileURLToPath } from 'node:url'
 import vue from '@vitejs/plugin-vue'
 import vueJsx from '@vitejs/plugin-vue-jsx'
 import VueJsxAutoProps from 'vite-plugin-tsx-resolve-types'
-import { defineConfig } from 'vitest/config'
+import { configDefaults, defineConfig } from 'vitest/config'
 import { genListAlias } from './vite.config'
 
 const base = fileURLToPath(new URL('.', import.meta.url))
@@ -22,5 +22,9 @@ export default defineConfig({
       { find: /^vue$/, replacement: vueEntry },
       ...genListAlias(),
     ],
+  },
+  test: {
+    // Only run by the Vapor projects, see vitest.vapor.ts.
+    exclude: [...configDefaults.exclude, '**/tests/vapor/**'],
   },
 })

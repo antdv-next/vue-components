@@ -1,5 +1,6 @@
 import { mount } from '@vue/test-utils'
 import { describe, expect, it, vi } from 'vitest'
+import { nextTick, shallowRef } from 'vue'
 import Checkbox from '../src'
 
 describe('checkbox input attributes', () => {
@@ -120,5 +121,48 @@ describe('checkbox base behavior', () => {
     expect(span.attributes('style')).toContain('color: red')
     expect(span.attributes('title')).toBe('tip')
     expect(wrapper.find('input').classes()).toContain('vc-checkbox-input')
+  })
+
+  it('adds, updates and removes forwarded attributes after mount', async () => {
+    const attrs = shallowRef<Record<string, any>>({})
+    const wrapper = mount(() => <Checkbox {...attrs.value} />)
+    const input = wrapper.find('input').element
+
+    attrs.value = { 'data-a': '1' }
+    await nextTick()
+    expect(input.getAttribute('data-a')).toBe('1')
+
+    attrs.value = { 'data-a': '2', 'aria-label': 'x', 'id': 'i', 'tabIndex': 3 }
+    await nextTick()
+    expect(input.getAttribute('data-a')).toBe('2')
+    expect(input.getAttribute('aria-label')).toBe('x')
+    expect(input.id).toBe('i')
+    expect(input.tabIndex).toBe(3)
+
+    attrs.value = {}
+    await nextTick()
+    expect(input.hasAttribute('data-a')).toBe(false)
+    expect(input.hasAttribute('aria-label')).toBe(false)
+    expect(input.id).toBe('')
+    expect(input.tabIndex).toBe(0)
+  })
+
+  it('forgets the inner state once it has been controlled', async () => {
+    const checked = shallowRef<boolean>()
+    const wrapper = mount(() => <Checkbox defaultChecked checked={checked.value} />)
+    const input = wrapper.find('input').element
+    expect(input.checked).toBe(true)
+
+    checked.value = false
+    await nextTick()
+    expect(input.checked).toBe(false)
+
+    checked.value = undefined
+    await nextTick()
+    expect(input.checked).toBe(false)
+
+    input.click()
+    await nextTick()
+    expect(input.checked).toBe(true)
   })
 })

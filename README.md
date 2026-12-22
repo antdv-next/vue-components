@@ -20,7 +20,7 @@ Vue Components (`@v-c/*`) 是一个基于 Vue 3 的无样式（Headless）组件
 # 安装依赖
 pnpm i
 
-# 启动开发服务器（Histoires Storybook）
+# 启动 playground
 pnpm dev
 
 # 运行测试
@@ -41,7 +41,7 @@ pnpm lint
 packages/<component-name>/
 ├── src/          # 组件源码
 ├── tests/        # 单元测试
-├── docs/         # Histoires 
+├── docs/         # 示例（*.stories.vue，由 playground/ 加载）
 └── package.json  # 独立包配置
 ```
 
@@ -128,7 +128,7 @@ packages/<component-name>/
 - **语言**: TypeScript
 - **构建**: Vite 8.x + tsup/tsdown
 - **测试**: Vitest 3.x + @vue/test-utils
-- **文档**: Histoires 1.0
+- **示例**: `playground/`（Vite 应用，可并排对比 VDOM 与 Vapor）
 - **代码规范**: ESLint 9.x + @antfu/eslint-config
 - **包管理**: pnpm 10.x
 

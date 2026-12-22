@@ -6,6 +6,7 @@
   },
   "references": [],
   "include": [
+    "vue-shim.d.ts",
     "packages/*/src"
   ],
   "exclude": [

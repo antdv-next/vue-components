@@ -8,10 +8,7 @@
   "license": "MIT",
   "keywords": [],
   "scripts": {
-    "dev": "histoire dev",
-    "story:dev": "histoire dev",
-    "story:build": "histoire build",
-    "story:preview": "histoire preview",
+    "dev": "vite playground",
     "build": "pnpm run -r build",
     "test": "vitest",
     "test:u": "vitest -u",
@@ -20,7 +17,6 @@
   },
   "devDependencies": {
     "@antfu/eslint-config": "^6.7.3",
-    "@histoire/plugin-vue": "1.0.0-beta.1",
     "@types/node": "^24.13.6",
     "@vitejs/plugin-vue": "^6.0.9",
     "@vitejs/plugin-vue-jsx": "^5.1.6",
@@ -32,7 +28,6 @@
     "dayjs": "^1.11.23",
     "eslint": "^9.39.4",
     "fast-glob": "^3.3.3",
-    "histoire": "1.0.0-beta.1",
     "jiti": "^2.7.0",
     "jsdom": "^22.1.0",
     "less": "^4.9.1",
@@ -45,6 +40,7 @@
     "vitest": "^5.0.1",
     "vscode-oniguruma": "^2.0.1",
     "vscode-textmate": "^9.3.2",
-    "vue": "^3.5.43"
+    "vue": "^3.5.43",
+    "vue-vapor": "npm:vue@3.6.0-rc.19"
   }
 }

@@ -8,6 +8,7 @@ import { defineConfig, normalizePath } from 'vite'
 import dts from 'vite-plugin-dts'
 import tsxResolveTypes from 'vite-plugin-tsx-resolve-types'
 import { addDtsExtensions } from './dts-extensions.ts'
+import { vaporImports, vaporVue } from './vapor.ts'
 
 export interface PackageConfigOptions {
   /** Extra externals on top of the derived ones (`vue`, `@v-c/*`, package deps). */
@@ -16,6 +17,8 @@ export interface PackageConfigOptions {
   entries?: string[]
   /** Package root override; defaults to the vite cwd (`process.cwd()`). */
   packageRoot?: string
+  /** Emit the Vapor output into `dist/vapor` instead of the Virtual DOM one. */
+  vapor?: boolean
 }
 
 interface ResolvedBuildPaths {
@@ -63,7 +66,8 @@ function escapeRegExp(name: string) {
 }
 
 /**
- * Runtime deps (`dependencies` + `peerDependencies`, minus `vue`) externalized
+ * Runtime deps (`dependencies` + `peerDependencies`, minus `vue` and
+ * `@v-c/*`, which have rules of their own) externalized
  * as `^name(/|$)` so subpath imports like `es-toolkit/compat` stay external too.
  */
 function resolvePackageExternals(packageRoot: string) {
@@ -72,7 +76,44 @@ function resolvePackageExternals(packageRoot: string) {
     ...Object.keys(pkg.dependencies ?? {}),
     ...Object.keys(pkg.peerDependencies ?? {}).filter(name => name !== 'vue'),
   ]
-  return names.map(name => new RegExp(`^${escapeRegExp(name)}(/|$)`))
+  return names.filter(name => !name.startsWith('@v-c/')).map(name => new RegExp(`^${escapeRegExp(name)}(/|$)`))
+}
+
+/**
+ * Config of a package that ships both outputs from the same SFCs: `vite build`
+ * emits the Virtual DOM one, `vite build --mode vapor` (run second) the Vapor one.
+ */
+export function defineDualPackageConfig(options: PackageConfigOptions = {}) {
+  return defineConfig(({ mode }) => definePackageConfig({ ...options, vapor: mode === 'vapor' }))
+}
+
+/**
+ * The types do not depend on the rendering mode, so `./vapor` points to the ones
+ * of the Virtual DOM build and only JavaScript is emitted here.
+ */
+function defineVaporConfig(paths: ResolvedBuildPaths, external: (string | RegExp)[]): UserConfig {
+  const outDir = `${paths.outDir}/vapor`
+  return defineConfig({
+    plugins: [
+      vaporImports({ inputDir: paths.inputDir, outDir: paths.outDir }),
+      vaporVue(),
+    ],
+    build: {
+      minify: false,
+      outDir,
+      lib: { entry: resolveBuildEntries(paths.packageRoot, ['src/index.ts']) },
+      rollupOptions: {
+        external,
+        output: [{
+          preserveModules: true,
+          preserveModulesRoot: paths.inputDir,
+          format: 'esm',
+          entryFileNames: '[name].js',
+          dir: outDir,
+        }],
+      },
+    },
+  })
 }
 
 /**
@@ -80,15 +121,19 @@ function resolvePackageExternals(packageRoot: string) {
  * defaults to the vite cwd — i.e. the package directory, where every
  * package's `build` script runs `vite build`.
  */
-export function definePackageConfig({ entries: entryPatterns, external: extraExternal, packageRoot: rootOverride }: PackageConfigOptions = {}): UserConfig {
+export function definePackageConfig({ entries: entryPatterns, external: extraExternal, packageRoot: rootOverride, vapor = false }: PackageConfigOptions = {}): UserConfig {
   const paths = resolveBuildPaths(rootOverride ?? process.cwd())
   const entry = resolveBuildEntries(paths.packageRoot, entryPatterns ?? defaultEntries)
-  const external = [
+  const thirdParty = [
     'vue',
-    /^@v-c\//,
     ...resolvePackageExternals(paths.packageRoot),
     ...extraExternal ?? [],
   ]
+
+  if (vapor)
+    return defineVaporConfig(paths, thirdParty)
+
+  const external = [/^@v-c\//, ...thirdParty]
 
   return defineConfig({
     plugins: [

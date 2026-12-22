@@ -1,0 +1,121 @@
+import type { Plugin } from 'vite'
+import { existsSync, readdirSync, readFileSync, statSync } from 'node:fs'
+import { createRequire } from 'node:module'
+import { dirname, relative, resolve } from 'node:path'
+import vue from '@vitejs/plugin-vue'
+
+const root = resolve(import.meta.dirname, '..')
+const packagesDir = resolve(root, 'packages')
+
+/** Vue 3.6 single-file build with the Vapor runtime, so tests and dev share one instance. */
+export const vaporVueEntry = resolve(root, 'node_modules/vue-vapor/dist/vue.runtime-with-vapor.esm-browser.js')
+
+/** `@vitejs/plugin-vue` compiling for Vapor. It would pick the 3.5 compiler by itself. */
+export function vaporVue() {
+  const compiler = createRequire(import.meta.url)('vue-vapor/compiler-sfc')
+  return vue({ compiler, features: { vapor: true } })
+}
+
+/** Packages without components: both outputs import the very same files. */
+const renderless = new Set(['async-validator', 'fast-color', 'mini-decimal', 'util'])
+
+/** The Virtual DOM components that live in the otherwise renderless `@v-c/util`. */
+const vdomOnlyUtil = /\b(?:RenderComponent|PortalWrapper|Portal)\b/
+
+/** A package opts in to Vapor by declaring `./vapor` in its `exports`. */
+export function hasVaporEntry(name: string) {
+  const file = resolve(packagesDir, name, 'package.json')
+  return existsSync(file) && !!JSON.parse(readFileSync(file, 'utf-8')).exports?.['./vapor']
+}
+
+export function listVaporPackages() {
+  return readdirSync(packagesDir).filter(hasVaporEntry)
+}
+
+function resolveSource(base: string) {
+  return [base, `${base}.ts`, `${base}.tsx`, `${base}/index.ts`, `${base}/index.tsx`]
+    .find(file => existsSync(file) && statSync(file).isFile())
+}
+
+const relativeImportRE = /\b(?:import|export)\s(?!type\b)[^'"]*?from\s*['"](\.[^'"]+)['"]|\bimport\s*['"](\.[^'"]+)['"]/g
+
+/** Whether a source file is, or leads to, a component, and so differs per output. */
+export function reachesComponent(file: string, seen = new Set<string>()): boolean {
+  if (/\.(?:vue|tsx)$/.test(file))
+    return true
+  if (seen.has(file))
+    return false
+  seen.add(file)
+  return [...readFileSync(file, 'utf-8').matchAll(relativeImportRE)].some((match) => {
+    const target = resolveSource(resolve(dirname(file), match[1] ?? match[2]))
+    return !!target && reachesComponent(target, seen)
+  })
+}
+
+/**
+ * Import rules of a Vapor build:
+ *
+ * - `.ts` files without components are not emitted again but imported from the
+ *   Virtual DOM output. Injection keys and module state must exist once, or the
+ *   two outputs cannot see each other's context.
+ * - `@v-c/x` becomes `@v-c/x/vapor`. A dependency without that entry fails the
+ *   build: a Virtual DOM component renders nothing in a plain Vapor app.
+ *
+ * `external` is matched before plugins, so it must not cover `@v-c/*`.
+ */
+export function vaporImports({ inputDir, outDir }: { inputDir: string, outDir: string }): Plugin {
+  const vaporDir = resolve(outDir, 'vapor')
+  return {
+    name: 'v-c:vapor-imports',
+    enforce: 'pre',
+    resolveId(id, importer) {
+      if (!importer)
+        return
+
+      if (id.startsWith('.')) {
+        const file = resolveSource(resolve(dirname(importer.split('?')[0]), id))
+        if (!file || !file.startsWith(`${inputDir}/`) || reachesComponent(file))
+          return
+        // Rolldown keeps the path relative to the source importer. `src` is emitted to
+        // `dist/vapor`, so the parent of `src` stands in for its parent, `dist`.
+        const emitted = relative(inputDir, file).replace(/\.ts$/, '.js')
+        return { id: resolve(inputDir, '..', emitted), external: 'relative' }
+      }
+
+      const [, name, subpath] = id.match(/^@v-c\/([^/]+)(\/.+)?$/) ?? []
+      if (!name)
+        return
+      if (renderless.has(name) || subpath === '/vapor')
+        return { id, external: true }
+      if (!hasVaporEntry(name))
+        this.error(`${importer} imports "${id}", which has no "./vapor" entry yet.`)
+      if (!subpath)
+        return { id: `${id}/vapor`, external: true }
+      const file = resolveSource(resolve(packagesDir, name, 'src', subpath.replace(/^\/dist\//, '').replace(/\.js$/, '')))
+      if (!file || reachesComponent(file))
+        this.error(`${importer} deep-imports a component from "${id}". Import it from "@v-c/${name}/vapor".`)
+      return { id, external: true }
+    },
+    transform(code, id) {
+      if (!id.startsWith(`${inputDir}/`))
+        return
+      for (const [statement] of code.matchAll(/\bimport\s(?!type\b)[^'"]*?from\s*['"]@v-c\/util[^'"]*['"]/g)) {
+        if (vdomOnlyUtil.test(statement))
+          this.error(`Virtual DOM component used in a Vapor build: ${statement}`)
+      }
+    },
+    // Runs after the Virtual DOM build, so every shared file must be there by now.
+    generateBundle(_options, bundle) {
+      for (const chunk of Object.values(bundle)) {
+        if (chunk.type !== 'chunk')
+          continue
+        for (const id of chunk.imports) {
+          if (id.startsWith('.') && !existsSync(resolve(vaporDir, dirname(chunk.fileName), id)))
+            this.error(`${chunk.fileName} imports "${id}", which the Virtual DOM build did not emit.`)
+        }
+        if (/\bimport\s*\{[^}]*\b(?:defineComponent|createVNode|createElementBlock|h)\b[^}]*\}\s*from\s*"vue"/.test(chunk.code))
+          this.error(`${chunk.fileName} contains Virtual DOM output.`)
+      }
+    },
+  }
+}
