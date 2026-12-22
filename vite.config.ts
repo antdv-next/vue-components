@@ -72,7 +72,7 @@ export default defineConfig({
     vue(),
     vueJsx(),
     VueJsxAutoProps({
-      defaultPropsToUndefined: true,
+      defaultPropsToUndefined: ['Boolean'],
     }),
   ],
   resolve: {
