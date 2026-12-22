@@ -19,6 +19,8 @@ export type ImageElementProps = Pick<
 export interface PreviewImageElementProps {
   data: ImageElementProps
   canPreview: boolean
+  /** The image has already failed to load the `src` of `data` */
+  failed?: boolean
 }
 
 export type InternalItem = PreviewImageElementProps & {

@@ -166,7 +166,10 @@ const Image = defineComponent<ImageProps>(
       src: src.value,
     } as ImageElementProps))
 
-    const imageId = useRegisterImage(canPreview, registerData)
+    // Saves the preview from finding out on its own once it is opened
+    const srcFailed = computed(() => isError.value && src.value === props.src)
+
+    const imageId = useRegisterImage(canPreview, registerData, srcFailed)
 
     // ========================== Preview ===========================
     const onPreview = (e: MouseEvent) => {
@@ -344,7 +347,7 @@ const Image = defineComponent<ImageProps>(
               onClose={onPreviewClose}
               mousePosition={mousePosition.value}
               src={src.value}
-              srcFailed={isError.value && src.value === props.src}
+              srcFailed={srcFailed.value}
               alt={imgCommonProps.value.alt as any}
               imageInfo={{ width: props.width as any, height: props.height as any }}
               fallback={props.fallback}

@@ -131,4 +131,26 @@ describe('requests of the preview image', () => {
     expect(previewImg()?.getAttribute('src')).toBe('/good.png')
     wrapper.unmount()
   })
+
+  it.each([
+    ['its images', undefined],
+    ['items', ['/bad.png', '/good.png']],
+  ])('opens a group of %s with the fallback when the image itself failed before', async (_, items) => {
+    const wrapper = mount(() => (
+      <Image.PreviewGroup items={items} fallback="/fallback.png" preview={{ getContainer: false } as any}>
+        <Image src="/bad.png" />
+        <Image src="/good.png" />
+      </Image.PreviewGroup>
+    ), { attachTo: document.body })
+    await settle(src => src === '/good.png')
+
+    await wrapper.find('.vc-image').trigger('click')
+    await nextTick()
+    expect(previewImg()?.getAttribute('src')).toBe('/fallback.png')
+
+    ;(document.body.querySelector('.vc-image-preview-switch-next') as HTMLElement).click()
+    await flush()
+    expect(previewImg()?.getAttribute('src')).toBe('/good.png')
+    wrapper.unmount()
+  })
 })
