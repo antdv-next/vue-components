@@ -512,7 +512,14 @@ export interface OpenConfig {
 }
 
 export type OnOpenChange = (open: boolean, config?: OpenConfig) => void
-export interface SelectorProps<DateType = any> extends Omit<SharedHTMLAttrs, 'onClick'> {
+/**
+ * The selector is internal and reads three of the native attributes. The others are known to the
+ * types only: Vue fills in every declared prop of every picker, and there are about 190 of them.
+ */
+export interface SelectorProps<DateType = any> extends
+  Pick<SharedHTMLAttrs, 'class' | 'role' | 'tabindex'>,
+  /* @vue-ignore */
+  Omit<SharedHTMLAttrs, 'onClick'> {
   picker: PickerMode
 
   prefix?: VueNode
