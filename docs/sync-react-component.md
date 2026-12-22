@@ -53,7 +53,7 @@ CONFLICT (modify/delete): packages/checkbox/src/index.tsx deleted in HEAD and mo
 | 不可变数据，按引用比较 | Vue 用户会原地修改数组或对象，只比较引用会漏更新 | #163、#165 |
 | `useEffect` / `useLayoutEffect` | 按执行时机选 `watch` 的 `flush` 或 `onMounted`，清理逻辑也要移植 | |
 | ref 回调里读元素 | 使用 `createElementRef`，见 [function-ref-element-resolve.md](./function-ref-element-resolve.md) | #623（antdv-next） |
-| `cloneElement` 改子元素 | vapor 没有 vnode，需要换成插槽传参或包一层元素。带这种写法的包要先定方案再迁移 | |
+| `cloneElement` 改子元素 | vapor 没有 vnode。只为拿到子元素的 DOM 时，用 `@v-c/util` 的 `SlotRoot`（见 [sfc-performance.md](./sfc-performance.md) 第三节第 7 条）；要改子元素的 props 时，仍需先定方案 | |
 | `useId` 等较新的 API | 确认 peer 范围内最低的 Vue 版本有导出 | progress 1.1.4 |
 
 ## 五、SFC 包额外检查

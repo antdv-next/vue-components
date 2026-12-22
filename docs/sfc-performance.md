@@ -43,6 +43,15 @@ vapor 的优势在更新：只改一个时约快 4 倍，因为 vdom 要重新�
 | qrcode（SVG，只改颜色） | TSX | 65.1 | 45.3 | 11.1 | 0.7 |
 | | SFC，vdom | 62.6 | 45.5 | 11.9 | 0.6 |
 | | SFC，vapor | 64.9 | 44.3 | 6.5 | 0.2 |
+| resize-observer | TSX | 21.3 | 9.5 | 84.1 | 69.0 |
+| | SFC，vdom | 15.4 | 6.6 | 41.4 | 32.7 |
+| | SFC，vapor | 16.4 | 5.6 | 17.5 | 0.5 |
+| portal | TSX | 28.9 | 17.0 | 39.7 | 19.0 |
+| | SFC，vdom | 31.1 | 18.4 | 45.4 | 25.2 |
+| | SFC，vapor | 34.8 | 21.5 | 33.0 | 0.9 |
+
+- resize-observer 变快，是因为去掉了每个子节点外面的 `SingleObserver`，也不再为每个实例建 watcher 监听目标元素。
+- **portal 的 vdom 版比原来慢**：重新渲染一次约多 0.3 µs，挂载约多 1 µs。`<component :is="vnode">` 会把子节点多克隆一次，在模板里避不开。实际使用中，弹层内容的开销远大于它。
 
 ## 二、原理：两种模式的开销不在同一处
 
@@ -137,11 +146,26 @@ const renderNode = useRenderNode() // 在 setup 里调用
 - 纯 vapor 应用没有 vnode，可以传文字、DOM 节点或返回它们的函数；装了 `vaporInteropPlugin` 才能传 vnode。
 - 不要再用 `v-if` 把文字单独分出来：每处会多出一个 Fragment，Switch 的 vdom 挂载因此从 15 ms 变成 20 ms。
 
-### 7. 两种模式行为不同的地方
+### 7. 拿插槽根元素：`SlotRoot`
+
+TSX 里的做法是克隆插槽的 vnode 再加 ref。vapor 没有 vnode，模板 ref 和自定义指令也都穿不过 `<slot />`，所以用 `SlotRoot`：
+
+```vue
+<SlotRoot :on-root="onRoot">
+  <slot />
+</SlotRoot>
+```
+
+- `onRoot(root, key)` 在根元素出现或被替换时调用，移除时 `root` 为 `null`。vdom 下 `root` 可能是组件实例，用 `getDOM` 或 `createElementRef` 取元素；vapor 下一定是元素。
+- 它在 vdom 下多一层组件。Portal 直接用它时，更新耗时翻倍（19 → 39 ms）。实例多、又不要求插槽就是组件根节点时，vdom 改用同一文件里的 `useSlotRoots`，写法参考 `packages/portal/src/Portal.vue`。
+- 两种模式的实现分别在 `SlotRoot.ts` 和 `SlotRoot.vapor.ts`，改一个时要同时看另一个。
+
+### 8. 两种模式行为不同的地方
 
 - **根节点要自己绑定 attrs**：设 `inheritAttrs: false`，再写 `v-bind`。靠自动透传时，vapor 移除一个透传属性后，不会恢复组件自己写的同名属性。例如 Circle 传入 `role` 再去掉，`role="presentation"` 就没了。
 - **根节点旁边不要写注释**。开发构建会保留注释，组件就变成了多根节点。
 - **属性与 `v-bind` 的先后决定谁生效**。`vue/attributes-order` 的自动修复会改变这个顺序，已在 ESLint 配置里关掉。
+- **vapor 不会把外层组件的 scope id 传给插槽内容**。根节点是 `<slot />` 的组件（如 ResizeObserver），外层隔一层组件写的 `scoped` 样式选不中里面的元素，vdom 版可以。
 - **`dist/vapor` 不能做服务端渲染**，里面是 DOM 模板。服务端要用 vdom 产物。
 
 ## 四、每个组件的检查流程
