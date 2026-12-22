@@ -115,4 +115,35 @@ describe('expand cells', () => {
 
     wrapper.unmount()
   })
+
+  it.each([
+    ['expandIcon', (render: any) => ({ expandable: { expandIcon: render } })],
+    ['components.ExpandIcon', (render: any) => ({ components: { ExpandIcon: render } })],
+  ])('renders a custom `%s` again for plain records changed while a row is toggled', async (_, getProps) => {
+    const data = makeData()
+    const { expandable, ...props } = getProps(({ record, onExpand, onClick }: any) => h('i', {
+      class: record.locked ? 'icon locked' : 'icon',
+      onClick: onClick ?? ((event: MouseEvent) => onExpand(record, event)),
+    })) as any
+    const mergedExpandable = {
+      expandedRowRender,
+      onExpand: (_: boolean, record: any) => {
+        data.forEach((item) => {
+          item.locked = item !== record
+        })
+      },
+      ...expandable,
+    }
+    const wrapper = mount(() => h(Table as any, { columns, data, expandable: mergedExpandable, ...props }))
+    const unlocked = () => wrapper.findAll('.icon')
+      .map((icon, index) => icon.classes().includes('locked') ? -1 : index)
+      .filter(index => index >= 0)
+
+    await wrapper.findAll('.icon')[3]!.trigger('click')
+    expect(unlocked()).toEqual([3])
+    await wrapper.findAll('.icon')[5]!.trigger('click')
+    expect(unlocked()).toEqual([5])
+
+    wrapper.unmount()
+  })
 })

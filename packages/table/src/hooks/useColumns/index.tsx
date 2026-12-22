@@ -18,7 +18,7 @@ import { warning } from '@v-c/util'
 import { flattenChildren } from '@v-c/util/dist/props-util'
 import { computed, h, isReactive, isVNode, shallowReactive, toRaw, unref, watch, withCtx } from 'vue'
 import { EXPAND_COLUMN } from '../../constant'
-import { DefaultExpandIcon } from '../../utils/expandUtil'
+import { DefaultExpandIcon, renderExpandIcon } from '../../utils/expandUtil'
 import { INTERNAL_COL_DEFINE } from '../../utils/legacyUtil'
 import { getColumnsKey } from '../../utils/valueUtil'
 import useWidthColumns from './useWidthColumns'
@@ -251,15 +251,20 @@ export default function useColumns<RecordType>(
           const rowKey = unref(options.getRowKey)(record, index)
           const expanded = expandedKeySet.has(rowKey)
           const rowExpandable = unref(options.rowExpandable)
-          if (rowExpandable && !isReactive(record)) {
+          const expandIcon = unref(options.expandIcon)
+          if (!isReactive(record)) {
             // `rowExpandable` may read a plain record changed in place before the data was
             // replaced or a row was toggled, which the cell can't see. So run again on each.
-            void unref(options.data)
-            void unref(options.expandedKeys)
+            // A custom icon may read one too, but it only ever ran again on a toggle.
+            if (rowExpandable) {
+              void unref(options.data)
+            }
+            if (rowExpandable || expandIcon !== renderExpandIcon) {
+              void unref(options.expandedKeys)
+            }
           }
           const recordExpandable = rowExpandable ? rowExpandable(record) : true
 
-          const expandIcon = unref(options.expandIcon)
           const icon = expandIcon
             ? expandIcon({
                 prefixCls,
