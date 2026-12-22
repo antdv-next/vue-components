@@ -56,7 +56,7 @@ import { getTargetScrollBarSize } from '@v-c/util/dist/getScrollBarSize'
 import isEqual from '@v-c/util/dist/isEqual'
 import pickAttrs from '@v-c/util/dist/pickAttrs'
 import { filterEmpty, getAttrStyleAndClass } from '@v-c/util/dist/props-util'
-import { computed, defineComponent, effect, isVNode, nextTick, onMounted, reactive, ref, shallowRef, stop, watch, watchEffect } from 'vue'
+import { computed, defineComponent, effect, isRef, isVNode, markRaw, nextTick, onMounted, reactive, ref, shallowRef, stop, toRaw, watch, watchEffect } from 'vue'
 import Body from './Body'
 import ColGroup from './ColGroup'
 import { EXPAND_COLUMN, INTERNAL_HOOKS } from './constant'
@@ -83,6 +83,12 @@ export const DEFAULT_PREFIX = 'vc-table'
 
 const EMPTY_DATA: any[] = []
 const EMPTY_SCROLL_TARGET = {}
+
+function hasRef(column: ColumnType<any>) {
+  const ellipsis = toRaw(column.ellipsis)
+  return Object.values(column).some(isRef)
+    || (!!ellipsis && typeof ellipsis === 'object' && isRef(ellipsis.showTitle))
+}
 
 export type SemanticName = 'section' | 'title' | 'footer' | 'content'
 export type ComponentsSemantic = 'wrapper' | 'cell' | 'row'
@@ -640,6 +646,13 @@ const Table = defineComponent<TableProps<DefaultRecordType>>((props = defaults, 
 
   const fixedInfoList = useFixedInfo(flattenColumns, mergedStickyOffsets)
 
+  // Every body row reads all fields of all columns. These lists are only ever replaced as a
+  // whole, so rows get them raw: tracking each of those reads would cost every row about 20
+  // dependencies per column. A column that holds refs stays reactive, which unwraps them.
+  const contextFlattenColumns = computed(() => markRaw(
+    flattenColumns.value.map(column => hasRef(column) ? reactive(column) : column),
+  ))
+
   const tableContext = reactive<any>({})
   useProvideTableContext(tableContext)
 
@@ -652,7 +665,7 @@ const Table = defineComponent<TableProps<DefaultRecordType>>((props = defaults, 
     tableContext.getComponent = getComponent
     tableContext.scrollbarSize = scrollbarSize.value
     tableContext.direction = mergedDirection.value
-    tableContext.fixedInfoList = fixedInfoList.value
+    tableContext.fixedInfoList = markRaw(fixedInfoList.value)
     tableContext.isSticky = stickyConfig.value.isSticky
     tableContext.componentWidth = componentWidth.value
     tableContext.fixHeader = fixHeader.value
@@ -673,8 +686,8 @@ const Table = defineComponent<TableProps<DefaultRecordType>>((props = defaults, 
     tableContext.allColumnsFixedLeft = flattenColumns.value.every(col => col.fixed === 'start')
     tableContext.emptyNode = emptyNode.value
     tableContext.columns = columns.value
-    tableContext.flattenColumns = flattenColumns.value
-    tableContext.cellColumns = getCellColumns(flattenColumns.value, colsKeys.value)
+    tableContext.flattenColumns = contextFlattenColumns.value
+    tableContext.cellColumns = markRaw(getCellColumns(flattenColumns.value, colsKeys.value))
     tableContext.onColumnResize = onColumnResize
     tableContext.colWidths = colWidths.value as number[]
     tableContext.startColumnResize = hasResizableColumns.value ? startColumnResize : undefined
