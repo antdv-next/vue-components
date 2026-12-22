@@ -253,8 +253,6 @@ const Notification = defineComponent<NotificationProps>(
       // ========================= Render =========================
       const mergedOffset = props.offset ?? offsetRef.value
       const mergedIndex = props.notificationIndex ?? indexRef.value ?? 0
-      const safePercent = Math.min(Math.max(percent.value * 100, 0), 100)
-      const validPercent = 100 - safePercent
       const ProgressComponent = (components?.progress || DefaultProgress) as any
 
       const mergedStyle: NoticeStyle = {
@@ -312,7 +310,8 @@ const Notification = defineComponent<NotificationProps>(
             <ProgressComponent
               {...{
                 className: clsx(`${noticePrefixCls}-progress`, ncs?.progress),
-                percent: validPercent,
+                // Changes every frame, so read it only when it is shown
+                percent: 100 - Math.min(Math.max(percent.value * 100, 0), 100),
                 style: nss?.progress,
               } as NotificationProgressProps}
             />
