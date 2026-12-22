@@ -2,7 +2,7 @@
 
 import { mount } from '@vue/test-utils'
 import { describe, expect, it } from 'vitest'
-import { nextTick, ref } from 'vue'
+import { h, nextTick, ref } from 'vue'
 import Table, { VirtualTable } from '../src'
 
 const ROW_COUNT = 5
@@ -117,6 +117,45 @@ describe('dependencies of a body row', () => {
     columns.value.splice(0, 1)
     await nextTick()
     expect(cells().map(cell => cell.text())).toEqual(['1-1'])
+
+    wrapper.unmount()
+  })
+
+  it.each([
+    ['Table', Table, { x: 200 }],
+    ['VirtualTable', VirtualTable, { x: 200, y: 200 }],
+  ])('unwraps the refs in a `className` object of %s and follows them', async (_, Component, scroll) => {
+    const active = ref(false)
+    const columns = [
+      { title: 'A', dataIndex: 'c0', key: 'c0', width: 100, className: { active } },
+      { title: 'B', dataIndex: 'c1', key: 'c1', width: 100, className: ['b', { active }] },
+    ]
+    const wrapper = mount(() => h(Component as any, { columns, data: makeData(), scroll, listItemHeight: 20 }))
+    await nextTick()
+    const activeCells = () => wrapper.findAll('[data-row-key="1"] .vc-table-cell')
+      .map(cell => cell.classes().includes('active'))
+
+    expect(activeCells()).toEqual([false, false])
+    active.value = true
+    await nextTick()
+    expect(activeCells()).toEqual([true, true])
+
+    wrapper.unmount()
+  })
+
+  it('follows an `ellipsis` that `bodyCell` changes in place', async () => {
+    let cellColumn: any
+    const columns = [{ title: 'A', dataIndex: 'c0', key: 'c0', ellipsis: { showTitle: false } }]
+    const bodyCell = ({ column }: any) => {
+      cellColumn = column
+    }
+    const wrapper = mount(() => h(Table as any, { columns, data: makeData(), bodyCell }))
+    const title = () => wrapper.find('[data-row-key="1"] .vc-table-cell').attributes('title')
+
+    expect(title()).toBeUndefined()
+    cellColumn.ellipsis.showTitle = true
+    await nextTick()
+    expect(title()).toBe('1-0')
 
     wrapper.unmount()
   })

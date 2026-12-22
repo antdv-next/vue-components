@@ -56,7 +56,7 @@ import { getTargetScrollBarSize } from '@v-c/util/dist/getScrollBarSize'
 import isEqual from '@v-c/util/dist/isEqual'
 import pickAttrs from '@v-c/util/dist/pickAttrs'
 import { filterEmpty, getAttrStyleAndClass } from '@v-c/util/dist/props-util'
-import { computed, defineComponent, effect, isRef, isVNode, markRaw, nextTick, onMounted, reactive, ref, shallowRef, stop, toRaw, watch, watchEffect } from 'vue'
+import { computed, defineComponent, effect, isRef, isVNode, markRaw, nextTick, onMounted, reactive, ref, shallowRef, stop, watch, watchEffect } from 'vue'
 import Body from './Body'
 import ColGroup from './ColGroup'
 import { EXPAND_COLUMN, INTERNAL_HOOKS } from './constant'
@@ -84,10 +84,13 @@ export const DEFAULT_PREFIX = 'vc-table'
 const EMPTY_DATA: any[] = []
 const EMPTY_SCROLL_TARGET = {}
 
-function hasRef(column: ColumnType<any>) {
-  const ellipsis = toRaw(column.ellipsis)
-  return Object.values(column).some(isRef)
-    || (!!ellipsis && typeof ellipsis === 'object' && isRef(ellipsis.showTitle))
+function isObject(value: unknown) {
+  return !!value && typeof value === 'object'
+}
+
+/** Whether the body depends on more of a column than the values of its own fields. */
+function needsReactive({ className, ellipsis, ...rest }: ColumnType<any>) {
+  return isObject(className) || isObject(ellipsis) || Object.values(rest).some(isRef)
 }
 
 export type SemanticName = 'section' | 'title' | 'footer' | 'content'
@@ -648,9 +651,10 @@ const Table = defineComponent<TableProps<DefaultRecordType>>((props = defaults, 
 
   // Every body row reads all fields of all columns. These lists are only ever replaced as a
   // whole, so rows get them raw: tracking each of those reads would cost every row about 20
-  // dependencies per column. A column that holds refs stays reactive, which unwraps them.
+  // dependencies per column. A column that holds refs stays reactive, which unwraps them, and
+  // so does one with an object that the cells read into, which may be changed in place.
   const contextFlattenColumns = computed(() => markRaw(
-    flattenColumns.value.map(column => hasRef(column) ? reactive(column) : column),
+    flattenColumns.value.map(column => needsReactive(column) ? reactive(column) : column),
   ))
 
   const tableContext = reactive<any>({})
