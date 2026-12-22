@@ -10,7 +10,6 @@ import { pureAttrs } from '@v-c/util/dist/props-util'
 import { computed, defineComponent, getCurrentInstance, onBeforeUpdate, ref, shallowRef, toRaw, toRef, unref, watch } from 'vue'
 import Filler from './Filler'
 import useChildren from './hooks/useChildren'
-import useDiffItem from './hooks/useDiffItem'
 import useDragEdgeScroll from './hooks/useDragEdgeScroll'
 import useFrameWheel from './hooks/useFrameWheel'
 import { useGetSize } from './hooks/useGetSize'
@@ -505,8 +504,6 @@ export default defineComponent({
     const onScrollbarStopMove = () => {
       scrollMoving.value = false
     }
-
-    useDiffItem(mergedData, getKey)
 
     // Calculate ScrollBar spin size
     watch(

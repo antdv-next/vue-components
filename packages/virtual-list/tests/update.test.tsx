@@ -111,4 +111,33 @@ describe('virtual list updates', () => {
     await wrapper.setProps({ showScrollBar: true })
     expect(visible()).toBe(true)
   })
+
+  it('reads only the keys of the rendered items when the data is replaced', async () => {
+    const createData = (count: number) => Array.from({ length: count }, (_, id) => ({ id }))
+    const itemKey = vi.fn((item: any) => item.id)
+    const list = createData(1000)
+    const wrapper = mount(VirtualList as any, {
+      props: { data: list, height: 100, itemHeight: 20, itemKey },
+      slots: { default: ({ item }: any) => h('div', { class: 'row' }, item.id) },
+    })
+    await nextTick()
+    const rows = () => wrapper.findAll('.row').map(row => row.text())
+    expect(rows()).toEqual(['0', '1', '2', '3', '4', '5', '6'])
+
+    itemKey.mockClear()
+    await wrapper.setProps({ data: [...list, { id: 'last' }] })
+    await nextTick()
+    expect(rows()).toEqual(['0', '1', '2', '3', '4', '5', '6'])
+    expect(itemKey.mock.calls.length).toBeLessThan(50)
+
+    await wrapper.setProps({ data: [{ id: 'first' }, ...list] })
+    await nextTick()
+    expect(rows()).toEqual(['first', '0', '1', '2', '3', '4', '5'])
+
+    await wrapper.setProps({ data: createData(3) })
+    await nextTick()
+    expect(rows()).toEqual(['0', '1', '2'])
+
+    wrapper.unmount()
+  })
 })
