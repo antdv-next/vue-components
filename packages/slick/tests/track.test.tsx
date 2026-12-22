@@ -95,6 +95,30 @@ describe('slick track', () => {
     expect(onClick.mock.calls).toEqual([['b'], ['b']])
   })
 
+  it.each([
+    ['the clones were removed', { slidesPerRow: 1 }, { infinite: false }],
+    ['the elements moved to other slides', { slidesPerRow: 2 }, { list: [2, 3, 4] }],
+  ])('has all elements in a function ref again on the next slide after %s', async (_, settings, change) => {
+    vi.useFakeTimers()
+    const state = reactive({ list: [1, 2, 3, 4], infinite: true })
+    const slider = ref()
+    const elements: Record<number, any> = {}
+    const wrapper = mount(() => (
+      <Slider ref={slider} infinite={state.infinite} {...settings}>
+        {state.list.map(i => <div key={i}><b ref={(el: any) => { elements[i] = el }}>{i}</b></div>)}
+      </Slider>
+    ), { attachTo: document.body })
+    await vi.advanceTimersByTimeAsync(100)
+
+    Object.assign(state, change)
+    await nextTick()
+    slider.value.slickNext()
+    await vi.advanceTimersByTimeAsync(1000)
+    expect(state.list.map(i => elements[i]?.isConnected && elements[i].textContent)).toEqual(state.list.map(String))
+    wrapper.unmount()
+    vi.useRealTimers()
+  })
+
   it('fills the clones that are added after hydration', async () => {
     const infinite = ref(false)
     const slides = [1, 2, 3].map(i => h('div', { key: i }, [h(Box as any, { text: `a${i}` })]))

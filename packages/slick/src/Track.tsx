@@ -137,9 +137,9 @@ function cloneSlide(slide: VNode, props?: Record<string, any>) {
 
 // Passed as a prop, so a slide that only moves or changes its state leaves what is mounted
 // here alone.
-const SlideContent = defineComponent<{ content?: any }>({
+const SlideContent = defineComponent<{ content?: any, version?: number }>({
   name: 'SlideContent',
-  props: ['content'] as any,
+  props: ['content', 'version'] as any,
   inheritAttrs: false,
   setup: props => () => props.content,
 })
@@ -149,7 +149,11 @@ interface RenderedContent {
   content: any
 }
 
-function renderSlides(spec: TrackProps, prevContents: Map<PropertyKey, RenderedContent>) {
+function renderSlides(
+  spec: TrackProps,
+  prevContents: Map<PropertyKey, RenderedContent>,
+  contentVersion: number,
+) {
   let key = 0
   const contents = new Map<PropertyKey, RenderedContent>()
 
@@ -167,7 +171,7 @@ function renderSlides(spec: TrackProps, prevContents: Map<PropertyKey, RenderedC
     contents.set(props.key, rendered!)
 
     const slide: any = cloneVNode(source, props)
-    slide.children = [<SlideContent content={rendered!.content} />]
+    slide.children = [<SlideContent content={rendered!.content} version={contentVersion} />]
     slide.dynamicChildren = null
     return slide
   }
@@ -288,9 +292,23 @@ const Track = defineComponent<TrackProps>((props) => {
   }
 
   let contents = new Map<PropertyKey, RenderedContent>()
+  let contentVersion = 0
+  let isFirstRender = true
+  let isContentChanged = false
 
   return () => {
-    const rendered = renderSlides(props, contents)
+    // An element that moved to another slide, or the copy of one that was removed, may call
+    // a function ref with `null` after the remaining element has. Rendering the contents once
+    // more after a change calls it again.
+    if (isContentChanged) {
+      contentVersion += 1
+    }
+    const rendered = renderSlides(props, contents, contentVersion)
+    isContentChanged = !isFirstRender && (
+      rendered.contents.size !== contents.size
+      || [...rendered.contents].some(([key, { source }]) => contents.get(key)?.source !== source)
+    )
+    isFirstRender = false
     contents = rendered.contents
     return (
       <div
