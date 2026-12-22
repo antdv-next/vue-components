@@ -1,6 +1,7 @@
 import { mount } from '@vue/test-utils'
 import { describe, expect, it, vi } from 'vitest'
-import { defineComponent, h, nextTick, onUpdated, reactive, ref, shallowRef } from 'vue'
+import { createSSRApp, defineComponent, h, nextTick, onUpdated, reactive, ref, shallowRef } from 'vue'
+import { renderToString } from 'vue/server-renderer'
 import Collapse, { Panel } from '../src'
 
 const onContentUpdated = vi.fn()
@@ -100,5 +101,22 @@ describe('collapse content updates', () => {
     await nextTick()
     expect(wrapper.find('.vc-collapse-body').text()).toBe('ab')
     expect(wrapper.html()).not.toContain('version')
+  })
+
+  it('removes unexpected nodes from the content when it is hydrated', async () => {
+    vi.spyOn(console, 'warn').mockImplementation(() => {})
+    vi.spyOn(console, 'error').mockImplementation(() => {})
+    let children = ['a', 'b']
+    const App = () => (
+      <Collapse defaultActiveKey={[1]} items={[{ key: 1, label: 1, children: children.map(i => <i>{i}</i>) as any }]} />
+    )
+    const container = document.createElement('div')
+    container.innerHTML = await renderToString(createSSRApp(App))
+    children = ['a']
+    const app = createSSRApp(App)
+    app.mount(container)
+    expect(container.querySelector('.vc-collapse-body')!.textContent).toBe('a')
+    app.unmount()
+    vi.restoreAllMocks()
   })
 })

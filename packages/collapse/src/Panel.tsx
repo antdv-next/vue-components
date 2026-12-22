@@ -1,4 +1,4 @@
-import type { HTMLAttributes, TransitionProps } from 'vue'
+import type { CSSProperties, HTMLAttributes, TransitionProps } from 'vue'
 import type { CollapsePanelProps } from './interface'
 import { classNames as classnames, isNonNullable, isVueRenderable } from '@v-c/util'
 import useId from '@v-c/util/dist/hooks/useId'
@@ -7,18 +7,25 @@ import omit from '@v-c/util/dist/omit'
 import { computed, defineComponent, ref, toRaw, Transition } from 'vue'
 import PanelContent from './PanelContent'
 
-// The content is a prop, so toggling another panel leaves what is mounted here alone
-const PanelChildren = defineComponent<{
+// The content is a prop, so toggling another panel leaves what is mounted here alone.
+// It renders the body as well: hydration only removes unexpected nodes inside of an element.
+const PanelBody = defineComponent<{
+  bodyClass?: string
+  bodyStyle?: CSSProperties
   content?: CollapsePanelProps['children']
   version?: unknown
 }>({
-  name: 'PanelChildren',
-  props: ['content', 'version'] as any,
+  name: 'PanelBody',
+  props: ['bodyClass', 'bodyStyle', 'content', 'version'] as any,
   inheritAttrs: false,
   setup(props) {
     return () => {
-      const { content } = props
-      return Array.isArray(content) ? content : [content]
+      const { bodyClass, bodyStyle, content } = props
+      return (
+        <div class={bodyClass} style={bodyStyle}>
+          {Array.isArray(content) ? content : [content]}
+        </div>
+      )
     }
   },
 })
@@ -157,13 +164,18 @@ const CollapsePanel = defineComponent<CollapsePanelProps>({
         <PanelContent
           v-show={isActive}
           prefixCls={prefixCls}
-          classNames={customizeClassNames}
-          styles={styles}
           isActive={isActive}
           forceRender={forceRender}
           id={panelId}
           role={accordion ? 'tabpanel' : undefined}
-          children={<PanelChildren content={children} version={contentVersion} />}
+          children={(
+            <PanelBody
+              bodyClass={classnames(`${prefixCls}-body`, customizeClassNames?.body)}
+              bodyStyle={styles?.body}
+              content={children}
+              version={contentVersion}
+            />
+          )}
         />
       )
 

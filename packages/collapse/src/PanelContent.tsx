@@ -29,8 +29,6 @@ const PanelContent = defineComponent<CollapsePanelProps>({
         id,
         role,
         class: className,
-        classNames: customizeClassNames,
-        styles,
         children,
       } = toRaw(props)
 
@@ -48,15 +46,7 @@ const PanelContent = defineComponent<CollapsePanelProps>({
           id={id}
           role={role}
         >
-          <div
-            class={classnames(
-              `${prefixCls}-body`,
-              customizeClassNames?.body,
-            )}
-            style={styles?.body}
-          >
-            {children}
-          </div>
+          {children}
         </div>
       )
     }
