@@ -1,5 +1,5 @@
 import { mount } from '@vue/test-utils'
-import { describe, expect, it, vi } from 'vitest'
+import { afterEach, describe, expect, it, vi } from 'vitest'
 import { defineComponent, h, nextTick, shallowRef } from 'vue'
 import Trigger from '../src'
 
@@ -23,5 +23,51 @@ describe('trigger render count', () => {
     await nextTick()
     expect(document.body.textContent).toContain('popup')
     wrapper.unmount()
+  })
+})
+
+describe('open popup render count', () => {
+  const flush = () => new Promise(resolve => setTimeout(resolve, 50))
+  let wrapper: ReturnType<typeof mount> | undefined
+
+  afterEach(() => {
+    wrapper?.unmount()
+    wrapper = undefined
+    document.body.innerHTML = ''
+  })
+
+  it('does not render again when a scroll leaves the alignment unchanged', async () => {
+    const popup = vi.fn(() => h('span', 'popup'))
+    const onPopupAlign = vi.fn()
+    wrapper = mount(Trigger as any, {
+      attachTo: document.body,
+      props: {
+        popupVisible: true,
+        popup,
+        onPopupAlign,
+        popupPlacement: 'top',
+        builtinPlacements: { top: { points: ['bc', 'tc'], offset: [0, -4], overflow: { adjustY: true } } },
+      },
+      slots: { default: () => h('button') },
+    })
+    await flush()
+    popup.mockClear()
+    onPopupAlign.mockClear()
+
+    for (let i = 0; i < 5; i += 1) {
+      window.dispatchEvent(new Event('scroll'))
+      await flush()
+    }
+    expect(onPopupAlign).toHaveBeenCalledTimes(5)
+    expect(popup).not.toHaveBeenCalled()
+    // Transitions suppressed for measuring come back without a render
+    expect(document.querySelector<HTMLElement>('.vc-trigger-popup')!.style.transitionProperty).toBe('')
+
+    const target = wrapper.find('button').element
+    target.getBoundingClientRect = () => new DOMRect(30, 40, 10, 10)
+    window.dispatchEvent(new Event('scroll'))
+    await flush()
+    expect(popup).toHaveBeenCalled()
+    expect(document.querySelector<HTMLElement>('.vc-trigger-popup')!.style.left).toBe('35px')
   })
 })

@@ -8,7 +8,7 @@ import type {
 } from '../interface'
 import { isDOM } from '@v-c/util/dist/Dom/findDOMNode'
 import isVisible from '@v-c/util/dist/Dom/isVisible'
-import { computed, nextTick, reactive, ref, shallowRef, toRefs, watch } from 'vue'
+import { computed, nextTick, reactive, ref, shallowRef, toRaw, toRefs, watch } from 'vue'
 import { collectScroller, getVisibleArea, getWin, toNum } from '../util'
 
 type Rect = Record<'x' | 'y' | 'width' | 'height', number>
@@ -162,6 +162,15 @@ function reversePoints(points: Points, index: number): Points {
 
 function flatPoints(points: Points): string {
   return points.join('')
+}
+
+/** `points` is rebuilt by every align, the other fields keep their reference. */
+function isSameAlign(prev: AlignType, next: AlignType) {
+  const keys = Object.keys(next) as (keyof AlignType)[]
+  return keys.length === Object.keys(prev).length
+    && keys.every(key => key === 'points'
+      ? next.points?.join() === prev.points?.join()
+      : next[key] === prev[key])
 }
 
 function shouldSwitchPlacement(
@@ -902,6 +911,9 @@ export default function useAlign(
       // on a sub-pixel, shifting and blurring the content by ~1px.
       const offsetX4Right = popupMirrorRect.right - popupRect.x - (nextOffsetX + popupRect.width)
       const offsetY4Bottom = popupMirrorRect.bottom - popupRect.y - (nextOffsetY + popupRect.height)
+      // Keep the previous object when it says the same, or every scroll event
+      // would re-render the popup without moving it.
+      const prevAlign = toRaw(toRaw(offsetInfo).align)
       // Divide by scale (same as React version)
       const nextOffsetInfo = {
         ready: true,
@@ -913,7 +925,7 @@ export default function useAlign(
         arrowY: nextArrowY / scaleY,
         scaleX,
         scaleY,
-        align: nextAlignInfo,
+        align: isSameAlign(prevAlign, nextAlignInfo) ? prevAlign : nextAlignInfo,
       }
       Object.assign(offsetInfo, nextOffsetInfo)
       // The offsets reach the popup's style in the render this schedules
