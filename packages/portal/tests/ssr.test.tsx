@@ -15,7 +15,7 @@ describe('portal ssr guards', () => {
       default: () => false,
     }))
 
-    const { default: useDom } = await import('../src/useDom.tsx')
+    const { default: useDom } = await import('../src/useDom')
 
     const wrapper = mount(defineComponent({
       setup() {
@@ -35,7 +35,7 @@ describe('portal ssr guards', () => {
       default: () => false,
     }))
 
-    const { default: useEscKeyDown, _test } = await import('../src/useEscKeyDown.ts')
+    const { default: useEscKeyDown, _test } = await import('../src/useEscKeyDown')
 
     const wrapper = mount(defineComponent({
       setup() {

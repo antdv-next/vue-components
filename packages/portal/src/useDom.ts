@@ -1,8 +1,8 @@
 import type { ComputedRef } from 'vue'
-import type { QueueCreate } from './Context.tsx'
+import type { QueueCreate } from './Context'
 import canUseDom from '@v-c/util/dist/Dom/canUseDom'
 import { computed, nextTick, onUnmounted, shallowRef, watch } from 'vue'
-import { useContextState } from './Context.tsx'
+import { useContextState } from './Context'
 
 const EMPTY_LIST: VoidFunction[] = []
 

@@ -1,24 +1,19 @@
 import type { Ref } from 'vue'
-import type { OnResize } from './index'
+import type { OnResize, SizeInfo } from './interface'
 import { shallowRef, unref, watch } from 'vue'
 import { observe, unobserve } from './utils/observerUtil'
 
-export default function useResizeObserver(
-  enabled: Ref<boolean | undefined>,
-  getTarget: Ref<Element | undefined> | (() => HTMLElement),
-  onDelayResize?: OnResize,
-  onSyncResize?: OnResize,
-) {
-// ============================= Size =============================
-  const sizeRef = shallowRef({
+/** Reports the size of an element each time it is called and the size is a new one. */
+export function createResizeListener(onDelayResize?: OnResize, onSyncResize?: OnResize) {
+  let lastSize: SizeInfo = {
     width: -1,
     height: -1,
     offsetWidth: -1,
     offsetHeight: -1,
-  })
+  }
 
-  // ============================= Size =============================
-  const onInternalResize = (target: HTMLElement) => {
+  return (element: Element) => {
+    const target = element as HTMLElement
     const { width, height } = target.getBoundingClientRect()
     const { offsetWidth, offsetHeight } = target
 
@@ -31,13 +26,13 @@ export default function useResizeObserver(
     const fixedHeight = Math.floor(height)
 
     if (
-      sizeRef.value.width !== fixedWidth
-      || sizeRef.value.height !== fixedHeight
-      || sizeRef.value.offsetWidth !== offsetWidth
-      || sizeRef.value.offsetHeight !== offsetHeight
+      lastSize.width !== fixedWidth
+      || lastSize.height !== fixedHeight
+      || lastSize.offsetWidth !== offsetWidth
+      || lastSize.offsetHeight !== offsetHeight
     ) {
       const size = { width: fixedWidth, height: fixedHeight, offsetWidth, offsetHeight }
-      sizeRef.value = size
+      lastSize = size
 
       // IE is strange, right?
       const mergedOffsetWidth = offsetWidth === Math.round(width) ? width : offsetWidth
@@ -59,6 +54,15 @@ export default function useResizeObserver(
       })
     }
   }
+}
+
+export default function useResizeObserver(
+  enabled: Ref<boolean | undefined>,
+  getTarget: Ref<Element | undefined> | (() => HTMLElement),
+  onDelayResize?: OnResize,
+  onSyncResize?: OnResize,
+) {
+  const onInternalResize = createResizeListener(onDelayResize, onSyncResize)
 
   // Dynamic observe.
   // rc-resize-observer#226: when `getTarget` is a function that resolves to an
@@ -74,10 +78,10 @@ export default function useResizeObserver(
       const target = isFuncTarget ? (getTarget as () => HTMLElement)() : unref(getTarget as Ref<Element | undefined>)
       const isEnabled = unref(enabled)
       if (target && isEnabled) {
-        observe(target, onInternalResize as any)
+        observe(target, onInternalResize)
         onCleanup(() => {
           if (target) {
-            unobserve(target, onInternalResize as any)
+            unobserve(target, onInternalResize)
           }
         })
       }

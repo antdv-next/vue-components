@@ -1,13 +1,7 @@
 <script setup lang="ts">
 import Portal from '@v-c/portal'
-import { defineComponent, onMounted, shallowRef } from 'vue'
-
-const Content = defineComponent(() => {
-  onMounted(() => {
-    console.log('mounted')
-  })
-  return () => 'Bamboo'
-})
+import { shallowRef } from 'vue'
+import Bamboo from './Bamboo.vue'
 
 const divRef = shallowRef()
 function getContainer() {
@@ -18,7 +12,7 @@ function getContainer() {
 <template>
   <div ref="divRef" class="holder" style="min-height: 10px;border: 1px solid blue;">
     <Portal open :get-container="getContainer">
-      <Content />
+      <Bamboo />
     </Portal>
   </div>
 </template>

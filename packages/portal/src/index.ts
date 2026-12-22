@@ -1,5 +1,5 @@
-import type { PortalProps } from './Portal'
-import Portal from './Portal'
+import type { PortalProps } from './interface'
+import Portal from './Portal.vue'
 
 export type { PortalProps }
 

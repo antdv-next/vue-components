@@ -1,5 +1,5 @@
 import type { Ref } from 'vue'
-import type { EscCallback } from './Portal.tsx'
+import type { EscCallback } from './interface'
 import canUseDom from '@v-c/util/dist/Dom/canUseDom'
 import { useId, watch } from 'vue'
 
