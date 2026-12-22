@@ -16,7 +16,7 @@ function toggle(wrapper: any, index: number) {
 }
 
 describe('collapse content updates', () => {
-  it('does not update the content when a panel is toggled', async () => {
+  it('only updates the content of the panel that is opened', async () => {
     onContentUpdated.mockClear()
     const items = Array.from({ length: 10 }, (_, i) => ({
       key: i,
@@ -27,9 +27,28 @@ describe('collapse content updates', () => {
 
     await toggle(wrapper, 0)
     expect(wrapper.findAll('.vc-collapse-item-active')).toHaveLength(9)
+    expect(onContentUpdated).not.toHaveBeenCalled()
     await toggle(wrapper, 0)
     expect(wrapper.findAll('section')).toHaveLength(10)
-    expect(onContentUpdated).not.toHaveBeenCalled()
+    expect(onContentUpdated).toHaveBeenCalledTimes(1)
+  })
+
+  it('shows what has changed while the panel was closed', async () => {
+    let text = 'a'
+    const list = ['a']
+    const items = [
+      { key: 1, label: 1, children: h(Card, null, { default: () => text }) },
+      { key: 2, label: 2, children: list as any },
+    ]
+    const wrapper = mount(Collapse, { props: { items, defaultActiveKey: [1, 2] } })
+    await toggle(wrapper, 0)
+    await toggle(wrapper, 1)
+
+    text = 'b'
+    list.push('b')
+    await toggle(wrapper, 0)
+    await toggle(wrapper, 1)
+    expect(wrapper.findAll('.vc-collapse-body').map(body => body.text())).toEqual(['b', 'ab'])
   })
 
   it('updates content that reads outer state when the parent renders', async () => {

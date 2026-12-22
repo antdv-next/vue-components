@@ -88,6 +88,9 @@ const CollapsePanel = defineComponent<CollapsePanelProps>({
       ref: refWrapper,
     })
 
+    let wasActive = props.isActive
+    let openCount = 0
+
     return () => {
       const {
         extra,
@@ -110,9 +113,15 @@ const CollapsePanel = defineComponent<CollapsePanelProps>({
         children,
         ...restProps
       } = toRaw(props)
+      if (wasActive !== isActive) {
+        wasActive = isActive
+        openCount += isActive ? 1 : 0
+      }
       // Only `Collapse` knows whether its parent has rendered, which may change what the
-      // content reads. Without it, every render has to reach the content.
-      const contentVersion = (attrs as any).contentVersion ?? {}
+      // content reads. Without it, every render has to reach the content. Opening the panel
+      // does as well, what the content reads may have changed while it was closed.
+      const { contentVersion } = attrs as any
+      const bodyVersion = contentVersion === undefined ? {} : `${contentVersion}-${openCount}`
 
       const collapsePanelClassNames = classnames(
         `${prefixCls}-item`,
@@ -173,7 +182,7 @@ const CollapsePanel = defineComponent<CollapsePanelProps>({
               bodyClass={classnames(`${prefixCls}-body`, customizeClassNames?.body)}
               bodyStyle={styles?.body}
               content={children}
-              version={contentVersion}
+              version={bodyVersion}
             />
           )}
         />
