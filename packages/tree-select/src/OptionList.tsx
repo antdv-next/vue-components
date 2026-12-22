@@ -1,10 +1,10 @@
 import type { RefOptionListProps } from '@v-c/select'
 import type { DataEntity, TreeRef } from '@v-c/tree'
-import type { DataNode, Key } from './interface'
+import type { DataNode, FieldNames, Key } from './interface'
 import { useBaseProps } from '@v-c/select'
 import Tree, { UnstableContextKey } from '@v-c/tree'
 import { KeyCode } from '@v-c/util'
-import { computed, defineComponent, provide, ref, shallowRef, watch } from 'vue'
+import { computed, defineComponent, nextTick, provide, ref, shallowRef, watch } from 'vue'
 import { useLegacyContext } from './LegacyContext'
 import { useTreeSelectContext } from './TreeSelectContext'
 import { getAllKeys, isCheckDisabled } from './utils/valueUtil'
@@ -36,7 +36,26 @@ const OptionList = defineComponent({
 
     const treeRef = ref<TreeRef | null>(null)
 
-    const memoTreeData = computed(() => context.value?.treeData || [])
+    let memoFieldNames: FieldNames | undefined
+
+    // A closed popup keeps the tree it shows until it opens again. Lazy loading
+    // still needs the latest data, a load may finish after the popup is closed.
+    const memoTreeData = computed<DataNode[]>((prevTreeData) => {
+      const { treeData = [], fieldNames } = context.value || {}
+
+      if (
+        prevTreeData
+        && !baseProps.value?.open
+        && !legacyContext.value?.loadData
+        && memoFieldNames?.value === fieldNames?.value
+        && memoFieldNames?.children === fieldNames?.children
+      ) {
+        return prevTreeData
+      }
+
+      memoFieldNames = fieldNames
+      return treeData
+    })
 
     const mergedCheckedKeys = computed(() => {
       if (!legacyContext.value?.checkable) {
@@ -50,14 +69,27 @@ const OptionList = defineComponent({
     })
 
     // ========================== Scroll ==========================
+    let renderedTreeData: DataNode[] | undefined
+
+    const scrollTo: RefOptionListProps['scrollTo'] = (scroll) => {
+      if (renderedTreeData === context.value?.treeData) {
+        treeRef.value?.scrollTo(scroll as any)
+      }
+      else {
+        // The tree gets the latest data by the next render
+        nextTick(() => {
+          treeRef.value?.scrollTo(scroll as any)
+        })
+      }
+    }
+
     watch(
       () => baseProps.value?.open,
       (open) => {
         if (open && !baseProps.value?.multiple && legacyContext.value?.checkedKeys?.length) {
-          treeRef.value?.scrollTo({ key: legacyContext.value.checkedKeys[0] })
+          scrollTo({ key: legacyContext.value.checkedKeys[0] } as any)
         }
       },
-      { immediate: true },
     )
 
     // ========================== Events ==========================
@@ -128,14 +160,15 @@ const OptionList = defineComponent({
     watch(
       () => baseProps.value?.searchValue,
       (val, prevVal) => {
+        const treeData = context.value?.treeData || []
         if (val) {
-          searchExpandedKeys.value = getAllKeys(memoTreeData.value, context.value?.fieldNames || {})
+          searchExpandedKeys.value = getAllKeys(treeData, context.value?.fieldNames || {})
         }
-        else if (prevVal && !expandedKeys.value && memoTreeData.value.length) {
+        else if (prevVal && !expandedKeys.value && treeData.length) {
           // Searching controlled the tree, and handing `undefined` back would
           // collapse it. Restore the expand-all state explicitly. Without data the
           // tree isn't mounted yet and will apply `defaultExpandAll` by itself.
-          expandedKeys.value = getAllKeys(memoTreeData.value, context.value?.fieldNames || {})
+          expandedKeys.value = getAllKeys(treeData, context.value?.fieldNames || {})
         }
       },
       { immediate: true },
@@ -294,9 +327,7 @@ const OptionList = defineComponent({
 
     const onKeyUp = () => {}
     expose<RefOptionListProps>({
-      scrollTo: (scroll) => {
-        treeRef.value?.scrollTo(scroll)
-      },
+      scrollTo,
       onKeyDown,
       onKeyUp,
     })
@@ -333,7 +364,9 @@ const OptionList = defineComponent({
         styles,
       } = context.value || ({} as any)
 
-      if (memoTreeData.value.length === 0) {
+      renderedTreeData = memoTreeData.value
+
+      if (renderedTreeData.length === 0) {
         return (
           <div role="listbox" class={`${prefixCls}-empty`} onMousedown={onListMouseDown}>
             {notFoundContent}
@@ -355,7 +388,7 @@ const OptionList = defineComponent({
             }}
             focusable={false}
             prefixCls={`${prefixCls}-tree`}
-            treeData={memoTreeData.value as any}
+            treeData={renderedTreeData as any}
             fieldNames={fieldNames as any}
             height={listHeight}
             itemHeight={listItemHeight}
