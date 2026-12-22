@@ -494,7 +494,11 @@ const Menu = defineComponent<MenuProps>(
         classes: props.classes,
         styles: props.styles,
         mode: internalMode.value as MenuMode,
-        openKeys: mergedOpenKeys.value,
+        // Getters: items read these per key, so hovering or selecting must not
+        // replace the whole context and re-render every item.
+        get openKeys() {
+          return mergedOpenKeys.value
+        },
         rtl: isRtl.value,
         // Disabled
         disabled: props.disabled,
@@ -502,11 +506,15 @@ const Menu = defineComponent<MenuProps>(
         motion: props.motion,
         defaultMotions: props.defaultMotions,
         // Active
-        activeKey: mergedActiveKey.value!,
+        get activeKey() {
+          return mergedActiveKey.value!
+        },
         onActive,
         onInactive,
         // Selection
-        selectedKeys: mergedSelectKeys.value,
+        get selectedKeys() {
+          return mergedSelectKeys.value
+        },
         // Level
         inlineIndent: props.inlineIndent || defaults.inlineIndent,
         // Popup
