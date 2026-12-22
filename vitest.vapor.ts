@@ -17,7 +17,14 @@ const testUtilsEntry = realpathSync(resolve(root, 'node_modules/@vue/test-utils/
 function patchTestUtils(): Plugin {
   const patches: [string, string][] = [
     ['return (vm &&\n        vm.$.devtoolsRawSetupState)', 'return (vm && vm.$ &&\n        vm.$.devtoolsRawSetupState)'],
-    ['function getRootNodes(vnode) {', 'function getRootNodes(vnode) {\n    if (vnode.component && !vnode.component.subTree) return [vnode.el];'],
+    ['function getRootNodes(vnode) {', `function getRootNodes(vnode) {
+    if (vnode.component && !vnode.component.subTree) {
+        const nodes = [vnode.el];
+        // Several roots sit between two text anchors
+        while (nodes[0].nodeType === 3 && nodes.at(-1) !== vnode.anchor && nodes.at(-1).nextSibling)
+            nodes.push(nodes.at(-1).nextSibling);
+        return nodes;
+    }`],
   ]
   return {
     name: 'v-c:patch-test-utils',

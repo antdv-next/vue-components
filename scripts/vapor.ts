@@ -52,6 +52,9 @@ export function reachesComponent(file: string, seen = new Set<string>()): boolea
   })
 }
 
+/** Marks a file of the Virtual DOM output in the import of a Vapor chunk. */
+const sharedPrefix = 'v-c-dist:'
+
 /**
  * Import rules of a Vapor build:
  *
@@ -76,10 +79,9 @@ export function vaporImports({ inputDir, outDir }: { inputDir: string, outDir: s
         const file = resolveSource(resolve(dirname(importer.split('?')[0]), id))
         if (!file || !file.startsWith(`${inputDir}/`) || reachesComponent(file))
           return
-        // Rolldown keeps the path relative to the source importer. `src` is emitted to
-        // `dist/vapor`, so the parent of `src` stands in for its parent, `dist`.
-        const emitted = relative(inputDir, file).replace(/\.ts$/, '.js')
-        return { id: resolve(inputDir, '..', emitted), external: 'relative' }
+        // `renderChunk` makes it relative to the chunk. Rolldown's own `external: 'relative'`
+        // is off by one level for each directory the importer is in.
+        return { id: sharedPrefix + relative(inputDir, file).replace(/\.ts$/, '.js'), external: true }
       }
 
       const [, name, subpath] = id.match(/^@v-c\/([^/]+)(\/.+)?$/) ?? []
@@ -104,14 +106,18 @@ export function vaporImports({ inputDir, outDir }: { inputDir: string, outDir: s
           this.error(`Virtual DOM component used in a Vapor build: ${statement}`)
       }
     },
+    renderChunk(code, chunk) {
+      const toDist = relative(dirname(resolve(vaporDir, chunk.fileName)), outDir)
+      return code.replaceAll(sharedPrefix, `${toDist}/`)
+    },
     // Runs after the Virtual DOM build, so every shared file must be there by now.
     generateBundle(_options, bundle) {
       for (const chunk of Object.values(bundle)) {
         if (chunk.type !== 'chunk')
           continue
         for (const id of chunk.imports) {
-          if (id.startsWith('.') && !existsSync(resolve(vaporDir, dirname(chunk.fileName), id)))
-            this.error(`${chunk.fileName} imports "${id}", which the Virtual DOM build did not emit.`)
+          if (id.startsWith(sharedPrefix) && !existsSync(resolve(outDir, id.slice(sharedPrefix.length))))
+            this.error(`${chunk.fileName} imports "${id.slice(sharedPrefix.length)}", which the Virtual DOM build did not emit.`)
         }
         if (/\bimport\s*\{[^}]*\b(?:defineComponent|createVNode|createElementBlock|h)\b[^}]*\}\s*from\s*"vue"/.test(chunk.code))
           this.error(`${chunk.fileName} contains Virtual DOM output.`)

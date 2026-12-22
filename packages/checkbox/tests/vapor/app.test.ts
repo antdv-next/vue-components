@@ -1,29 +1,17 @@
 import type { CheckboxChangeEvent } from '../../src'
-import { afterEach, describe, expect, it, vi } from 'vitest'
-import { createVaporApp, nextTick, shallowReactive } from 'vue-vapor'
+import { describe, expect, it, vi } from 'vitest'
+import { nextTick } from 'vue-vapor'
+import { mountVapor } from '../../../../scripts/mount-vapor'
 import Checkbox from '../../src'
 
-// A plain Vapor app: no `vaporInteropPlugin`, unlike in the shared tests.
-const cleanups: (() => void)[] = []
-
-function mountVapor(props: Record<string, any>) {
-  const host = document.body.appendChild(document.createElement('div'))
-  const state = shallowReactive({ ...props })
-  const getters = Object.fromEntries(Object.keys(state).map(key => [key, () => state[key]]))
-  const app = createVaporApp(Checkbox as any, getters)
-  const instance = app.mount(host) as any
-  cleanups.push(() => {
-    app.unmount()
-    host.remove()
-  })
-  return { state, instance, root: host.querySelector('span')!, input: host.querySelector('input')! }
+function mountCheckbox(props: Record<string, any>) {
+  const { host, ...rest } = mountVapor(Checkbox, props)
+  return { ...rest, root: host.querySelector('span')!, input: host.querySelector('input')! }
 }
-
-afterEach(() => cleanups.splice(0).forEach(cleanup => cleanup()))
 
 describe('checkbox in a plain Vapor app', () => {
   it('toggles when uncontrolled', async () => {
-    const { root, input } = mountVapor({ defaultChecked: true })
+    const { root, input } = mountCheckbox({ defaultChecked: true })
     expect(input.checked).toBe(true)
 
     input.click()
@@ -34,7 +22,7 @@ describe('checkbox in a plain Vapor app', () => {
 
   it('restores a controlled value and follows later updates', async () => {
     const onChange = vi.fn()
-    const { state, root, input } = mountVapor({ checked: false, onChange })
+    const { state, root, input } = mountCheckbox({ checked: false, onChange })
 
     input.click()
     await nextTick()
@@ -48,7 +36,7 @@ describe('checkbox in a plain Vapor app', () => {
   })
 
   it('updates props and attrs in place', async () => {
-    const { state, root, input } = mountVapor({ 'prefixCls': 'a', 'class': 'x', 'style': { color: 'red' }, 'name': 'one', 'disabled': false, 'data-id': '1' })
+    const { state, root, input } = mountCheckbox({ 'prefixCls': 'a', 'class': 'x', 'style': { color: 'red' }, 'name': 'one', 'disabled': false, 'data-id': '1' })
 
     Object.assign(state, { 'prefixCls': 'b', 'class': 'y', 'style': { color: 'blue' }, 'name': 'two', 'disabled': true, 'data-id': '2' })
     await nextTick()
@@ -61,7 +49,7 @@ describe('checkbox in a plain Vapor app', () => {
   })
 
   it('exposes its elements', () => {
-    const { instance, root, input } = mountVapor({})
+    const { instance, root, input } = mountCheckbox({})
     expect(instance.input).toBe(input)
     expect(instance.nativeElement).toBe(root)
     instance.focus()
@@ -70,7 +58,7 @@ describe('checkbox in a plain Vapor app', () => {
 
   it('reports attrs and props in the change event', () => {
     let event: CheckboxChangeEvent
-    const { input } = mountVapor({ 'value': 'v', 'data-id': '1', 'onChange': (e: CheckboxChangeEvent) => (event = e) })
+    const { input } = mountCheckbox({ 'value': 'v', 'data-id': '1', 'onChange': (e: CheckboxChangeEvent) => (event = e) })
 
     input.click()
     expect(event!.target).toMatchObject({ 'value': 'v', 'data-id': '1', 'checked': true })

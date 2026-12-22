@@ -20,6 +20,10 @@ export default antfu(
       'unused-imports/no-unused-vars': 0,
       'jsdoc/empty-tags': 0,
       'no-template-curly-in-string': 0,
+      // `Switch` and `Line` are the public names of components.
+      'vue/no-reserved-component-names': 0,
+      // Its fix moves attributes across `v-bind`, which changes the one that wins.
+      'vue/attributes-order': 0,
     },
   },
   {
