@@ -7,6 +7,7 @@ import type {
   KeyEntities,
 } from '../interface'
 import warning from '@v-c/util/dist/warning'
+import { isProxy } from 'vue'
 import getEntity from './keyUtil'
 
 interface ConductReturnType {
@@ -41,14 +42,14 @@ function fillConductCheck<TreeDataType extends BasicDataNode = DataNode>(
   for (let level = 0; level <= maxLevel; level += 1) {
     const entities = levelEntities.get(level) || new Set()
     entities.forEach((entity) => {
-      const { key, node, children = [] } = entity
+      const { key, node, children } = entity
 
       if (checkedKeys.has(key) && !syntheticGetCheckDisabled(node)) {
-        children
-          .filter(childEntity => !syntheticGetCheckDisabled(childEntity.node))
-          .forEach((childEntity) => {
+        children?.forEach((childEntity) => {
+          if (!syntheticGetCheckDisabled(childEntity.node)) {
             checkedKeys.add(childEntity.key)
-          })
+          }
+        })
       }
     })
   }
@@ -71,17 +72,21 @@ function fillConductCheck<TreeDataType extends BasicDataNode = DataNode>(
       let allChecked = true
       let partialChecked = false
 
-      ;(parent!.children || [])
-        .filter(childEntity => !syntheticGetCheckDisabled(childEntity.node))
-        .forEach(({ key }) => {
-          const checked = checkedKeys.has(key)
-          if (allChecked && !checked) {
-            allChecked = false
-          }
-          if (!partialChecked && (checked || halfCheckedKeys.has(key))) {
-            partialChecked = true
-          }
-        })
+      for (const childEntity of parent!.children || []) {
+        if (syntheticGetCheckDisabled(childEntity.node)) {
+          continue
+        }
+        const checked = checkedKeys.has(childEntity.key)
+        if (!checked) {
+          allChecked = false
+        }
+        if (checked || halfCheckedKeys.has(childEntity.key)) {
+          partialChecked = true
+        }
+        if (!allChecked && partialChecked) {
+          break
+        }
+      }
 
       if (allChecked) {
         checkedKeys.add(parent!.key)
@@ -113,14 +118,14 @@ function cleanConductCheck<TreeDataType extends BasicDataNode = DataNode>(
   for (let level = 0; level <= maxLevel; level += 1) {
     const entities = levelEntities.get(level) || new Set()
     entities.forEach((entity) => {
-      const { key, node, children = [] } = entity
+      const { key, node, children } = entity
 
       if (!checkedKeys.has(key) && !halfCheckedKeys.has(key) && !syntheticGetCheckDisabled(node)) {
-        children
-          .filter(childEntity => !syntheticGetCheckDisabled(childEntity.node))
-          .forEach((childEntity) => {
+        children?.forEach((childEntity) => {
+          if (!syntheticGetCheckDisabled(childEntity.node)) {
             checkedKeys.delete(childEntity.key)
-          })
+          }
+        })
       }
     })
   }
@@ -145,17 +150,21 @@ function cleanConductCheck<TreeDataType extends BasicDataNode = DataNode>(
       let allChecked = true
       let partialChecked = false
 
-      ;(parent!.children || [])
-        .filter(childEntity => !syntheticGetCheckDisabled(childEntity.node))
-        .forEach(({ key }) => {
-          const checked = checkedKeys.has(key)
-          if (allChecked && !checked) {
-            allChecked = false
-          }
-          if (!partialChecked && (checked || halfCheckedKeys.has(key))) {
-            partialChecked = true
-          }
-        })
+      for (const childEntity of parent!.children || []) {
+        if (syntheticGetCheckDisabled(childEntity.node)) {
+          continue
+        }
+        const checked = checkedKeys.has(childEntity.key)
+        if (!checked) {
+          allChecked = false
+        }
+        if (checked || halfCheckedKeys.has(childEntity.key)) {
+          partialChecked = true
+        }
+        if (!allChecked && partialChecked) {
+          break
+        }
+      }
 
       if (!allChecked) {
         checkedKeys.delete(parent!.key)
@@ -172,6 +181,47 @@ function cleanConductCheck<TreeDataType extends BasicDataNode = DataNode>(
     checkedKeys: Array.from(checkedKeys),
     halfCheckedKeys: Array.from(removeFromCheckedKeys(halfCheckedKeys, checkedKeys)),
   }
+}
+
+interface LevelInfo<TreeDataType extends BasicDataNode = DataNode> {
+  levelEntities: Map<number, Set<DataEntity<TreeDataType>>>
+  maxLevel: number
+}
+
+const levelInfoCache = new WeakMap<object, LevelInfo<any>>()
+
+function getLevelInfo<TreeDataType extends BasicDataNode = DataNode>(
+  keyEntities: KeyEntities<TreeDataType>,
+): LevelInfo<TreeDataType> {
+  // A reactive `keyEntities` can change in place and must be tracked by every caller
+  const cacheable = !isProxy(keyEntities)
+  const cached = cacheable && levelInfoCache.get(keyEntities)
+  if (cached) {
+    return cached
+  }
+
+  const levelEntities: LevelInfo<TreeDataType>['levelEntities'] = new Map()
+  let maxLevel = 0
+
+  Object.keys(keyEntities).forEach((entityKey) => {
+    const entity = keyEntities[entityKey]
+    const { level } = entity
+
+    let levelSet = levelEntities.get(level)
+    if (!levelSet) {
+      levelSet = new Set()
+      levelEntities.set(level, levelSet)
+    }
+
+    levelSet.add(entity)
+    maxLevel = Math.max(maxLevel, level)
+  })
+
+  const info = { levelEntities, maxLevel }
+  if (cacheable) {
+    levelInfoCache.set(keyEntities, info)
+  }
+  return info
 }
 
 export function conductCheck<TreeDataType extends BasicDataNode = DataNode>(
@@ -194,23 +244,6 @@ export function conductCheck<TreeDataType extends BasicDataNode = DataNode>(
     }),
   )
 
-  const levelEntities = new Map<number, Set<DataEntity<TreeDataType>>>()
-  let maxLevel = 0
-
-  Object.keys(keyEntities).forEach((entityKey) => {
-    const entity = keyEntities[entityKey]
-    const { level } = entity
-
-    let levelSet = levelEntities.get(level)
-    if (!levelSet) {
-      levelSet = new Set()
-      levelEntities.set(level, levelSet)
-    }
-
-    levelSet.add(entity)
-    maxLevel = Math.max(maxLevel, level)
-  })
-
   warning(
     !warningMissKeys.length,
     `Tree missing follow keys: ${warningMissKeys
@@ -218,6 +251,13 @@ export function conductCheck<TreeDataType extends BasicDataNode = DataNode>(
       .map(key => `'${key}'`)
       .join(', ')}`,
   )
+
+  // Nothing to conduct from
+  if (checked === true && !keys.size) {
+    return { checkedKeys: [], halfCheckedKeys: [] }
+  }
+
+  const { levelEntities, maxLevel } = getLevelInfo(keyEntities)
 
   if (checked === true) {
     return fillConductCheck<TreeDataType>(keys, levelEntities, maxLevel, syntheticGetCheckDisabled)
