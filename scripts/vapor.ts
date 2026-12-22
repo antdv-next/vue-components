@@ -10,10 +10,29 @@ const packagesDir = resolve(root, 'packages')
 /** Vue 3.6 single-file build with the Vapor runtime, so tests and dev share one instance. */
 export const vaporVueEntry = resolve(root, 'node_modules/vue-vapor/dist/vue.runtime-with-vapor.esm-browser.js')
 
+/** `x.vapor.ts` takes the place of `x.ts` in Vapor, for what one source cannot do in both. */
+function findVaporVariant(file: string) {
+  const variant = file.replace(/\.ts$/, '.vapor.ts')
+  return variant !== file && !file.endsWith('.vapor.ts') && existsSync(variant) ? variant : undefined
+}
+
+function vaporVariants(): Plugin {
+  return {
+    name: 'v-c:vapor-variants',
+    enforce: 'pre',
+    async resolveId(id, importer, options) {
+      if (!/^(?:[./]|@v-c\/)/.test(id))
+        return
+      const resolved = await this.resolve(id, importer, { ...options, skipSelf: true })
+      return resolved && !resolved.external ? findVaporVariant(resolved.id) : undefined
+    },
+  }
+}
+
 /** `@vitejs/plugin-vue` compiling for Vapor. It would pick the 3.5 compiler by itself. */
 export function vaporVue() {
   const compiler = createRequire(import.meta.url)('vue-vapor/compiler-sfc')
-  return vue({ compiler, features: { vapor: true } })
+  return [vaporVariants(), vue({ compiler, features: { vapor: true } })]
 }
 
 /** Packages without components: both outputs import the very same files. */
@@ -63,6 +82,7 @@ const sharedPrefix = 'v-c-dist:'
  *   two outputs cannot see each other's context.
  * - `@v-c/x` becomes `@v-c/x/vapor`. A dependency without that entry fails the
  *   build: a Virtual DOM component renders nothing in a plain Vapor app.
+ * - `@v-c/util/dist/x` becomes `@v-c/util/dist/vapor/x` if there is an `x.vapor.ts`.
  *
  * `external` is matched before plugins, so it must not cover `@v-c/*`.
  */
@@ -87,8 +107,10 @@ export function vaporImports({ inputDir, outDir }: { inputDir: string, outDir: s
       const [, name, subpath] = id.match(/^@v-c\/([^/]+)(\/.+)?$/) ?? []
       if (!name)
         return
-      if (renderless.has(name) || subpath === '/vapor')
-        return { id, external: true }
+      if (renderless.has(name) || subpath === '/vapor') {
+        const file = subpath && resolveSource(resolve(packagesDir, name, 'src', subpath.replace(/^\/dist\//, '').replace(/\.js$/, '')))
+        return { id: file && findVaporVariant(file) ? id.replace('/dist/', '/dist/vapor/') : id, external: true }
+      }
       if (!hasVaporEntry(name))
         this.error(`${importer} imports "${id}", which has no "./vapor" entry yet.`)
       if (!subpath)

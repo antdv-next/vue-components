@@ -110,8 +110,8 @@ async function buildPage(version: Version, count: number) {
              create(Host, { count: ${count} }).mount('#app')`
           : undefined,
       },
-      resolveSources(version),
       version.vapor ? vaporVue() : vue(),
+      resolveSources(version),
       vueJsx(),
       tsxResolveTypes({ defaultPropsToUndefined: ['Boolean'] }),
     ],

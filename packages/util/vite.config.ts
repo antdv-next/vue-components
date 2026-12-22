@@ -1,3 +1,4 @@
-import { definePackageConfig } from '../../scripts/vite.package.ts'
+import { defineDualPackageConfig } from '../../scripts/vite.package.ts'
 
-export default definePackageConfig()
+// Its other files have no components and serve both outputs.
+export default defineDualPackageConfig({ vaporEntries: ['src/**/*.vapor.ts'] })

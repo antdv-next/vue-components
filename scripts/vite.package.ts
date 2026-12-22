@@ -19,6 +19,8 @@ export interface PackageConfigOptions {
   packageRoot?: string
   /** Emit the Vapor output into `dist/vapor` instead of the Virtual DOM one. */
   vapor?: boolean
+  /** Entries of the Vapor output, `src/index.ts` by default. */
+  vaporEntries?: string[]
 }
 
 interface ResolvedBuildPaths {
@@ -40,6 +42,7 @@ const defaultEntries = [
   '!src/**/*.test.ts',
   '!src/**/*.test.tsx',
   '!src/**/tests',
+  '!src/**/*.vapor.ts',
 ]
 
 export function resolveBuildPaths(packageRoot: string): ResolvedBuildPaths {
@@ -91,7 +94,7 @@ export function defineDualPackageConfig(options: PackageConfigOptions = {}) {
  * The types do not depend on the rendering mode, so `./vapor` points to the ones
  * of the Virtual DOM build and only JavaScript is emitted here.
  */
-function defineVaporConfig(paths: ResolvedBuildPaths, external: (string | RegExp)[]): UserConfig {
+function defineVaporConfig(paths: ResolvedBuildPaths, external: (string | RegExp)[], entries = ['src/index.ts']): UserConfig {
   const outDir = `${paths.outDir}/vapor`
   return defineConfig({
     plugins: [
@@ -101,14 +104,14 @@ function defineVaporConfig(paths: ResolvedBuildPaths, external: (string | RegExp
     build: {
       minify: false,
       outDir,
-      lib: { entry: resolveBuildEntries(paths.packageRoot, ['src/index.ts']) },
+      lib: { entry: resolveBuildEntries(paths.packageRoot, entries) },
       rollupOptions: {
         external,
         output: [{
           preserveModules: true,
           preserveModulesRoot: paths.inputDir,
           format: 'esm',
-          entryFileNames: '[name].js',
+          entryFileNames: ({ name }) => name.endsWith('.vapor') ? `${name.slice(0, -'.vapor'.length)}.js` : '[name].js',
           dir: outDir,
         }],
       },
@@ -121,7 +124,7 @@ function defineVaporConfig(paths: ResolvedBuildPaths, external: (string | RegExp
  * defaults to the vite cwd — i.e. the package directory, where every
  * package's `build` script runs `vite build`.
  */
-export function definePackageConfig({ entries: entryPatterns, external: extraExternal, packageRoot: rootOverride, vapor = false }: PackageConfigOptions = {}): UserConfig {
+export function definePackageConfig({ entries: entryPatterns, external: extraExternal, packageRoot: rootOverride, vapor = false, vaporEntries }: PackageConfigOptions = {}): UserConfig {
   const paths = resolveBuildPaths(rootOverride ?? process.cwd())
   const entry = resolveBuildEntries(paths.packageRoot, entryPatterns ?? defaultEntries)
   const thirdParty = [
@@ -131,7 +134,7 @@ export function definePackageConfig({ entries: entryPatterns, external: extraExt
   ]
 
   if (vapor)
-    return defineVaporConfig(paths, thirdParty)
+    return defineVaporConfig(paths, thirdParty, vaporEntries)
 
   const external = [/^@v-c\//, ...thirdParty]
 
@@ -163,6 +166,7 @@ export function definePackageConfig({ entries: entryPatterns, external: extraExt
           '**/tests/**/*',
           '**/*.test.ts',
           '**/*.test.tsx',
+          '**/*.vapor.ts',
         ],
       }),
     ],
