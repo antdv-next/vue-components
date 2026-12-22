@@ -784,7 +784,13 @@ describe('useAlign', () => {
     { targetX: 150, offsetX: -120, offsetY: 0, arrowY: 10 },
     // No room for the full size in view: keep the measured one
     { targetX: 110, offsetX: -60, offsetY: -20, arrowY: 30 },
-  ])('keeps a popup that outgrows its narrow container off the target at $targetX', async ({ targetX, offsetX: x, offsetY: y, arrowY }) => {
+    // Same results while an enter motion scales or collapses the popup
+    { targetX: 150, offsetX: -120, offsetY: 0, arrowY: 10, motion: [1, 0.8] },
+    { targetX: 150, offsetX: -120, offsetY: 0, arrowY: 10, motion: [1, 0] },
+    { targetX: 150, offsetX: -120, offsetY: 0, arrowY: 10, motion: [0, 1] },
+    { targetX: 150, offsetX: -120, offsetY: 0, arrowY: 10, motion: [0, 0] },
+    { targetX: 110, offsetX: -60, offsetY: -20, arrowY: 30, motion: [0, 0] },
+  ])('keeps a popup that outgrows its narrow container off the target at $targetX, motion $motion', async ({ targetX, offsetX: x, offsetY: y, arrowY, motion }) => {
     // The container is as wide as the target, so the popup wraps to 60x60 at
     // `left: 0` but has room for its natural 120x20 on the left of the target.
     const containerWidth = 40
@@ -807,13 +813,16 @@ describe('useAlign', () => {
       value: () => new DOMRect(
         targetX + (isMirrored() ? containerWidth - getWidth() : getLeft()),
         80 + (isMirrored() ? 20 - getHeight() : Number.parseFloat(popup.style.top)),
-        getWidth(),
-        getHeight(),
+        getWidth() * (motion?.[0] ?? 1),
+        getHeight() * (motion?.[1] ?? 1),
       ),
     })
     Object.defineProperty(popup, 'offsetWidth', { configurable: true, get: getWidth })
     Object.defineProperty(popup, 'offsetHeight', { configurable: true, get: getHeight })
-    setMockComputedStyle(popup)
+    setMockComputedStyle(popup, motion && {
+      transform: `matrix(${motion[0]}, 0, 0, ${motion[1]}, 0, 0)`,
+      transformOrigin: '0px 0px',
+    })
     Object.defineProperties((popup as any).__vcComputedStyle, {
       width: { get: () => `${getWidth()}px` },
       height: { get: () => `${getHeight()}px` },

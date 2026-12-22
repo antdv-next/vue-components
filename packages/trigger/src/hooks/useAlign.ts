@@ -837,10 +837,12 @@ export default function useAlign(
         const measureAt = (left: string) => {
           popupElement.style.left = left
           const rect = popupElement.getBoundingClientRect()
-          return {
-            width: selfTransform ? rect.width / selfTransform.scaleX : rect.width,
-            height: selfTransform ? rect.height / selfTransform.scaleY : rect.height,
-          }
+          return selfTransform
+            ? unscaleSelfRect(rect, selfTransform, transformOrigin, {
+                width: toNum(parseFloat(popupComputedStyle.width), 0),
+                height: toNum(parseFloat(popupComputedStyle.height), 0),
+              })
+            : rect
         }
 
         popupElement.style.right = 'auto'
