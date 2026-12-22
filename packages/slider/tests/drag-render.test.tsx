@@ -132,6 +132,31 @@ describe('slider updates while dragging', () => {
     wrapper.unmount()
   })
 
+  it.each(['defaultValue', 'removed value'])('no longer follows in-place changes of the %s after a drag inside one step', async (source) => {
+    const list = reactive([20, 80])
+    const controlled = ref(source !== 'defaultValue')
+    const wrapper = mountSlider(() => (
+      <Slider
+        range
+        defaultValue={source === 'defaultValue' ? list : undefined}
+        value={controlled.value ? list : undefined}
+        step={10}
+      />
+    ))
+    controlled.value = false
+    await nextTick()
+    wrapper.find(HANDLE_SELECTOR).element.dispatchEvent(createMouseEvent('mousedown', 20))
+    await nextTick()
+    await move(21)
+    document.dispatchEvent(createMouseEvent('mouseup', 21))
+    await nextTick()
+
+    list[0] = 50
+    await nextTick()
+    expect(getValues()).toEqual([20, 80])
+    wrapper.unmount()
+  })
+
   it('still marks a handle dragged out for removal when its value does not change', async () => {
     const onChange = vi.fn()
     const wrapper = mountSlider(() => (
