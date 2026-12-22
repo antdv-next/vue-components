@@ -348,6 +348,17 @@ const TreeSelect = defineComponent<TreeSelectProps>({
       })
     }
 
+    /** Index labeled values by `value`, the first one wins */
+    const toValueMap = (labeledValues: LabeledValueType[]) => {
+      const valueMap = new Map<LabeledValueType['value'], LabeledValueType>()
+      labeledValues.forEach((item) => {
+        if (!valueMap.has(item.value)) {
+          valueMap.set(item.value, item)
+        }
+      })
+      return valueMap
+    }
+
     const renderTreeTitleRender = (node: DataNode) => {
       let label: any
       const labelInfo = props?.treeTitleRender?.(node as any)
@@ -365,6 +376,7 @@ const TreeSelect = defineComponent<TreeSelectProps>({
 
     const convert2LabelValues = (draftValues: DefaultValueType) => {
       const values = toLabeledValues(draftValues)
+      let currentValueMap: ReturnType<typeof toValueMap> | undefined
 
       return values.map((item: any) => {
         let { label: rawLabel } = item
@@ -383,10 +395,8 @@ const TreeSelect = defineComponent<TreeSelectProps>({
         }
         else if (rawLabel === undefined) {
           // We try to find in current `labelInValue` value
-          const labelInValueItem = toLabeledValues(internalValue.value).find(
-            (labeledItem: any) => labeledItem.value === rawValue,
-          )
-          rawLabel = labelInValueItem?.label
+          currentValueMap ||= toValueMap(toLabeledValues(internalValue.value) as LabeledValueType[])
+          rawLabel = currentValueMap.get(rawValue)?.label
         }
 
         return {
@@ -432,8 +442,10 @@ const TreeSelect = defineComponent<TreeSelectProps>({
         (keyEntities.value as any)[String(key)]?.node?.[(mergedFieldNames.value as any).value] ?? key,
       )
 
+      const rawValueMap = toValueMap(rawLabeledValues.value)
+
       const labeledValues = values.map((val) => {
-        const targetItem = rawLabeledValues.value.find(item => item.value === val)
+        const targetItem = rawValueMap.get(val)
         let label
         if (props.labelInValue) {
           label = targetItem?.label
