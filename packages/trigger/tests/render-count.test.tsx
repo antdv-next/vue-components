@@ -94,6 +94,25 @@ describe('open popup render count', () => {
     expect(popupElement.style.left).toBe('0px')
   })
 
+  it('refreshes the popup on forceAlign even when the alignment is unchanged', async () => {
+    let content = 'before'
+    wrapper = mount(Trigger as any, {
+      attachTo: document.body,
+      props: { popupVisible: true, popup: () => content },
+      slots: { default: () => h('button') },
+    })
+    await flush()
+    const popupElement = document.querySelector<HTMLElement>('.vc-trigger-popup')!
+    expect(popupElement.textContent).toBe('before')
+
+    content = 'after'
+    ;(wrapper.vm as any).forceAlign()
+    // A scroll in the same tick is merged into the forced align
+    window.dispatchEvent(new Event('scroll'))
+    await flush()
+    expect(popupElement.textContent).toBe('after')
+  })
+
   it('follows a placement that is changed in place', async () => {
     const placement = { points: ['tl', 'bl'] }
     wrapper = mount(Trigger as any, {

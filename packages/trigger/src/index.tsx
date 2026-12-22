@@ -153,7 +153,7 @@ interface OpenEffects {
   scaleX: Ref<number>
   scaleY: Ref<number>
   alignInfo: Ref<AlignType>
-  onAlign: (motionPrepare?: boolean) => void
+  onAlign: (motionPrepare?: boolean, renew?: boolean) => void
   onPopupPointerDown: () => void
 }
 
@@ -466,16 +466,11 @@ export function generateTrigger(PortalComponent: any = Portal) {
       const clickToShow = toRef(() => showActions.value?.has('click'))
       const clickToHide = toRef(() => hideActions.value?.has('click') || hideActions.value?.has('contextmenu'))
       const triggerAlign = () => {
-        const effects = openEffects.value
-        if (!effects) {
-          return
-        }
-        if (!inMotion.value) {
-          effects.onAlign()
-        }
-        else {
-          effects.onAlign(true)
-        }
+        openEffects.value?.onAlign(inMotion.value)
+      }
+      // An explicit request also refreshes the popup content
+      const forceAlign = () => {
+        openEffects.value?.onAlign(inMotion.value, true)
       }
 
       const onScroll = () => {
@@ -499,7 +494,7 @@ export function generateTrigger(PortalComponent: any = Portal) {
       expose({
         nativeElement: externalForwardRef,
         popupElement: externalPopupRef,
-        forceAlign: triggerAlign,
+        forceAlign,
       })
 
       // ========================== Stretch ===========================

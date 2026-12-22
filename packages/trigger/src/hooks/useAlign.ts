@@ -249,6 +249,7 @@ export default function useAlign(
   // Last align info built here. Never the caller's own placement object, which
   // may be changed in place and would then always equal the next one.
   let lastAlign: AlignType | null = null
+  let renewAlign = false
 
   // ====================== Transitions ======================
   // The inline `transition-property` the popup had before we suppressed it.
@@ -918,9 +919,10 @@ export default function useAlign(
       // Keep the previous object when it says the same, or every scroll event
       // would re-render the popup without moving it. `onPopupAlign` receives the
       // popup element, so what it may have written needs the render.
-      if (onPopupAlign || !lastAlign || !isSameAlign(lastAlign, nextAlignInfo)) {
+      if (renewAlign || onPopupAlign || !lastAlign || !isSameAlign(lastAlign, nextAlignInfo)) {
         lastAlign = nextAlignInfo
       }
+      renewAlign = false
       // Divide by scale (same as React version)
       const nextOffsetInfo = {
         ready: true,
@@ -942,7 +944,9 @@ export default function useAlign(
   // 给onAlign添加一个requestAnimationFrame的效果，合并多次调用
   const onAlign = _onAlign
 
-  const triggerAlign = (cache?: boolean) => {
+  /** `renew` renders the popup even when the alignment stays the same */
+  const triggerAlign = (cache?: boolean, renew?: boolean) => {
+    renewAlign ||= !!renew
     alignCountRef.value += 1
     const id = alignCountRef.value
 
