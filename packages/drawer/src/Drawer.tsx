@@ -5,7 +5,7 @@ import type { DrawerClassNames, DrawerStyles } from './inter'
 import Portal from '@v-c/portal'
 import canUseDom from '@v-c/util/dist/Dom/canUseDom'
 import { omit } from '@v-c/util/dist/utils/omit'
-import { computed, defineComponent, nextTick, shallowRef, watch } from 'vue'
+import { computed, defineComponent, nextTick, onMounted, shallowRef, watch } from 'vue'
 import { useRefProvide } from './context'
 import DrawerPopup from './DrawerPopup'
 import { warnCheck } from './util'
@@ -52,7 +52,17 @@ const Drawer = defineComponent<DrawerProps>({
       warnCheck(mergedProps.value)
     }
 
-    const animatedVisible = shallowRef(!!(mergedProps.value.forceRender || mergedOpen.value))
+    const animatedVisible = shallowRef(mergedOpen.value)
+
+    // The portal keeps its children mounted with `autoDestroy={false}`.
+    // Only open it once for preloading, so a hidden drawer leaves the Escape stack.
+    const preloaded = shallowRef(false)
+    const syncPreloaded = () => {
+      preloaded.value = !!mergedProps.value.forceRender
+    }
+    onMounted(syncPreloaded)
+    watch(() => mergedProps.value.forceRender, syncPreloaded, { flush: 'post' })
+
     const prefixCls = computed(() => mergedProps.value.prefixCls ?? 'vc-drawer')
     const lastActiveRef = shallowRef<HTMLElement | null>(null)
     const popupRef = shallowRef<any>()
@@ -113,7 +123,7 @@ const Drawer = defineComponent<DrawerProps>({
 
     const onEsc: PortalProps['onEsc'] = ({ top, event }) => {
       const { keyboard } = rawProps
-      if (top && keyboard) {
+      if (mergedOpen.value && top && keyboard) {
         event.stopPropagation()
         rawProps?.onClose?.(event)
       }
@@ -158,7 +168,7 @@ const Drawer = defineComponent<DrawerProps>({
 
       return (
         <Portal
-          open={mergedOpen.value || mp.forceRender || animatedVisible.value}
+          open={mergedOpen.value || animatedVisible.value || (!!mp.forceRender && !preloaded.value)}
           autoDestroy={false}
           onEsc={onEsc}
           getContainer={mp.getContainer}
