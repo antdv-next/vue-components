@@ -13,6 +13,7 @@
     "moduleResolution": "bundler",
     "paths": {
       "@v-c/*": ["./packages/*/src"],
+      "@v-c/resize-observer/dist/*": ["./packages/resize-observer/src/*"],
       "@v-c/tree/dist/*": ["./packages/tree/src/*"],
       "@v-c/util/dist/*": ["./packages/util/src/*"]
     },

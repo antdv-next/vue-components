@@ -26,5 +26,6 @@ export default defineConfig({
   test: {
     // Only run by the Vapor projects, see vitest.vapor.ts.
     exclude: [...configDefaults.exclude, '**/tests/vapor/**'],
+    setupFiles: [resolve(base, 'scripts/setup-jsdom.ts')],
   },
 })

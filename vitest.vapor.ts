@@ -72,6 +72,7 @@ export function defineVaporProjects() {
       // The others test what only exists in the Virtual DOM
       ...name === 'util' && { include: ['tests/{dual,vapor}/**/*.test.ts'] },
       environment: 'jsdom',
+      setupFiles: [resolve(root, 'scripts/setup-jsdom.ts')],
       server: { deps: { inline: [/@vue\/test-utils/] } },
     },
   }))
