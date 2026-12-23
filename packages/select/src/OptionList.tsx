@@ -373,7 +373,8 @@ const OptionList = defineComponent({
           return null
         }
         const itemData = item.data || {}
-        const { value, disabled } = itemData
+        const { value } = item
+        const { disabled } = itemData
         const attrs = pickAttrs(itemData, true)
         const mergedLabel = getLabel(item)
         return (
@@ -384,7 +385,7 @@ const OptionList = defineComponent({
             {...attrs}
             key={index}
             {...getItemAriaProps(item, index)}
-            aria-selected={isAriaSelected(value)}
+            aria-selected={isAriaSelected(value!)}
             aria-disabled={disabled}
           >
             {value}
