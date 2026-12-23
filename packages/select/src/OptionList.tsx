@@ -103,9 +103,9 @@ const OptionList = defineComponent({
       for (let i = 0; i < len; i += 1) {
         const current = (index + i * offset + len) % len
 
-        const { group, data } = memoFlattenOptions.value[current] || {}
+        const { group, data, value } = memoFlattenOptions.value[current] || {}
 
-        if (!group && !data?.disabled && (isSelected(data?.value) || !overMaxCount.value)) {
+        if (!group && !data?.disabled && (!overMaxCount.value || isSelected(value!))) {
           return current
         }
       }
@@ -138,8 +138,8 @@ const OptionList = defineComponent({
       const value: RawValueType = Array.from(rawValues)[0]
       const searchValue = baseProps.value?.searchValue
 
-      return memoFlattenOptions.value.findIndex(({ data }) =>
-        searchValue ? String(data?.value).startsWith(searchValue) : data?.value === value,
+      return memoFlattenOptions.value.findIndex(({ group, value: optionValue }) =>
+        !group && (searchValue ? String(optionValue).startsWith(searchValue) : optionValue === value),
       )
     }
 
@@ -373,7 +373,8 @@ const OptionList = defineComponent({
           return null
         }
         const itemData = item.data || {}
-        const { value, disabled } = itemData
+        const { value } = item
+        const { disabled } = itemData
         const attrs = pickAttrs(itemData, true)
         const mergedLabel = getLabel(item)
         return (
@@ -384,7 +385,7 @@ const OptionList = defineComponent({
             {...attrs}
             key={index}
             {...getItemAriaProps(item, index)}
-            aria-selected={isAriaSelected(value)}
+            aria-selected={isAriaSelected(value!)}
             aria-disabled={disabled}
           >
             {value}
