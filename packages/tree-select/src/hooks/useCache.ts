@@ -5,6 +5,7 @@ import { computed, shallowRef } from 'vue'
 
 /**
  * This function will try to cache labels for values to avoid label missing when options removed.
+ * A value which never had a label shows itself.
  * With `reusable`, a value whose fields did not change also keeps its object.
  */
 export default function useCache(
@@ -23,7 +24,7 @@ export default function useCache(
 
     const merged = values.value.map((item, index) => {
       const { value, label } = item
-      const mergedLabel = label ?? valueLabels.get(value as SafeKey)
+      const mergedLabel = label ?? valueLabels.get(value as SafeKey) ?? value
 
       // Save in cache
       valueLabelsCache.set(value as SafeKey, mergedLabel)

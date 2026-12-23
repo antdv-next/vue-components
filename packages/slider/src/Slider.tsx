@@ -191,7 +191,8 @@ const Slider = defineComponent<SliderProps>((props = sliderDefaults, {
 
   // ============================= Step =============================
   const mergedStep = computed<number | null>(() => {
-    const step = props.step ?? sliderDefaults.step!
+    // `null` is a valid value: only the marks can be selected
+    const step = props.step === undefined ? sliderDefaults.step! : props.step
     if (step !== null && step <= 0) {
       return 1
     }

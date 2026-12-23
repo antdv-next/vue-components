@@ -466,9 +466,11 @@ const TreeSelect = defineComponent<TreeSelectProps>({
         return []
       }
 
+      // A node of the tree without a label shows its value. For the values missing in the tree,
+      // `useCache` has to see that there is no label.
       return rawDisplayValues.map((item: any) => ({
         ...item,
-        label: item.label ?? item.value,
+        label: item.label ?? (valueEntities.value.has(item.value) ? item.value : undefined),
       }))
     })
 
@@ -516,6 +518,10 @@ const TreeSelect = defineComponent<TreeSelectProps>({
           return
         }
 
+        // `onChange` needs the values before this change, `setInternalValue` replaces them at once
+        const prevLabeledValues = rawLabeledValues.value
+        const prevHalfLabeledValues = rawHalfLabeledValues.value
+
         const labeledValues = convert2LabelValues(newRawValues as any)
         setInternalValue(labeledValues)
 
@@ -542,13 +548,13 @@ const TreeSelect = defineComponent<TreeSelectProps>({
 
           // We need fill half check back
           if (props.treeCheckStrictly) {
-            const halfValues = rawHalfLabeledValues.value.filter(item => !eventValues.includes(item.value as any))
+            const halfValues = prevHalfLabeledValues.filter(item => !eventValues.includes(item.value as any))
             returnRawValues = [...returnRawValues, ...halfValues]
           }
 
           const returnLabeledValues = convert2LabelValues(returnRawValues as any)
           const additionalInfo: any = {
-            preValue: rawLabeledValues.value,
+            preValue: prevLabeledValues,
             triggerValue,
           }
 
