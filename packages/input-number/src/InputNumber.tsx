@@ -545,7 +545,7 @@ const InputNumber = defineComponent<InputNumberProps>(
 
     // >>> Mouse events
     const onInternalMouseDown = (event: MouseEvent) => {
-      if (inputRef.value && event.target !== inputRef.value) {
+      if (event.button === 0 && inputRef.value && event.target !== inputRef.value) {
         inputRef.value.focus()
         event.preventDefault()
       }

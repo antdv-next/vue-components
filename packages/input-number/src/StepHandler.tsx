@@ -52,6 +52,9 @@ export default defineComponent({
 
     // We will interval update step when hold mouse down
     const onStepMouseDown = (e: MouseEvent, up: boolean) => {
+      if (e.button !== 0) {
+        return
+      }
       e.preventDefault()
       onStopStep()
 
