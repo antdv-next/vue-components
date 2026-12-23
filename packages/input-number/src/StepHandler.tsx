@@ -42,7 +42,11 @@ export default defineComponent({
     const stepTimeoutRef = ref<any>(null)
     const frameIds = ref<number[]>([])
 
+    // Plain variable: only read by the timer loop, never rendered
+    let stepping = false
+
     const onStopStep = () => {
+      stepping = false
       clearTimeout(stepTimeoutRef.value)
     }
 
@@ -51,16 +55,19 @@ export default defineComponent({
       e.preventDefault()
       onStopStep()
 
-      emit('step', up, 'handler')
-
+      stepping = true
       // Loop step for interval
-      function loopStep() {
+      function loopStep(delay = STEP_INTERVAL) {
         emit('step', up, 'handler')
-        stepTimeoutRef.value = setTimeout(loopStep, STEP_INTERVAL)
+
+        // The step callback can synchronously unmount the handler and run its cleanup.
+        if (stepping) {
+          stepTimeoutRef.value = setTimeout(loopStep, delay)
+        }
       }
 
       // First time press will wait some time to trigger loop step update
-      stepTimeoutRef.value = setTimeout(loopStep, STEP_DELAY)
+      loopStep(STEP_DELAY)
     }
 
     onUnmounted(() => {
