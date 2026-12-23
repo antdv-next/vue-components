@@ -10,12 +10,14 @@ export default function useResizeObserver(
   onSyncResize?: OnResize,
 ) {
 // ============================= Size =============================
-  const sizeRef = shallowRef({
+  const getInitialSize = () => ({
     width: -1,
     height: -1,
     offsetWidth: -1,
     offsetHeight: -1,
   })
+  const sizeRef = shallowRef(getInitialSize())
+  let lastTarget: Element | null | undefined
 
   // ============================= Size =============================
   const onInternalResize = (target: HTMLElement) => {
@@ -73,6 +75,12 @@ export default function useResizeObserver(
     (_, _o, onCleanup) => {
       const target = isFuncTarget ? (getTarget as () => HTMLElement)() : unref(getTarget as Ref<Element | undefined>)
       const isEnabled = unref(enabled)
+      // The size belongs to one element: another one is reported even if it has the same size.
+      // Also reset when the element is gone, so that it is not kept in memory.
+      if (target !== lastTarget) {
+        lastTarget = target
+        sizeRef.value = getInitialSize()
+      }
       if (target && isEnabled) {
         observe(target, onInternalResize as any)
         onCleanup(() => {
