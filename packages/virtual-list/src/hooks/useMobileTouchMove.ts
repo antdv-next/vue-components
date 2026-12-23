@@ -29,6 +29,13 @@ export default function useMobileTouchMove(
 
   let cleanUpEvents: () => void
 
+  const stopMomentum = () => {
+    if (intervalId) {
+      clearInterval(intervalId)
+      intervalId = null
+    }
+  }
+
   const onTouchMove = (e: TouchEvent) => {
     if (touchedRef.value) {
       const currentX = Math.ceil(e.touches[0].pageX)
@@ -51,8 +58,7 @@ export default function useMobileTouchMove(
       }
 
       // Smooth interval
-      if (intervalId)
-        clearInterval(intervalId)
+      stopMomentum()
 
       if (scrollHandled) {
         intervalId = setInterval(() => {
@@ -64,19 +70,23 @@ export default function useMobileTouchMove(
           }
           const offset = Math.trunc(isHorizontal ? offsetX : offsetY)
           if (!callback(isHorizontal, offset, true) || Math.abs(offset) <= 0.1) {
-            if (intervalId)
-              clearInterval(intervalId)
+            stopMomentum()
           }
         }, 16)
       }
     }
   }
 
-  const onTouchEnd = () => {
+  const onTouchEnd = (e: TouchEvent) => {
+    if (e.type === 'touchcancel') {
+      stopMomentum()
+    }
     cleanUpEvents()
   }
 
   const onTouchStart = (e: TouchEvent) => {
+    // A stationary touch should interrupt the previous gesture's momentum.
+    stopMomentum()
     cleanUpEvents()
 
     if (e.touches.length === 1 && !touchedRef.value) {
@@ -113,10 +123,7 @@ export default function useMobileTouchMove(
   const teardown = () => {
     removeTouchStartListener()
     cleanUpEvents()
-    if (intervalId) {
-      clearInterval(intervalId)
-      intervalId = null
-    }
+    stopMomentum()
   }
 
   onUnmounted(teardown)
