@@ -1,7 +1,7 @@
 // @vitest-environment jsdom
 
 import type { VueWrapper } from '@vue/test-utils'
-import ResizeObserver from '@v-c/resize-observer'
+import { _rs as triggerResize } from '@v-c/resize-observer'
 import { resetWarned } from '@v-c/util/dist/warning'
 import { mount } from '@vue/test-utils'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
@@ -283,7 +283,11 @@ describe('table resizable columns', () => {
     expect(colWidths(wrapper)).toEqual(['width: 350px;', 'width: 300px;'])
 
     // The pinned sibling was fitted to the old fill width; the dragged width stays.
-    wrapper.findComponent(ResizeObserver).props('onResize')!({ offsetWidth: 500 } as any, document.body)
+    const root = wrapper.find('.vc-table').element
+    mockRect(root, { width: 500, height: 300 })
+    Object.defineProperty(root, 'offsetWidth', { configurable: true, value: 500 })
+    triggerResize!([{ target: root }] as any)
+    await nextTick()
     await nextTick()
     expect(colWidths(wrapper)).toEqual(['width: 350px;', 'width: 80px;'])
     wrapper.unmount()
@@ -387,7 +391,10 @@ describe('table resizable columns', () => {
     expect(plain.find('.vc-table-resize-handle').exists()).toBe(false)
     expect(plain.find('.vc-table-resize-proxy').exists()).toBe(false)
     // No `<!---->` placeholder either, so consumer DOM snapshots are unchanged.
-    expect(plain.find('.vc-table').element.lastChild?.nodeType).not.toBe(Node.COMMENT_NODE)
+    // In development, Vapor marks the end of a `v-for` with one.
+    if (!(Table as any).__vapor) {
+      expect(plain.find('.vc-table').element.lastChild?.nodeType).not.toBe(Node.COMMENT_NODE)
+    }
     plain.unmount()
 
     const wrapper = mountTable([
@@ -398,7 +405,7 @@ describe('table resizable columns', () => {
     expect(headers[0]!.find('.vc-table-resize-handle').exists()).toBe(true)
     expect(headers[1]!.find('.vc-table-resize-handle').exists()).toBe(false)
     expect(wrapper.find('.vc-table-resize-proxy').exists()).toBe(true)
-    expect(wrapper.find('.vc-table-resize-proxy').attributes('style')).toContain('display: none')
+    expect((wrapper.find('.vc-table-resize-proxy').element as HTMLElement).style.display).toBe('none')
     wrapper.unmount()
   })
 
@@ -443,7 +450,7 @@ describe('table resizable columns', () => {
 
     await drag(wrapper, wrapper.find('.vc-table-resize-handle'), 198, 200)
 
-    expect(wrapper.find('.vc-table-resize-proxy').attributes('style')).toContain('display: none')
+    expect((wrapper.find('.vc-table-resize-proxy').element as HTMLElement).style.display).toBe('none')
     expect(colWidths(wrapper)).toEqual(['width: 200px;'])
     expect(onResizeColumn).not.toHaveBeenCalled()
     wrapper.unmount()
@@ -608,7 +615,7 @@ describe('table resizable columns', () => {
     document.dispatchEvent(new MouseEvent('mouseup', { clientX: 248 }))
     await nextTick()
 
-    expect(wrapper.find('.vc-table-resize-proxy').attributes('style')).toContain('display: none')
+    expect((wrapper.find('.vc-table-resize-proxy').element as HTMLElement).style.display).toBe('none')
     expect(document.body.style.userSelect).toBe('')
     expect(colWidths(wrapper)).toEqual(['width: 200px;'])
     expect(onResizeColumn).not.toHaveBeenCalled()

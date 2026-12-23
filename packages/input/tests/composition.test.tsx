@@ -1,7 +1,7 @@
 import { mount } from '@vue/test-utils'
 import { describe, expect, it, vi } from 'vitest'
 import { nextTick } from 'vue'
-import Input from '../src/input'
+import Input from '../src'
 
 describe('input IME composition guard', () => {
   it('should NOT trigger onChange during composition by default', async () => {

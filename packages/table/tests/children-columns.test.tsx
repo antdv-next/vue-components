@@ -2,9 +2,12 @@
 
 import { mount } from '@vue/test-utils'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
-import { createSSRApp, defineComponent, nextTick, ref, resolveComponent } from 'vue'
+import { createSSRApp, defineComponent, h, nextTick, ref, resolveComponent } from 'vue'
 import { renderToString } from 'vue/server-renderer'
 import Table, { Column, ColumnGroup } from '../src'
+
+// Slots render DOM nodes in Vapor, which carry no data: columns can only be passed as `columns`
+const itVdom = it.skipIf(!!(Table as any).__vapor)
 
 const data = [
   { key: '1', a: 'a1', b: 'b1', c: 'c1' },
@@ -36,7 +39,7 @@ describe('table columns declared as children', () => {
     expect(messages).toEqual([])
   })
 
-  it('renders flat columns', async () => {
+  itVdom('renders flat columns', async () => {
     const App = defineComponent(() => () => (
       <Table data={data}>
         <Column title="A" dataIndex="a" key="a" width={100} />
@@ -57,7 +60,7 @@ describe('table columns declared as children', () => {
     wrapper.unmount()
   })
 
-  it('renders nested column groups', async () => {
+  itVdom('renders nested column groups', async () => {
     const App = defineComponent(() => () => (
       <Table data={data}>
         <ColumnGroup title="Outer">
@@ -81,7 +84,7 @@ describe('table columns declared as children', () => {
     wrapper.unmount()
   })
 
-  it('creates each body cell only once on mount', async () => {
+  itVdom('creates each body cell only once on mount', async () => {
     const render = vi.fn((value: any) => value)
     const wrapper = mount(() => (
       <Table data={data}>
@@ -98,7 +101,7 @@ describe('table columns declared as children', () => {
     wrapper.unmount()
   })
 
-  it('updates when the owner renders a new title', async () => {
+  itVdom('updates when the owner renders a new title', async () => {
     const App = defineComponent({
       props: ['flat', 'group', 'leaf'],
       setup: (props: any) => () => (
@@ -123,7 +126,7 @@ describe('table columns declared as children', () => {
     wrapper.unmount()
   })
 
-  it('updates when state that only the slots read changes', async () => {
+  itVdom('updates when state that only the slots read changes', async () => {
     const flat = ref('C')
     const leaf = ref('A')
     const ownerRender = vi.fn()
@@ -150,7 +153,7 @@ describe('table columns declared as children', () => {
     wrapper.unmount()
   })
 
-  it('resolves components in a group slot that runs again outside of a render', async () => {
+  itVdom('resolves components in a group slot that runs again outside of a render', async () => {
     const leaf = ref('A')
     const App = defineComponent(() => () => (
       <Table data={data}>
@@ -176,7 +179,7 @@ describe('table columns declared as children', () => {
     wrapper.unmount()
   })
 
-  it('adds and removes columns', async () => {
+  itVdom('adds and removes columns', async () => {
     const App = defineComponent({
       props: ['showB', 'showGroup'],
       setup: (props: any) => () => (
@@ -210,7 +213,7 @@ describe('table columns declared as children', () => {
     wrapper.unmount()
   })
 
-  it('keeps the columns when the owner renders again without changing them', async () => {
+  itVdom('keeps the columns when the owner renders again without changing them', async () => {
     const onCell = vi.fn(() => ({}))
     const onHeaderCell = vi.fn(() => ({}))
     const App = defineComponent({
@@ -241,7 +244,7 @@ describe('table columns declared as children', () => {
     wrapper.unmount()
   })
 
-  it('keeps inline `render` columns when only the table itself renders again', async () => {
+  itVdom('keeps inline `render` columns when only the table itself renders again', async () => {
     const slot = vi.fn()
     const onCell = vi.fn(() => ({}))
     const App = defineComponent(() => () => (
@@ -288,7 +291,25 @@ describe('table columns declared as children', () => {
     wrapper.unmount()
   })
 
-  it('renders the body on the server', async () => {
+  itVdom('takes props the way a template passes them', () => {
+    const wrapper = mount(() => (
+      <Table data={data} scroll={{ x: 500 }}>
+        {h(Column as any, { 'key': 'a', 'title': 'A', 'data-index': 'a', 'row-scope': 'row', 'fixed': '' })}
+        {h(Column as any, { 'key': 'b', 'title': 'B', 'data-index': 'b', 'ellipsis': '', 'class-name': 'own' })}
+        {h(Column as any, { 'key': 'c', 'title': 'C', 'data-index': 'c', 'hidden': '' })}
+      </Table>
+    ))
+    expect(headerRows(wrapper).at(-1)).toEqual(['A', 'B'])
+    // The cells of A are `th`
+    expect(bodyRows(wrapper).slice(-2)).toEqual([['b1'], ['b2']])
+    const rows = wrapper.findAll('tbody tr:not([aria-hidden])')
+    expect(rows[0].find('th').attributes('scope')).toBe('row')
+    expect(rows[0].find('th').classes()).toContain('vc-table-cell-fix')
+    expect(rows[0].find('td').classes()).toEqual(expect.arrayContaining(['vc-table-cell-ellipsis', 'own']))
+    wrapper.unmount()
+  })
+
+  itVdom('renders the body on the server', async () => {
     const html = await renderToString(createSSRApp(() => (
       <Table data={data} scroll={{ x: 500 }}>
         <ColumnGroup title="Group">

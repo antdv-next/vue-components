@@ -1,21 +1,18 @@
 <script setup lang="ts">
-import type { CSSProperties, VNode } from 'vue'
+import type { CSSProperties } from 'vue'
+import type { RenderProps } from '../src/interface'
 import Slider from '@v-c/slider'
-import { h, ref } from 'vue'
+import createNode from '@v-c/util/dist/createNode'
+import { ref } from 'vue'
+import HandleWithText from './parts/HandleWithText.vue'
 
 const style: CSSProperties = {
   width: '400px',
   margin: '50px',
 }
 
-function NodeWrapper(props: any): VNode {
-  return h('div', {}, [
-    h('slot', {}, { default: () => props.node }),
-    h('div', {}, 'TOOLTIP'),
-  ])
-}
-function activeHandleRender(props: any) {
-  return h(NodeWrapper, { ...props })
+function activeHandleRender(info: RenderProps) {
+  return createNode(HandleWithText, undefined, { default: () => info.node })
 }
 const state = ref([0, 50, 80])
 </script>

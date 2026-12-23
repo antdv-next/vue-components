@@ -2,9 +2,12 @@ import { mount } from '@vue/test-utils'
 import dayjs from 'dayjs'
 import { afterEach, describe, expect, it, vi } from 'vitest'
 import { nextTick } from 'vue'
-import { Picker, RangePicker } from '../src'
+import { Picker, PickerPanel, RangePicker } from '../src'
 import generateConfig from '../src/generate/dayjs'
 import enUS from '../src/locale/en_US'
+
+// Vapor changes the classes in place, so nothing renders again there
+const isVapor = !!(PickerPanel as any).__vapor
 
 let updated: Record<string, number> = {}
 
@@ -73,9 +76,9 @@ describe('hover from one item to the next', () => {
     disabledDate.mockClear()
     await moveMouse(findCell('10'), findCell('11'))
 
-    expect(updated.PanelBody).toBe(panelCount)
-    // Every cell and the "now" button
-    expect(disabledDate).toHaveBeenCalledTimes(cellCount + 1)
+    expect(updated.PanelBody).toBe(isVapor ? undefined : panelCount)
+    // Every cell once, and nothing of the footer. Vapor keeps the rows
+    expect(disabledDate).toHaveBeenCalledTimes(isVapor ? 0 : cellCount)
     expect(inputValue()).toBe('2026-09-11')
     expect(findCell('10').classList.contains('vc-picker-cell-hover')).toBe(false)
     if (Component === Picker) {
@@ -100,7 +103,7 @@ describe('hover from one item to the next', () => {
     await wrapper.setProps({ cellRender: (date: any) => <b>{date.date()}</b> })
     updated = {}
     await moveMouse(findCell('11'), findCell('12'), findCell('12').querySelector('b'))
-    expect(updated.PanelBody).toBe(1)
+    expect(updated.PanelBody).toBe(isVapor ? undefined : 1)
     expect(inputValue()).toBe('2026-09-12')
     wrapper.unmount()
   })
@@ -138,7 +141,7 @@ describe('hover from one item to the next', () => {
 
     updated = {}
     await moveMouse(weeks[1], weeks[2])
-    expect(updated.PanelBody).toBe(1)
+    expect(updated.PanelBody).toBe(isVapor ? undefined : 1)
     expect(inputValue()).toBe('2026-38th')
 
     await moveMouse(weeks[2], null)
@@ -154,7 +157,8 @@ describe('hover from one item to the next', () => {
 
     updated = {}
     await moveMouse(cell('hour', 3), cell('hour', 4))
-    expect(updated.TimeColumn).toBe(3)
+    // The columns do not show the hovered time
+    expect(updated.TimeColumn).toBeUndefined()
     expect(inputValue()).toBe('04:00:00')
 
     await moveMouse(cell('hour', 4), cell('minute', 5))
@@ -177,7 +181,7 @@ describe('hover from one item to the next', () => {
 
     updated = {}
     await moveMouse(a, b)
-    expect(updated.PanelBody).toBe(1)
+    expect(updated.PanelBody).toBe(isVapor ? undefined : 1)
     expect(inputValue()).toBe('2026-09-02')
     expect(document.querySelector('.vc-picker-input-placeholder')).toBeTruthy()
 

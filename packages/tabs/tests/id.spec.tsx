@@ -4,6 +4,9 @@ import { createSSRApp, h, nextTick } from 'vue'
 import { renderToString } from 'vue/server-renderer'
 import Tabs from '../src'
 
+// The Vapor output holds DOM templates, a server has to render the Virtual DOM one
+const isVapor = !!(Tabs as any).__vapor
+
 const items = [{ key: '1', label: 'One' }, { key: '2', label: 'Two' }]
 
 describe('tabs generated id', () => {
@@ -38,7 +41,7 @@ describe('tabs generated id', () => {
     wrapper.unmount()
   })
 
-  it('is not used on a server that has a dom', async () => {
+  it.skipIf(isVapor)('is not used on a server that has a dom', async () => {
     vi.stubEnv('NODE_ENV', 'production')
     const render = () => renderToString(createSSRApp({ render: () => h(Tabs as any, { items }) }))
     const html = await render()
@@ -46,7 +49,7 @@ describe('tabs generated id', () => {
     expect(await render()).toBe(html)
   })
 
-  it('is not used while hydrating', async () => {
+  it.skipIf(isVapor)('is not used while hydrating', async () => {
     vi.stubEnv('NODE_ENV', 'production')
     const ids: any[] = []
     const renderTabBar = (props: any) => {

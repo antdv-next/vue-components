@@ -1,4 +1,4 @@
-import type { ComputedRef, WatchSource } from 'vue'
+import type { Ref, WatchSource } from 'vue'
 import { computed, onScopeDispose, shallowRef, watch } from 'vue'
 
 /**
@@ -7,7 +7,7 @@ import { computed, onScopeDispose, shallowRef, watch } from 'vue'
  * useNoticeTimer.
  */
 export default function useNoticeTimer(
-  duration: ComputedRef<number | false | null | undefined>,
+  duration: Readonly<Ref<number | false | null | undefined>>,
   onClose: () => void,
   onUpdate: (percent: number) => void,
   times?: WatchSource<number | undefined>,
@@ -19,6 +19,8 @@ export default function useNoticeTimer(
     return Math.max(next, 0) * 1000
   })
   const walking = shallowRef(false)
+  // A pause and a resume in one tick leave `walking` as it was, which Vue 3.6 does not report.
+  const resumed = shallowRef(0)
   let passTime = 0
   let lastRafTime: number | null = null
   let rafId: number | null = null
@@ -53,6 +55,9 @@ export default function useNoticeTimer(
   const onResume = () => {
     if (durationMs.value > 0) {
       lastRafTime = Date.now()
+      if (!walking.value) {
+        resumed.value += 1
+      }
       walking.value = true
     }
     else {
@@ -64,18 +69,17 @@ export default function useNoticeTimer(
 
   // Reset progress when the duration changes or the notice is updated with the
   // same key (`times` bumps), without resuming a paused notice.
-  watch([durationMs, timesSource], () => {
+  watch([durationMs, timesSource], ([ms], [prevMs]) => {
     passTime = 0
     lastRafTime = null
     onUpdate(0)
-  }, { immediate: true })
-
-  watch(durationMs, (ms) => {
-    walking.value = ms > 0
+    if (ms !== prevMs) {
+      walking.value = ms > 0
+    }
   }, { immediate: true })
 
   // Drive the rAF loop while walking is true; restart it after a reset.
-  watch([walking, timesSource], ([isWalking]) => {
+  watch([walking, timesSource, resumed], ([isWalking]) => {
     cancelStep()
     // `walking` may still be true here when the same update removed the duration.
     if (!isWalking || !(durationMs.value > 0)) {

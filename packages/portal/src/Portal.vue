@@ -104,6 +104,9 @@ function onRoot(root: any, key: PropertyKey) {
 
 const renderRoots = useSlotRoots(onRoot)
 
+/** Instead of the comment of a `v-if`, which Test Utils prints. */
+const emptyNode = null as any
+
 defineExpose({
   elementEl,
 })
@@ -119,4 +122,5 @@ defineExpose({
       <slot />
     </SlotRoot>
   </Teleport>
+  <component :is="emptyNode" v-else />
 </template>

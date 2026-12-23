@@ -28,11 +28,10 @@
  */
 
 import type { Components, Locale, PickerMode, PickerRef, SharedTimeProps } from './interface'
-import type { RangePickerProps } from './PickerInput/RangePicker'
-import type { BasePickerProps, CustomTagProps, PickerProps } from './PickerInput/SinglePicker'
-import type { BasePickerPanelProps, PickerPanelProps } from './PickerPanel'
-import RangePicker from './PickerInput/RangePicker'
-import Picker from './PickerInput/SinglePicker'
+import type { BasePickerProps, CustomTagProps, PickerProps, RangePickerProps } from './PickerInput/interface'
+import type { BasePickerPanelProps, PickerPanelProps } from './PickerPanel/interface'
+import RangePicker from './PickerInput/RangePicker.vue'
+import Picker from './PickerInput/SinglePicker.vue'
 import PickerPanel from './PickerPanel'
 
 export { Picker, PickerPanel, RangePicker }

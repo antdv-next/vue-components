@@ -1,6 +1,6 @@
-import type { StepsProps } from './Steps'
-import Step from './Step'
-import Steps from './Steps'
+import type { StepsProps } from './interface'
+import Step from './Step.vue'
+import Steps from './Steps.vue'
 
 export { Step }
 export type { StepsProps }

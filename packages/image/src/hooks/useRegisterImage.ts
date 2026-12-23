@@ -15,6 +15,9 @@ export default function useRegisterImage(
   const id = shallowRef(String(uid))
 
   const groupContext = usePreviewGroupContext()
+  if (!groupContext) {
+    return id.value
+  }
 
   let registered: PreviewImageElementProps | undefined
   let unRegister: VoidFunction | undefined
@@ -24,12 +27,9 @@ export default function useRegisterImage(
   const register = () => {
     const next = { data: data.value, canPreview: canPreview.value, failed: failed.value }
     if (
-      !groupContext
-      || (
-        registered?.canPreview === next.canPreview
-        && registered.failed === next.failed
-        && isEqual(next.data, registered.data, true)
-      )
+      registered?.canPreview === next.canPreview
+      && registered.failed === next.failed
+      && isEqual(next.data, registered.data, true)
     ) {
       return
     }

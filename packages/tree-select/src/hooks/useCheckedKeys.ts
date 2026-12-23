@@ -1,7 +1,7 @@
 import type { DataEntity } from '@v-c/tree'
 import type { Ref } from 'vue'
 import type { Key, LabeledValueType } from '../interface'
-import { conductCheck } from '@v-c/tree'
+import { conductCheck } from '@v-c/tree/dist/utils/conductUtil.js'
 import { computed } from 'vue'
 
 export default function useCheckedKeys(

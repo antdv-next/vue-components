@@ -1,157 +1,131 @@
 <script setup lang="ts">
 import type { TabNodeProps } from '../interface'
 import { isVueRenderable } from '@v-c/util'
+import useRenderNode from '@v-c/util/dist/hooks/useRenderNode'
+import useStable from '@v-c/util/dist/hooks/useStable'
 import { isEmptyElement } from '@v-c/util/dist/props-util'
-import RenderComponent from '@v-c/util/dist/RenderComponent'
-import { cloneFreshVNode } from '@v-c/util/dist/vnode'
-import { computed, h, isVNode, onMounted, ref, toRefs, watch } from 'vue'
+import { onMounted, shallowRef, toRaw, watch } from 'vue'
+import useFreshNode from '../hooks/useFreshNode'
 import { genDataNodeKey, getRemovable } from '../utils'
 
+// `renderTabBar` can get this node for each tab, and may add attributes or listeners to it.
+// So no prop may have the name of an attribute or a DOM event.
 defineOptions({
   name: 'TabNode',
-  inheritAttrs: false,
 })
 
 const props = defineProps<TabNodeProps>()
 
-const btnRef = ref<HTMLElement>()
-function setBtnRef(el: unknown) {
-  btnRef.value = el as HTMLElement
+// The Virtual DOM renders again for every changed prop anyway. Tracking them as well would
+// queue one more job per tab each time. In Vapor there is nothing raw, and this is `props`.
+const rawProps = toRaw(props)
+
+const renderNode = useRenderNode()
+const freshNode = useFreshNode()
+
+const btnRef = shallowRef<HTMLElement>()
+
+function isRemovable() {
+  const { closable, tab, editable } = rawProps
+  return getRemovable(closable, tab.closeIcon, editable, tab.disabled)
 }
-
-const { prefixCls, tab, closable, active, editable, focus } = toRefs(props)
-
-const removable = computed(() => getRemovable(closable.value, tab.value.closeIcon, editable.value, tab.value.disabled))
-
-const tabPrefix = computed(() => `${prefixCls.value}-tab`)
 
 function onInternalClick(e: MouseEvent | KeyboardEvent) {
-  if (tab.value.disabled) {
+  const { tab, handlers } = props
+  if (tab.disabled) {
     return
   }
-  props.onClick?.(e)
+  handlers?.onClick(tab.key, e)
 }
-
-const cls = computed(() => [
-  tabPrefix.value,
-  props.className,
-  props.classNames?.item,
-  {
-    [`${tabPrefix.value}-with-remove`]: removable.value,
-    [`${tabPrefix.value}-active`]: active.value,
-    [`${tabPrefix.value}-disabled`]: tab.value.disabled,
-    [`${tabPrefix.value}-focus`]: focus.value,
-  },
-])
-
-const mergedStyle = computed(() => ({
-  ...props.styles?.item,
-  ...props.style,
-}))
 
 function onRemove(event: MouseEvent | KeyboardEvent) {
   event.preventDefault()
   event.stopPropagation()
-  editable.value?.onEdit('remove', { key: tab.value.key, event })
+  props.editable?.onEdit('remove', { key: props.tab.key, event })
 }
 
+function getClass() {
+  const { prefixCls, className, classNames, tab, active, focus } = rawProps
+  const tabPrefix = `${prefixCls}-tab`
+  return [
+    tabPrefix,
+    className,
+    classNames?.item,
+    {
+      [`${tabPrefix}-with-remove`]: isRemovable(),
+      [`${tabPrefix}-active`]: active,
+      [`${tabPrefix}-disabled`]: tab.disabled,
+      [`${tabPrefix}-focus`]: focus,
+    },
+  ]
+}
+
+const getLabel = useStable(() => rawProps.tab.label)
+const getIcon = useStable(() => rawProps.tab.icon)
+const getRemoveIcon = useStable(() => {
+  const { tab, editable } = rawProps
+  if (isVueRenderable(tab.closeIcon))
+    return tab.closeIcon
+  return isVueRenderable(editable?.removeIcon) ? editable!.removeIcon : '×'
+})
+
 onMounted(() => {
-  watch(() => focus.value, () => {
-    if (focus.value && btnRef.value) {
-      (btnRef.value).focus()
+  watch(() => props.focus, (focus) => {
+    if (focus) {
+      btnRef.value?.focus()
     }
   }, { immediate: true })
 })
-
-const node = computed(() => {
-  const btnChildren: any[] = []
-
-  if (focus.value) {
-    btnChildren.push(
-      h('div', {
-        'aria-live': 'polite',
-        'style': 'width: 0; height: 0; position: absolute; overflow: hidden; opacity: 0;',
-      }, `Tab ${props.currentPosition} of ${props.tabCount}`),
-    )
-  }
-
-  if (isVueRenderable(tab.value.icon)) {
-    btnChildren.push(
-      h('span', { class: [`${tabPrefix.value}-icon`] }, [
-        h(RenderComponent, { render: cloneFreshVNode(tab.value.icon) }),
-      ]),
-    )
-  }
-
-  if (isVueRenderable(tab.value.label)) {
-    if (typeof tab.value.label === 'string' && !isEmptyElement(tab.value.icon)) {
-      btnChildren.push(h('span', {}, tab.value.label))
-    }
-    else {
-      btnChildren.push(cloneFreshVNode(tab.value.label))
-    }
-  }
-
-  const btnNode = h('div', {
-    'id': tab.value.id && `${tab.value.id}-tab-${tab.value.key}`,
-    'ref': setBtnRef,
-    'role': 'tab',
-    'aria-selected': active.value,
-    'class': [`${tabPrefix.value}-btn`],
-    'aria-controls': tab.value.id && `${tab.value.id}-panel-${tab.value.key}`,
-    'aria-disabled': tab.value.disabled,
-    'tabindex': tab.value.disabled ? undefined : (active.value ? 0 : -1),
-    'onClick': (e: any) => {
-      e.stopPropagation()
-      onInternalClick(e)
-    },
-    'onKeydown': props.onKeyDown,
-    'onMousedown': props.onMouseDown,
-    'onMouseup': props.onMouseUp,
-    'onFocus': props.onFocus,
-    'onBlur': props.onBlur,
-  }, btnChildren)
-
-  const children: any[] = [btnNode]
-
-  if (removable.value) {
-    children.push(
-      h('button', {
-        'type': 'button',
-        'aria-label': props.removeAriaLabel || 'remove',
-        'tabindex': active.value ? 0 : -1,
-        'class': [`${tabPrefix.value}-remove`, props.classNames?.remove],
-        'style': props.styles?.remove,
-        'onClick': (e: any) => {
-          e.stopPropagation()
-          onRemove(e)
-        },
-      }, [
-        h(RenderComponent, {
-          render: cloneFreshVNode(isVueRenderable(tab.value.closeIcon)
-            ? tab.value.closeIcon
-            : isVueRenderable(editable.value?.removeIcon)
-              ? editable.value!.removeIcon
-              : '×'),
-        }),
-      ]),
-    )
-  }
-
-  return h('div', {
-    'key': tab.value.key,
-    'data-node-key': genDataNodeKey(tab.value.key),
-    'class': cls.value,
-    'style': mergedStyle.value,
-    'onClick': onInternalClick,
-  }, children)
-})
-
-const finalNode = computed(() => props.renderWrapper ? props.renderWrapper(node.value) : node.value)
 </script>
 
 <template>
-  <!-- Without `key`, the one generated for `v-if` replaces the key of the node -->
-  <component :is="finalNode" v-if="isVNode(finalNode)" :key="finalNode.key ?? undefined" />
-  <RenderComponent v-else :render="finalNode" />
+  <div
+    :data-node-key="genDataNodeKey(rawProps.tab.key)"
+    :class="getClass()"
+    :style="{ ...rawProps.styles?.item, ...rawProps.gutterStyle }"
+    @click="onInternalClick"
+  >
+    <div
+      :id="rawProps.tab.id! && `${rawProps.tab.id}-tab-${rawProps.tab.key}`"
+      ref="btnRef"
+      role="tab"
+      :aria-selected="rawProps.active"
+      :class="`${rawProps.prefixCls}-tab-btn`"
+      :aria-controls="rawProps.tab.id! && `${rawProps.tab.id}-panel-${rawProps.tab.key}`"
+      :aria-disabled="rawProps.tab.disabled"
+      :tabindex="rawProps.tab.disabled ? undefined : (rawProps.active ? 0 : -1)"
+      @click.stop="onInternalClick"
+      @keydown="handlers?.onKeyDown($event)"
+      @mousedown="handlers?.onMouseDown(tab.key, $event)"
+      @mouseup="handlers?.onMouseUp()"
+      @focus="handlers?.onFocus(tab.key)"
+      @blur="handlers?.onBlur(tab.key)"
+    >
+      <div
+        v-if="rawProps.focus"
+        aria-live="polite"
+        style="width: 0; height: 0; position: absolute; overflow: hidden; opacity: 0;"
+      >
+        {{ `Tab ${rawProps.currentPosition} of ${rawProps.tabCount}` }}
+      </div>
+      <span v-if="isVueRenderable(getIcon())" :class="`${rawProps.prefixCls}-tab-icon`">
+        <component :is="renderNode(freshNode(getIcon()))" />
+      </span>
+      <template v-if="isVueRenderable(getLabel())">
+        <span v-if="typeof getLabel() === 'string' && !isEmptyElement(getIcon())">{{ getLabel() }}</span>
+        <component :is="renderNode(freshNode(getLabel()))" v-else :key="(getLabel() as any).key ?? undefined" />
+      </template>
+    </div>
+    <button
+      v-if="isRemovable()"
+      type="button"
+      :aria-label="removeAriaLabel || 'remove'"
+      :tabindex="rawProps.active ? 0 : -1"
+      :class="[`${rawProps.prefixCls}-tab-remove`, rawProps.classNames?.remove]"
+      :style="rawProps.styles?.remove"
+      @click.stop="onRemove"
+    >
+      <component :is="renderNode(freshNode(getRemoveIcon()))" />
+    </button>
+  </div>
 </template>

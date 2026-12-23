@@ -8,11 +8,7 @@ import enUS from '../src/locale/en_US'
 
 const value = ref<Moment | null>(null)
 
-function onSelect(newValue: Moment) {
-  console.log('Select:', newValue)
-}
-
-function onChange(newValue: Moment | null, formatString?: string) {
+function onChange(newValue: Moment | null, formatString?: string | string[]) {
   console.log('Change:', newValue, formatString)
   value.value = newValue
 }
@@ -33,7 +29,6 @@ const sharedProps = computed(() => {
   return {
     generateConfig: momentGenerateConfig,
     value: value.value,
-    onSelect,
     onChange,
   }
 })

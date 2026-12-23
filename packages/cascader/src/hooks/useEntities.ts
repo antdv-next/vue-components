@@ -1,8 +1,8 @@
 import type { DataEntity, DataNode } from '@v-c/tree'
 import type { Ref } from 'vue'
-import type { DefaultOptionType, InternalFieldNames } from '../Cascader'
-import { convertDataToEntities } from '@v-c/tree'
-import { shallowRef } from 'vue'
+import type { DefaultOptionType, InternalFieldNames } from '../interface'
+import { convertDataToEntities } from '@v-c/tree/dist/utils/dataUtil.js'
+import { computed } from 'vue'
 import { VALUE_SPLIT } from '../utils/commonUtil'
 
 export interface OptionsInfo {
@@ -17,44 +17,30 @@ export default function useEntities(
   options: Ref<DefaultOptionType[]>,
   fieldNames: Ref<InternalFieldNames>,
 ) {
-  const cacheRef = shallowRef<{
-    options: DefaultOptionType[]
-    fieldNames: InternalFieldNames | null
-    info: OptionsInfo
-  }>({
-    options: [],
-    fieldNames: null,
-    info: { keyEntities: {}, pathKeyEntities: {} },
+  const info = computed(() => {
+    const mergedFieldNames = fieldNames.value
+
+    return convertDataToEntities(options.value as DataNode[], {
+      fieldNames: mergedFieldNames as any,
+      initWrapper: wrapper => ({
+        ...wrapper,
+        pathKeyEntities: {},
+      }),
+      processEntity: (entity, wrapper) => {
+        const pathKey = (entity.nodes as DefaultOptionType[])
+          .map(node => (node as any)[mergedFieldNames.value])
+          .join(VALUE_SPLIT)
+
+        ;(wrapper as unknown as OptionsInfo).pathKeyEntities[pathKey] = entity
+
+        // Overwrite origin key.
+        // this is very hack but we need let conduct logic work with connect path
+        entity.key = pathKey
+      },
+    }) as unknown as OptionsInfo
   })
 
-  const getEntities: GetEntities = () => {
-    const mergedOptions = options.value
-    const mergedFieldNames = fieldNames.value
-    if (cacheRef.value.options !== mergedOptions || cacheRef.value.fieldNames !== mergedFieldNames) {
-      cacheRef.value.options = mergedOptions
-      cacheRef.value.fieldNames = mergedFieldNames
-      cacheRef.value.info = convertDataToEntities(mergedOptions as DataNode[], {
-        fieldNames: mergedFieldNames as any,
-        initWrapper: wrapper => ({
-          ...wrapper,
-          pathKeyEntities: {},
-        }),
-        processEntity: (entity, wrapper) => {
-          const pathKey = (entity.nodes as DefaultOptionType[])
-            .map(node => (node as any)[mergedFieldNames.value])
-            .join(VALUE_SPLIT)
-
-          ;(wrapper as unknown as OptionsInfo).pathKeyEntities[pathKey] = entity
-
-          // Overwrite origin key.
-          // this is very hack but we need let conduct logic work with connect path
-          entity.key = pathKey
-        },
-      }) as any
-    }
-
-    return cacheRef.value.info.pathKeyEntities
-  }
+  const getEntities: GetEntities = () => info.value.pathKeyEntities
 
   return getEntities
 }

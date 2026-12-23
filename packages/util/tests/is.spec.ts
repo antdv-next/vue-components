@@ -1,5 +1,5 @@
-import { h } from 'vue'
 import { describe, expect, it } from 'vitest'
+import { h } from 'vue'
 import { isNonNullable, isVueRenderable } from '../src'
 
 describe('is', () => {

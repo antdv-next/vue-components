@@ -1,7 +1,7 @@
 import { mount } from '@vue/test-utils'
 import { describe, expect, it, vi } from 'vitest'
 import { h, nextTick, ref } from 'vue'
-import TextArea from '../src/TextArea'
+import TextArea from '../src'
 
 describe('textarea value modifiers', () => {
   it('keeps immediate updates without lazy', async () => {

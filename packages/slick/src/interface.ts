@@ -26,7 +26,11 @@ export interface SlickProps {
   infinite?: boolean
   initialSlide?: number
   lazyLoad?: LazyLoadType
-  nextArrow?: VNodeChild
+  /**
+   * In Vapor, `createNode` belongs in a function: Vue unmounts the component when there is no
+   * arrow for a while, and cannot show it again.
+   */
+  nextArrow?: VNodeChild | (() => VNodeChild)
   onEdge?: ((direction: string) => void) | null
   onInit?: (() => void) | null
   onLazyLoad?: ((slidesToLoad: number[]) => void) | null
@@ -36,7 +40,8 @@ export interface SlickProps {
   pauseOnDotsHover?: boolean
   pauseOnFocus?: boolean
   pauseOnHover?: boolean
-  prevArrow?: VNodeChild
+  /** See `nextArrow` */
+  prevArrow?: VNodeChild | (() => VNodeChild)
   responsive?: ResponsiveSetting[] | null
   rows?: number
   rtl?: boolean
@@ -59,6 +64,29 @@ export interface SlickProps {
   asNavFor?: SlickRef | InnerSliderRef | null
   unslick?: boolean
   style?: CSSProperties
+}
+
+export interface SliderProps extends SlickProps {
+  /**
+   * The data of the slides, one for each. The default slot renders a slide from
+   * `{ item, index }`. Vapor needs it: some slides are shown several times, which
+   * child elements cannot be.
+   */
+  items?: any[]
+}
+
+export interface SliderSlots {
+  /**
+   * `cloned` is `true` for a copy before the first or after the last slide. Only Vapor renders
+   * the slot for these, and a template ref in it would end up with a copy: `:ref="cloned ? undefined : setRef"`.
+   */
+  default?: (props: { item: any, index: number, cloned: boolean }) => any
+}
+
+/** A slide of `items` in Vapor. The Virtual DOM has vnodes in its place. */
+export interface SlideData {
+  key: number
+  rows: { item: any, index: number }[][]
 }
 
 export type SlickSettings = Omit<SlickProps, 'responsive'>
@@ -123,8 +151,39 @@ export interface InnerSliderRef {
   changeSlide: (options: any, dontAnimate?: boolean) => void
 }
 
+export interface InnerSliderProps extends SlickProps {
+  /** Vnodes in the Virtual DOM, `SlideData` in Vapor */
+  slides?: any[]
+}
+
+export interface ArrowProps {
+  infinite?: boolean
+  centerMode?: boolean
+  currentSlide: number
+  slideCount: number
+  slidesToShow: number
+  prevArrow?: SlickProps['prevArrow']
+  nextArrow?: SlickProps['nextArrow']
+  clickHandler?: (options: any, e?: MouseEvent) => void
+}
+
+export interface DotsProps {
+  dotsClass: string
+  slideCount: number
+  slidesToShow: number
+  currentSlide: number
+  slidesToScroll: number
+  clickHandler?: (options: any, e?: MouseEvent) => void
+  customPaging?: (index: number) => VNodeChild
+  infinite?: boolean
+  appendDots?: (dots: VNodeChild[]) => VNodeChild
+  onMouseEnter?: (e: MouseEvent) => void
+  onMouseOver?: (e: MouseEvent) => void
+  onMouseLeave?: (e: MouseEvent) => void
+}
+
 export interface TrackProps {
-  children: VNodeChild[]
+  children: any[]
   currentSlide: number
   targetSlide: number
   slideCount: number
@@ -152,6 +211,8 @@ export interface TrackProps {
   onMouseOver?: (e: MouseEvent) => void
   onMouseLeave?: (e: MouseEvent) => void
   nodeRef?: Ref<HTMLDivElement | null>
-  /** Renders the contents of the slides again when it changes */
+  /** Renders the contents of the slides again when it changes. Vapor does not need it. */
   contentVersion?: number
+  /** Only for `SlideData`: the vnodes have their width already. */
+  slidesPerRow?: number
 }

@@ -19,6 +19,9 @@ export function useGetSize<T>(
     },
   )
   const getSize: GetSize = (startKey, endKey = startKey) => {
+    // Rendering follows these even if the answer is in the cache
+    void [mergedData.value, heights.id.value, itemHeight.value]
+
     // Get from cache first
     let startIndex = key2Index.get(startKey)
     let endIndex = key2Index.get(endKey)

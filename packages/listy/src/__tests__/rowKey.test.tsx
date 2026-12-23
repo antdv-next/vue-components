@@ -1,7 +1,7 @@
 import { mount } from '@vue/test-utils'
 import { describe, expect, it, vi } from 'vitest'
 import { h, nextTick } from 'vue'
-import Listy from '../List'
+import Listy from '../List.vue'
 
 // Group `A` items are not contiguous, so grouping reorders the rendered rows.
 const items = [

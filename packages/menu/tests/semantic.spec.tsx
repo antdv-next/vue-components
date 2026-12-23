@@ -1,7 +1,7 @@
 import { mount } from '@vue/test-utils'
 import { describe, expect, it } from 'vitest'
 import { h } from 'vue'
-import Menu, { Item as MenuItem, SubMenu } from '../src'
+import Menu, { MenuItem, SubMenu } from './util'
 
 describe('semantic', () => {
   it('supports classes and styles for SubMenu self nodes', () => {

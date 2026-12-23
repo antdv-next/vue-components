@@ -1,5 +1,5 @@
 import type { ShallowRef, Slot, VNode } from 'vue'
-import { computed, getCurrentInstance, isVNode, onBeforeUpdate, shallowRef, Text } from 'vue'
+import { computed, getCurrentInstance, isVNode, onBeforeUpdate, setBlockTracking, shallowRef, Text } from 'vue'
 import { filterEmpty } from '../props-util'
 
 function isSameValue(prev: any, next: any): boolean {
@@ -57,8 +57,16 @@ export function useSlotData<T extends object>(
   let active = false
 
   const data = computed<T[]>((prev) => {
-    const next = convert(filterEmpty(slot.value?.() ?? []))
-    return prev && isSameData(prev, next, childrenKey) ? prev : next
+    // A template reads this with its block open, which collects every component vnode that is
+    // created, and one that is never rendered itself would break the next patch.
+    setBlockTracking(-1)
+    try {
+      const next = convert(filterEmpty(slot.value?.() ?? []))
+      return prev && isSameData(prev, next, childrenKey) ? prev : next
+    }
+    finally {
+      setBlockTracking(1)
+    }
   })
 
   onBeforeUpdate(() => {

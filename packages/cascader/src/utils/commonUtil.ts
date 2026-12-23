@@ -4,12 +4,15 @@ import type {
   InternalFieldNames,
   InternalValueType,
   SingleValueType,
-} from '../Cascader'
+} from '../interface'
 import { SEARCH_MARK } from '../hooks/useSearchOptions'
 
 export const VALUE_SPLIT = '__VC_CASCADER_SPLIT__'
 export const SHOW_PARENT = 'SHOW_PARENT'
 export const SHOW_CHILD = 'SHOW_CHILD'
+
+/** Where an option has its label if `fieldNames` do not apply to it */
+export const FIX_LABEL = '__cascader_fix_label__'
 
 /**
  * Will convert value to string, and join with `VALUE_SPLIT`

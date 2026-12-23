@@ -8,61 +8,13 @@ import VueJsxAutoProps from 'vite-plugin-tsx-resolve-types'
 
 const base = fileURLToPath(new URL('.', import.meta.url))
 
-const comps = [
-  ['util', 'util/dist'],
-  'util',
-  'checkbox',
-  'resize-observer',
-  'input',
-  'portal',
-  'collapse',
-  'pagination',
-  'nutate-observer',
-  'notification',
-  'progress',
-  'rate',
-  'steps',
-  'virtual-list',
-  'switch',
-  'qrcode',
-  'trigger',
-  'dialog',
-  'drawer',
-  'tooltip',
-  'slider',
-  'mini-decimal',
-  'input-number',
-  'dropdown',
-  'textarea',
-  'async-validator',
-  'segmented',
-  'fast-color',
-  'color-picker',
-  'overflow',
-  'menu',
-  'select',
-  'tree',
-  'tree-select',
-]
-
+/** Every `@v-c/*` import, deep ones included, goes to the sources. */
 export function genListAlias() {
-  const alias = []
-  for (const comp of comps) {
-    if (Array.isArray(comp)) {
-      const [dir, name] = comp
-      alias.push({
-        find: new RegExp(`^@v-c\/${name}`),
-        replacement: resolve(base, 'packages', dir, 'src'),
-      })
-    }
-    else {
-      alias.push({
-        find: new RegExp(`^@v-c\/${comp}`),
-        replacement: resolve(base, 'packages', comp, 'src'),
-      })
-    }
-  }
-  return alias
+  const packages = resolve(base, 'packages')
+  return [
+    { find: /^@v-c\/([^/]+)$/, replacement: `${packages}/$1/src` },
+    { find: /^@v-c\/([^/]+)\/(?:dist\/)?(.+?)(?:\.js)?$/, replacement: `${packages}/$1/src/$2` },
+  ]
 }
 
 export default defineConfig({

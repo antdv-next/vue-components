@@ -6,7 +6,8 @@ import Select, { OptGroup, Option } from '../src'
 const labels = () => [...document.querySelectorAll('.vc-select-item-option-content')].map(node => node.textContent)
 const optionNodes = () => [...document.querySelectorAll<HTMLElement>('.vc-select-item-option')]
 
-describe('select options from children', () => {
+// Vapor has no vnodes to read, so `options` is the only way there
+describe.skipIf((Select as any).__vapor)('select options from children', () => {
   afterEach(() => {
     document.body.innerHTML = ''
   })

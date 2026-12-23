@@ -1,12 +1,11 @@
 {
   "extends": "./tsconfig.json",
   "compilerOptions": {
-    "composite": false,
-    "incremental": false
+    "incremental": false,
+    "composite": false
   },
   "references": [],
   "include": [
-    "vue-shim.d.ts",
     "packages/*/src"
   ],
   "exclude": [

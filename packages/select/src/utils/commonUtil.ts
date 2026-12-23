@@ -1,5 +1,6 @@
 import type { VueNode } from '@v-c/util/dist/type'
 import type { DisplayValueType } from '../interface'
+import { isVNode } from 'vue'
 
 export function toArray<T>(value: T | T[] | null | undefined): T[] {
   if (value === null || value === undefined) {
@@ -32,6 +33,19 @@ export function getTitle(item: DisplayValueType): string | undefined {
   }
 
   return title
+}
+
+/** A `v-if` gives a node of the user another key, unless it is bound next to it. */
+export function getNodeKey(node: any): PropertyKey | undefined {
+  return isVNode(node) ? node.key ?? undefined : undefined
+}
+
+/** Whether it is there already, while a tag or a component still has to be created */
+export function isCreatedNode(node: any): boolean {
+  return isVNode(node)
+    || (typeof Node !== 'undefined' && node instanceof Node)
+    // What `createNode` returns in Vapor
+    || (!!node && typeof node === 'object' && 'block' in node)
 }
 
 export const isClient

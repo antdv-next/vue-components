@@ -1,7 +1,7 @@
 import { mount } from '@vue/test-utils'
 import { describe, expect, it, vi } from 'vitest'
 import { defineComponent, h, nextTick, ref } from 'vue'
-import Select from '../src/Select'
+import Select from '../src'
 
 const options = [{ value: 'jack', label: 'Jack' }, { value: 'lucy', label: 'Lucy' }]
 

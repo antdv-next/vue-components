@@ -29,6 +29,7 @@ export default antfu(
   {
     ignores: [
       'packages/qrcode/src/libs',
+      'eslint-suppressions.json',
     ],
   },
 )

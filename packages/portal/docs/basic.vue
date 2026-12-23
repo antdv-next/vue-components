@@ -14,7 +14,7 @@ onUnmounted(() => {
   console.log('Demo unmount!!')
 })
 
-const getContainer = computed(() => (customizeContainer.value ? () => divRef.value : undefined))
+const getContainer = computed(() => (customizeContainer.value ? () => divRef.value! : undefined))
 const contentCls = computed(() => (customizeContainer.value ? '' : 'abs'))
 
 function toggleShow() {

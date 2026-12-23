@@ -1,5 +1,5 @@
 import type { Ref } from 'vue'
-import type { LegacyKey } from '../Cascader'
+import type { LegacyKey } from '../interface'
 import { ref, watch } from 'vue'
 import { useCascaderContext } from '../context'
 

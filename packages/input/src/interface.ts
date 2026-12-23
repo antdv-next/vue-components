@@ -72,6 +72,16 @@ export interface BaseInputProps extends CommonInputProps {
   }
 }
 
+/** What the `input` slot of `BaseInput` gets, see there. */
+export interface InputSlotProps {
+  inputProps: Record<string, any>
+}
+
+export interface HolderRef {
+  /** Provider holder ref. Will return `null` if not wrap anything */
+  nativeElement: HTMLElement | null
+}
+
 export type ShowCountFormatter = (args: {
   value: string
   count: number

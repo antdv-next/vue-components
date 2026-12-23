@@ -30,6 +30,7 @@ export type UseFocusEventsReturn = [
   onFieldFocus: FieldFocusHandler,
   onFieldBlur: FieldBlurHandler,
   onClearBlur: FocusEventHandler,
+  focusedIndex: Readonly<Ref<number | null>>,
 ]
 
 // ============================= Utils =============================
@@ -101,5 +102,5 @@ export default function useFocusEvents(
     }
   }
 
-  return [computed(() => focusedIndex.value !== null), onFieldFocus, onFieldBlur, onClearBlur]
+  return [computed(() => focusedIndex.value !== null), onFieldFocus, onFieldBlur, onClearBlur, focusedIndex]
 }

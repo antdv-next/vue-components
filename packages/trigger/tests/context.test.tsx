@@ -2,10 +2,13 @@ import type { Ref } from 'vue'
 import type { TriggerContextProps, UniqueContextProps } from '../src/context'
 import { mount } from '@vue/test-utils'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
+import * as vue from 'vue'
 import { defineComponent, h, nextTick, reactive } from 'vue'
 import Trigger, { UniqueProvider } from '../src'
 
 async function loadDuplicatedModules() {
+  // Only the package is duplicated, not Vue itself
+  vi.doMock('vue', () => vue)
   const providerModule = await import('../src/context')
   vi.resetModules()
   const consumerModule = await import('../src/context')

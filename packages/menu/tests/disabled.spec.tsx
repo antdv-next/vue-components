@@ -2,7 +2,7 @@ import KeyCode from '@v-c/util/dist/KeyCode'
 import { mount } from '@vue/test-utils'
 import { afterEach, describe, expect, it, vi } from 'vitest'
 import { defineComponent, nextTick, ref } from 'vue'
-import Menu, { MenuItem, SubMenu } from '../src'
+import Menu, { MenuItem, SubMenu } from './util'
 
 afterEach(() => {
   document.body.innerHTML = ''

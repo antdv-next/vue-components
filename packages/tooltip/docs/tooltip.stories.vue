@@ -1,12 +1,17 @@
 <script setup lang="ts">
-import ArrowContent from './arrow-content'
-import FormError from './form-error'
-import OnVisibleChange from './on-visible-change'
-import Placement from './placement'
-import Point from './point'
-import ShowArrow from './show-arrow'
-import Simple from './simple'
-import TwoButtons from './two-buttons'
+import ArrowContent from './arrow-content.vue'
+import Basic from './basic.vue'
+import Content from './content.vue'
+import Controlled from './controlled.vue'
+import Described from './described.vue'
+import FormError from './form-error.vue'
+import OnVisibleChange from './on-visible-change.vue'
+import Placement from './placement.vue'
+import Point from './point.vue'
+import ShowArrow from './show-arrow.vue'
+import Simple from './simple.vue'
+import TwoButtons from './two-buttons.vue'
+import Unique from './unique.vue'
 </script>
 
 <template>
@@ -34,6 +39,21 @@ import TwoButtons from './two-buttons'
     </Variant>
     <Variant title="twoButtons">
       <TwoButtons />
+    </Variant>
+    <Variant title="Actions, placements and arrow">
+      <Basic />
+    </Variant>
+    <Variant title="Content as slot, prop and function">
+      <Content />
+    </Variant>
+    <Variant title="Controlled, forceRender and motion">
+      <Controlled />
+    </Variant>
+    <Variant title="Targets and their description">
+      <Described />
+    </Variant>
+    <Variant title="One popup for several targets">
+      <Unique />
     </Variant>
   </Story>
 </template>

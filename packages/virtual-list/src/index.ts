@@ -1,6 +1,6 @@
-import List from './List'
+import List from './List.vue'
 
-export type { ExtraRenderInfo, GetKey } from './interface'
-export type { ListProps, ListRef, ScrollConfig, ScrollInfo, ScrollOffset, ScrollOffsetInfo, ScrollTo } from './List'
+export type { ScrollOffset, ScrollOffsetInfo } from './hooks/useScrollTo'
+export type { ExtraRenderInfo, GetKey, ListProps, ListRef, ScrollConfig, ScrollInfo, ScrollTo } from './interface'
 
 export default List

@@ -2,6 +2,7 @@ import { mount } from '@vue/test-utils'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { nextTick, shallowRef } from 'vue'
 import Cascader from '../src'
+import { isVapor } from './shared'
 
 const SPLIT = '__VC_CASCADER_SPLIT__'
 
@@ -60,15 +61,16 @@ describe('cascader column update', () => {
     expect(optionRender).toHaveBeenCalledTimes(0)
     expect(getActivePaths()).toEqual([[0], [0, 1]])
 
-    // Column 1 has a new active item and column 2 new options
+    // Column 1 has a new active item and column 2 new options. The active item only
+    // changes classes, for which Vapor does not make the content again.
     await hover(0, 2)
-    expect(optionRender).toHaveBeenCalledTimes(4 + 3)
+    expect(optionRender).toHaveBeenCalledTimes(isVapor ? 3 : 4 + 3)
     expect(getActivePaths()).toEqual([[0], [0, 2]])
 
     // Same options length but another path
     optionRender.mockClear()
     await hover(1)
-    expect(optionRender).toHaveBeenCalledTimes(5 + 4)
+    expect(optionRender).toHaveBeenCalledTimes(isVapor ? 4 : 5 + 4)
     expect(getCell(1, 0)).toBeTruthy()
     expect(getCell(0, 0)).toBeFalsy()
     wrapper.unmount()

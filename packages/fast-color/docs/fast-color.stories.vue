@@ -18,7 +18,7 @@ const color2 = new FastColor(color) // clone via constructor
 const color3 = color2.clone() // call clone method
 
 // output
-const color2Str = color.toHexString() // #66ccff
+const color2Str = color3.toHexString() // #66ccff
 const color2Rgb = color.toRgb() // Object { r: 102, g: 204, b: 255, a: 1 }
 const color2RgbStr = color.toRgbString() // rgb(102,204,255)
 const color2Hsl = color.toHsl() // Object { h: 200, s: 0.6, l: 0.7, a: 1 }

@@ -1,6 +1,8 @@
 <script setup lang="ts">
-import { computed, h, ref } from 'vue'
+import createNode from '@v-c/util/dist/createNode'
+import { computed, ref } from 'vue'
 import Tabs from '../src/index'
+import ExtraText from './parts/ExtraText.vue'
 
 const items = Array.from({ length: 50 }).map((_, i) => ({
   key: String(i),
@@ -10,7 +12,7 @@ const items = Array.from({ length: 50 }).map((_, i) => ({
 
 const key = ref('0')
 
-const extra = computed(() => (key.value === '0' ? h('div', {}, ['额外内容']) : null))
+const extra = computed(() => (key.value === '0' ? () => createNode(ExtraText) : null))
 </script>
 
 <template>

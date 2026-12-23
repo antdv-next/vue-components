@@ -85,6 +85,39 @@ export type SizeChangerRender = (info: {
   }[]
 }) => VueNode
 
+export interface OptionsProps {
+  disabled?: boolean
+  locale: PaginationLocale
+  rootPrefixCls: string
+  selectPrefixCls?: string
+  pageSize: number
+  pageSizeOptions?: number[]
+  goButton?: boolean | string | any
+  changeSize?: (size: number) => void
+  quickGo?: (value: number | undefined) => void
+  buildOptionText?: (value: number | string) => string
+  showSizeChanger: boolean
+  sizeChangerRender?: SizeChangerRender
+}
+
+export interface PagerProps extends Pick<PaginationProps, 'itemRender'> {
+  rootPrefixCls: string
+  page: number
+  /** Localized word for "page", prefixed to the number in the accessible name. */
+  pageLabel?: string
+  active?: boolean
+  className?: string
+  style?: CSSProperties
+  showTitle: boolean
+  disabled?: boolean
+  onClick?: (page: number) => void
+  onKeyPress?: (
+    e: KeyboardEvent,
+    onClick: PagerProps['onClick'],
+    page: PagerProps['page'],
+  ) => void
+}
+
 export function optionsProps() {
   return {
     disabled: {

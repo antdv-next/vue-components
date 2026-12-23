@@ -1,6 +1,7 @@
 <script setup lang="ts">
 import { shallowRef } from 'vue'
 import Dialog from '../src'
+import RenderLog from './parts/RenderLog.vue'
 import 'bootstrap/dist/css/bootstrap.css'
 import './assets/bootstrap.less'
 
@@ -17,11 +18,6 @@ function onClose() {
 
 function onDestroyOnCloseChange(e: any) {
   destroyOnClose.value = e.target.checked
-}
-
-function InnterRender() {
-  console.log('updated...', Date.now())
-  return null
 }
 </script>
 
@@ -40,14 +36,14 @@ function InnterRender() {
 
     <Dialog
       style="width: 600px;"
-      :destroy-on-close="destroyOnClose"
+      :destroy-on-hidden="destroyOnClose"
       :visible="visible"
       animation="slide-fade"
       mask-animation="fade"
       title="第二个弹框"
       @close="onClose"
     >
-      <InnterRender />
+      <RenderLog />
       <h4>Text in a modal</h4>
       <p>Duis mollis, est non commodo luctus, nisi erat porttitor ligula.</p>
       <hr>

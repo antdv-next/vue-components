@@ -1,53 +1,63 @@
 <script setup lang="ts">
-import Animation from './animation.tsx'
-import Aria from './aria.tsx'
-import Caption from './caption.tsx'
-import ClassName from './className.tsx'
-import ClickSummaryRow from './click-summary-row.tsx'
-import ColspanRowspanLegacy from './colspan-rowspan-legacy.tsx'
-import ColspanRowspan from './colspan-rowspan.tsx'
-import ColumnHidden from './column-hidden.tsx'
-import ColumnResize from './column-resize.tsx'
-import Components from './components.tsx'
-import Dropdown from './dropdown.tsx'
-import EllipsisCustomTooltip from './ellipsis-custom-tooltip.tsx'
-import Ellipsis from './ellipsis.tsx'
-import ExpandedRowClassName from './expandedRowClassName.tsx'
-import ExpandedRowRender from './expandedRowRender.tsx'
-import ExpandedSticky from './expandedSticky.tsx'
-import ExpandIcon from './expandIcon.tsx'
-import FixedColumnsAutoHeight from './fixedColumns-auto-height.tsx'
-import FixedColumnsResize from './fixedColumns-resize.tsx'
-import FixedColumns from './fixedColumns.tsx'
-import FixedColumnsAndHeader from './fixedColumnsAndHeader.tsx'
-import FixedColumnsAndHeaderRtl from './fixedColumnsAndHeaderRtl.tsx'
-import GroupingColumnsHidden from './grouping-columns-hidden.tsx'
-import GroupingColumns from './grouping-columns.tsx'
-import HeaderBodyCell from './header-body-cell.tsx'
-import HideHeader from './hide-header.tsx'
-import HoverPerf from './hover-perf.tsx'
-import Jsx from './jsx.tsx'
-import Key from './key.tsx'
-import MeasureRowRender from './measureRowRender.tsx'
-import Nested from './nested.tsx'
-import NoData from './no-data.tsx'
-import ResizableColumn from './resizable-column.tsx'
-import RowHoverable from './row-hoverable.tsx'
-import RowAndCellClick from './rowAndCellClick.tsx'
-import ScopeCol from './scopeCol.tsx'
-import ScopeRow from './scopeRow.tsx'
-import ScrollX from './scrollX.tsx'
-import ScrollXY from './scrollXY.tsx'
-import ScrollY from './scrollY.tsx'
-import Shadow from './shadow.tsx'
-import Simple from './simple.tsx'
-import StickyHeader from './stickyHeader.tsx'
-import StickyHeaderAndSummary from './stickyHeaderAndSummary.tsx'
-import SubTable from './subTable.tsx'
-import TitleAndFooter from './title-and-footer.tsx'
-import VirtualColumns from './virtual-columns.tsx'
-import VirtualList from './virtual-list.tsx'
-import Virtual from './virtual.tsx'
+import Animation from './animation.vue'
+import Aria from './aria.vue'
+import Caption from './caption.vue'
+import ChildrenIndent from './childrenIndent.vue'
+import ClassName from './className.vue'
+import ClickSummaryRow from './click-summary-row.vue'
+import ColspanRowspanLegacy from './colspan-rowspan-legacy.vue'
+import ColspanRowspan from './colspan-rowspan.vue'
+import ColumnHidden from './column-hidden.vue'
+import ColumnResize from './column-resize.vue'
+import ComponentsInCells from './components-in-cells.vue'
+import Components from './components.vue'
+import Dropdown from './dropdown.vue'
+import EllipsisCustomTooltip from './ellipsis-custom-tooltip.vue'
+import Ellipsis from './ellipsis.vue'
+import ExpandableAndTree from './expandable-and-tree.vue'
+import ExpandedRowClassName from './expandedRowClassName.vue'
+import ExpandedRowRender from './expandedRowRender.vue'
+import ExpandedSticky from './expandedSticky.vue'
+import ExpandIcon from './expandIcon.vue'
+import FixedHeaderAndSummary from './fixed-header-and-summary.vue'
+import FixedColumnsAutoHeight from './fixedColumns-auto-height.vue'
+import FixedColumnsResize from './fixedColumns-resize.vue'
+import FixedColumns from './fixedColumns.vue'
+import FixedColumnsAndHeader from './fixedColumnsAndHeader.vue'
+import FixedColumnsAndHeaderRtl from './fixedColumnsAndHeaderRtl.vue'
+import GroupingColumnsHidden from './grouping-columns-hidden.vue'
+import GroupingColumns from './grouping-columns.vue'
+import HeaderBodyCell from './header-body-cell.vue'
+import HideHeader from './hide-header.vue'
+import HoverPerf from './hover-perf.vue'
+import JsxColumns from './jsx-columns.vue'
+import Jsx from './jsx.vue'
+import Key from './key.vue'
+import MeasureRowRender from './measureRowRender.vue'
+import Nested from './nested.vue'
+import NoData from './no-data.vue'
+import ReactDnd from './react-dnd.vue'
+import ReactiveData from './reactive-data.vue'
+import ResizableColumn from './resizable-column.vue'
+import RowHoverable from './row-hoverable.vue'
+import RowAndCellClick from './rowAndCellClick.vue'
+import ScopeCol from './scopeCol.vue'
+import ScopeRow from './scopeRow.vue'
+import ScrollX from './scrollX.vue'
+import ScrollXY from './scrollXY.vue'
+import ScrollY from './scrollY.vue'
+import Shadow from './shadow.vue'
+import Simple from './simple.vue'
+import StickyHeader from './stickyHeader.vue'
+import StickyHeaderAndSummary from './stickyHeaderAndSummary.vue'
+import StyledComponents from './styled-components.vue'
+import SubTable from './subTable.vue'
+import TitleAndFooter from './title-and-footer.vue'
+import VirtualColumns from './virtual-columns.vue'
+import VirtualExpandable from './virtual-expandable.vue'
+import VirtualListGrid from './virtual-list-grid.vue'
+import VirtualList from './virtual-list.vue'
+import Virtual from './virtual.vue'
 import './assets/index.less'
 </script>
 
@@ -116,6 +126,9 @@ import './assets/index.less'
     <Variant title="ellipsis-custom-tooltip">
       <EllipsisCustomTooltip />
     </Variant>
+    <Variant title="children-indent">
+      <ChildrenIndent />
+    </Variant>
     <Variant title="expand-icon">
       <ExpandIcon />
     </Variant>
@@ -161,8 +174,11 @@ import './assets/index.less'
     <Variant title="hover-perf">
       <HoverPerf />
     </Variant>
-    <Variant title="jsx">
+    <Variant title="jsx" vdom-only="用 <Column>、<ColumnGroup> 子元素写列">
       <Jsx />
+      <template #vapor>
+        <JsxColumns />
+      </template>
     </Variant>
     <Variant title="measure-row-render">
       <MeasureRowRender />
@@ -199,6 +215,30 @@ import './assets/index.less'
     </Variant>
     <Variant title="virtual-list">
       <VirtualList />
+    </Variant>
+    <Variant title="react-dnd">
+      <ReactDnd />
+    </Variant>
+    <Variant title="styled-components">
+      <StyledComponents />
+    </Variant>
+    <Variant title="virtual-list-grid">
+      <VirtualListGrid />
+    </Variant>
+    <Variant title="Reactive data">
+      <ReactiveData />
+    </Variant>
+    <Variant title="Components in cells, merged cells, nested headers">
+      <ComponentsInCells />
+    </Variant>
+    <Variant title="Expandable rows and tree data">
+      <ExpandableAndTree />
+    </Variant>
+    <Variant title="Fixed header, columns and summary">
+      <FixedHeaderAndSummary />
+    </Variant>
+    <Variant title="Virtual table with expandable rows">
+      <VirtualExpandable />
     </Variant>
   </Story>
 </template>

@@ -38,6 +38,11 @@
       "import": "./dist/Dom/*.js",
       "default": "./dist/Dom/*.js"
     },
+    "./dist/vapor/*": {
+      "types": "./dist/*.d.ts",
+      "import": "./dist/vapor/*.js",
+      "default": "./dist/vapor/*.js"
+    },
     "./dist/hooks/*": {
       "types": "./dist/hooks/*.d.ts",
       "import": "./dist/hooks/*.js",

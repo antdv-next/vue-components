@@ -6,10 +6,12 @@ import { afterEach, describe, expect, it, vi } from 'vitest'
 import Slider from '../src'
 
 let wrapper: VueWrapper
+// A listener instead of `emitted()`, which does not know about Vapor components
+const onChange = vi.fn()
 
 function mountRange(props: Record<string, any> = {}) {
   wrapper = mount(Slider, {
-    props: { range: true, pushable: 20, defaultValue: [20, 40], ...props },
+    props: { range: true, pushable: 20, defaultValue: [20, 40], onChange, ...props },
   })
 
   // 宽度 100 映射 min..max（0..100），因此 clientX 30 对应数值 30
@@ -42,10 +44,11 @@ function clickTrack(clientX: number) {
 }
 
 function lastChange() {
-  return wrapper.emitted('change')?.at(-1)?.[0]
+  return onChange.mock.calls.at(-1)?.[0]
 }
 
 afterEach(() => {
+  onChange.mockClear()
   wrapper?.unmount()
   vi.restoreAllMocks()
 })
@@ -72,7 +75,7 @@ describe('slider track click', () => {
 
 describe('slider track click with a disabled handle', () => {
   function mountSlider(props: Record<string, any>) {
-    wrapper = mount(Slider, { props })
+    wrapper = mount(Slider, { props: { onChange, ...props } })
     vi.spyOn(wrapper.element, 'getBoundingClientRect').mockReturnValue({
       x: 0,
       y: 0,
@@ -109,10 +112,10 @@ describe('slider track click with a disabled handle', () => {
     }
     mountSlider({ ...props, range: { draggableTrack: true } })
     mouseDownOn('.vc-slider-tracks', 20)
-    expect(wrapper.emitted('change')).toBeUndefined()
+    expect(onChange).not.toHaveBeenCalled()
 
     mouseDownOn('.vc-slider-track', 20)
-    expect(wrapper.emitted('change')).toBeUndefined()
+    expect(onChange).not.toHaveBeenCalled()
     wrapper.unmount()
 
     mountSlider({ ...props, range: true })

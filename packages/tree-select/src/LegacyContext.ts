@@ -1,7 +1,6 @@
 import type { DataEntity, IconType } from '@v-c/tree'
 import type { Ref } from 'vue'
-import type { Key, SafeKey } from './interface'
-import type { TreeSelectProps } from './TreeSelect'
+import type { Key, SafeKey, TreeSelectProps } from './interface'
 import { inject, provide, ref } from 'vue'
 
 export interface LegacyContextProps {

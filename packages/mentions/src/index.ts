@@ -1,4 +1,4 @@
-import Mentions from './Mentions'
+import Mentions from './Mentions.vue'
 
 export { useUnstableContext, useUnstableContextProvider } from './context'
 export type {
@@ -7,9 +7,9 @@ export type {
   MentionsProps,
   MentionsRef,
   Placement,
-} from './Mentions'
+} from './interface'
 
-export type { OptionProps } from './Option'
+export type { OptionProps } from './interface'
 export { default as Option } from './Option'
 
 export default Mentions

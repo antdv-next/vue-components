@@ -1,9 +1,10 @@
 <script setup lang="ts">
 import type { CSSProperties, Ref } from 'vue'
-import type { SizeInfo, Tab, TabNavListProps } from '../interface'
+import type { SizeInfo, Tab, TabHandlers, TabNavListProps } from '../interface'
+import type { RenderTabWrapper } from './interface'
 import ResizeObserver from '@v-c/resize-observer'
-import RenderComponent from '@v-c/util/dist/RenderComponent'
-import { computed, Fragment, h, nextTick, onMounted, onUnmounted, ref, shallowRef, toRefs, useSlots, watch } from 'vue'
+import useSlotSource from '@v-c/util/dist/hooks/useSlotSource'
+import { computed, nextTick, onMounted, onUnmounted, ref, shallowRef, toRefs, watch } from 'vue'
 import useIndicator from '../hooks/useIndicator'
 import useOffsets from '../hooks/useOffsets'
 import useTouchMove from '../hooks/useTouchMove'
@@ -13,7 +14,7 @@ import { genDataNodeKey, stringify } from '../utils'
 import AddButton from './AddButton.vue'
 import ExtraContent from './ExtraContent.vue'
 import OperationNode from './OperationNode.vue'
-import TabNode from './TabNode.vue'
+import TabNodeList from './TabNodeList.vue'
 
 defineOptions({
   name: 'TabNavList',
@@ -21,53 +22,25 @@ defineOptions({
 })
 
 const props = defineProps<TabNavListProps>()
+const slots = defineSlots<{
+  /** Wraps each tab. `node` is the default one, for `<component :is="node" />`. */
+  tab?: (info: { node: any, tab: Tab, index: number }) => any
+  /** Gets only the node, by itself and not in an object. In the Virtual DOM the node has the `key` of the tab. */
+  default?: (node: any) => any
+}>()
 
 const {
-  className,
-  style,
-  id,
-  animated,
   activeKey,
   rtl,
-  extra,
   editable,
-  locale,
   tabPosition,
-  tabBarGutter: tabBarGutterProp,
-  children,
-  onTabClick,
-  onTabScroll,
   indicator,
   scrollPosition,
   classNames: tabsClassNames,
   styles,
-  mobile,
-  more,
-  getPopupContainer,
-  popupClassName,
 } = toRefs(props)
 
-const tabBarGutter = computed(() => tabBarGutterProp.value ? `${tabBarGutterProp.value}px` : undefined)
-
-// Support scoped default slot as `children` wrapper function.
-// When consumer uses `<template #default="node">...</template>`,
-// we invoke the slot for each internal `TabNode`.
-const slots = useSlots()
-function createSlotWrapper() {
-  return (node: any) => {
-    // Pass the tab node directly so `#default="node"` works.
-    const slotResult = slots.default?.(node)
-    if (!slotResult)
-      return node
-
-    // Preserve fragment semantics (no extra wrapper element).
-    if (Array.isArray(slotResult))
-      return slotResult.length ? h(Fragment, null, slotResult) : node
-
-    // Slot can return a single VNode.
-    return slotResult
-  }
-}
+const tabBarGutter = computed(() => props.tabBarGutter ? `${props.tabBarGutter}px` : undefined)
 
 // const { tabs, prefixCls } = toRefs(useTabContext()?.value || {})
 const ctx = useTabContext()
@@ -86,13 +59,13 @@ const transformLeft = ref(0)
 const transformTop = ref(0)
 
 watch(transformLeft, (next, prev) => {
-  if (tabPositionTopOrBottom.value && onTabScroll) {
+  if (tabPositionTopOrBottom.value) {
     props.onTabScroll?.({ direction: next > (prev || 0) ? 'left' : 'right' })
   }
 }, { immediate: true })
 
 watch(transformTop, (next, prev) => {
-  if (!tabPositionTopOrBottom.value && onTabScroll) {
+  if (!tabPositionTopOrBottom.value) {
     props.onTabScroll?.({ direction: next > (prev || 0) ? 'top' : 'bottom' })
   }
 }, { immediate: true })
@@ -206,7 +179,7 @@ useTouchMove(tabsWrapperRef, (offsetX, offsetY) => {
 })
 
 watch(
-  () => lockAnimation.value,
+  lockAnimation,
   async (_n, _o, onCleanup) => {
     await nextTick()
     if (lockAnimation.value) {
@@ -442,27 +415,24 @@ function handleKeyDown(e: KeyboardEvent) {
 }
 
 const isHorizontal = computed(() => tabPositionTopOrBottom.value)
-const navClass = computed(() => [
-  `${prefixCls.value}-nav`,
-  className.value,
-  tabsClassNames.value?.header,
-])
-const navStyle = computed(() => ({
-  ...(styles.value?.header || {}),
-  ...(style.value || {}),
-}))
-const navListClass = computed(() => `${prefixCls.value}-nav-list`)
 
 function onItemClick(key: string, e: MouseEvent | KeyboardEvent) {
-  onTabClick.value?.(key, e as any)
+  props.onTabClick?.(key, e)
 }
 
 function getEnabledKeys(list: Tab[]) {
   return list.filter(t => !t.disabled).map(t => t.key)
 }
 
-function onItemBlur() {
-  focusKey.value = undefined
+// Whether another tab has lost the focus since `focusKey` was set
+let focusMoving = false
+
+function onItemBlur(key: string) {
+  // The next tab gets the focus in the same render that removes this one. Browsers blur an
+  // element that is removed, which can be before the next one had its turn.
+  focusMoving = focusKey.value !== key && enabledTabs.value.includes(focusKey.value!)
+  if (!focusMoving)
+    focusKey.value = undefined
 }
 
 function onTabFocus(key: string) {
@@ -474,6 +444,10 @@ function onTabFocus(key: string) {
     scrollToTab(key)
     doLockAnimation()
   }
+  else if (focusMoving) {
+    focusKey.value = undefined
+  }
+  focusMoving = false
   const wrap = tabsWrapperRef.value
   if (!wrap)
     return
@@ -493,18 +467,14 @@ function onTabMouseUp() {
   isMouse.value = false
 }
 
-// One set of handlers per key, so that a tab whose state did not change keeps equal props
-function createTabHandlers(key: string) {
-  return {
-    onClick: (e: MouseEvent | KeyboardEvent) => onItemClick(key, e),
-    onKeyDown: handleKeyDown,
-    onFocus: () => onTabFocus(key),
-    onBlur: onItemBlur,
-    onMouseDown: (e: MouseEvent) => handleMouseDown(key, e),
-    onMouseUp: onTabMouseUp,
-  }
+const tabHandlers: TabHandlers = {
+  onClick: onItemClick,
+  onKeyDown: handleKeyDown,
+  onFocus: onTabFocus,
+  onBlur: onItemBlur,
+  onMouseDown: handleMouseDown,
+  onMouseUp: onTabMouseUp,
 }
-let tabHandlers = new Map<string, ReturnType<typeof createTabHandlers>>()
 
 // The items can be plain objects that are changed in place, so the nodes read them
 // again whenever the parent changes anything of the nav
@@ -513,42 +483,27 @@ const renderedTabs = computed(() => {
   return tabs.value.map(tab => ({ ...tab }))
 })
 
-function renderTabNodes(renderWrapper?: (node: any) => any) {
-  const handlers: typeof tabHandlers = new Map()
-  const tabCount = enabledTabs.value.length
+const tabSlotSource = useSlotSource(slots, 'tab')
+const defaultSlotSource = useSlotSource(slots)
 
-  const nodes = renderedTabs.value.map((tab, i) => {
-    const { key } = tab
-    const keyHandlers = tabHandlers.get(key) ?? createTabHandlers(key)
-    handlers.set(key, keyHandlers)
-
-    return h(TabNode, {
-      id: id.value,
-      prefixCls: prefixCls.value,
-      key,
-      tab,
-      className: tabClassNames.value.item,
-      style: i === 0 ? undefined : gutterStyle.value,
-      classNames: tabClassNames.value,
-      styles: tabStyles.value,
-      closable: tab.closable,
-      editable: editable.value,
-      active: key === activeKey.value,
-      focus: key === focusKey.value,
-      renderWrapper,
-      removeAriaLabel: locale.value?.removeAriaLabel,
-      tabCount,
-      currentPosition: i + 1,
-      ...keyHandlers,
-    })
-  })
-
-  tabHandlers = handlers
-  return nodes
-}
-
-// Cached, because the nav list renders again for every measure, scroll and ink bar change
-const tabNodes = computed(() => renderTabNodes(children.value ?? undefined))
+/** What wraps every tab: `children`, or a slot. It is another function once the slot is. */
+const renderWrapper = computed<RenderTabWrapper | undefined>(() => {
+  void tabSlotSource.value
+  void defaultSlotSource.value
+  const { children } = props
+  if (children)
+    return info => children(info.node)
+  if (slots.tab)
+    return info => slots.tab!(info)
+  if (slots.default) {
+    return ({ node }) => {
+      // Passed as it is, so that `#default="node"` works
+      const slotResult = slots.default!(node)
+      return !slotResult || (Array.isArray(slotResult) && !slotResult.length) ? node : slotResult
+    }
+  }
+  return undefined
+})
 
 const activeTabOffset = computed(() => tabOffsets.value.get(activeKey.value)!)
 
@@ -660,15 +615,18 @@ watch(rtl, () => {
 <template>
   <ResizeObserver @resize="onListHolderResize">
     <div
-      ref="containerRef" :class="navClass" :style="navStyle" role="tablist"
-      :aria-orientation="isHorizontal ? 'horizontal' : 'vertical'" @keydown="() => {
-        doLockAnimation()
-      }"
+      ref="containerRef"
+      :class="[`${prefixCls}-nav`, className, classNames?.header]"
+      :style="{ ...styles?.header, ...style }"
+      role="tablist"
+      :aria-orientation="isHorizontal ? 'horizontal' : 'vertical'"
+      @keydown="doLockAnimation"
     >
       <ExtraContent ref="extraLeftRef" position="left" :prefix-cls="prefixCls" :extra="extra" />
       <ResizeObserver @resize="onListHolderResize">
         <div
-          ref="tabsWrapperRef" :class="[
+          ref="tabsWrapperRef"
+          :class="[
             wrapPrefix,
             {
               [`${wrapPrefix}-ping-left`]: pingLeft,
@@ -680,16 +638,34 @@ watch(rtl, () => {
         >
           <ResizeObserver @resize="onListHolderResize">
             <div
-              ref="tabListRef" :class="navListClass" :style="{
+              ref="tabListRef"
+              :class="`${prefixCls}-nav-list`"
+              :style="{
                 transform: `translate(${transformLeft}px, ${transformTop}px)`,
                 transition: lockAnimation ? 'none' : undefined,
               }"
             >
-              <!-- The parent can replace the slot function without any reactive change, so it is not cached -->
-              <RenderComponent :render="!children && $slots.default ? renderTabNodes(createSlotWrapper()) : tabNodes" />
+              <TabNodeList
+                :prefix-cls="prefixCls"
+                :tabs="renderedTabs"
+                :tab-count="enabledTabs.length"
+                :active-key="activeKey"
+                :focus-key="focusKey"
+                :editable="editable"
+                :remove-aria-label="locale?.removeAriaLabel"
+                :gutter-style="gutterStyle"
+                :class-names="tabClassNames"
+                :styles="tabStyles"
+                :handlers="tabHandlers"
+                :render-wrapper="renderWrapper"
+              />
               <AddButton
-                ref="innerAddButtonRef" :prefix-cls="prefixCls" :locale="locale" :editable="editable" :style="{
-                  ...(tabs.length === 0 ? {} : (isHorizontal ? { marginInlineStart: tabBarGutter } : { marginTop: tabBarGutter })),
+                ref="innerAddButtonRef"
+                :prefix-cls="prefixCls"
+                :locale="locale"
+                :editable="editable"
+                :style="{
+                  ...(tabs.length ? gutterStyle : undefined),
                   visibility: hasDropdown ? 'hidden' : null,
                 } as CSSProperties"
               />
@@ -697,9 +673,10 @@ watch(rtl, () => {
               <div
                 :class="[
                   `${prefixCls}-ink-bar`,
-                  tabsClassNames?.indicator,
+                  classNames?.indicator,
                   { [`${prefixCls}-ink-bar-animated`]: animated?.inkBar },
-                ]" :style="{ ...inkStyle, ...styles?.indicator }"
+                ]"
+                :style="{ ...inkStyle, ...styles?.indicator }"
               />
             </div>
           </ResizeObserver>
@@ -707,13 +684,26 @@ watch(rtl, () => {
       </ResizeObserver>
 
       <OperationNode
-        ref="operationsRef" :remove-aria-label="locale?.removeAriaLabel" :prefix-cls="prefixCls"
+        :id="id"
+        ref="operationsRef"
+        :remove-aria-label="locale?.removeAriaLabel"
+        :prefix-cls="prefixCls"
         :tabs="hiddenTabs"
-        :class-name="[tabsClassNames?.operations, !hasDropdown ? operationsHiddenClassName : undefined]"
-        :popup-style="styles?.popup" :tab-moving="!!lockAnimation"
-        :class-names="{ remove: tabsClassNames?.remove }"
-        :styles="{ remove: styles?.remove }"
-        v-bind="{ id, rtl, tabBarGutter: tabBarGutterProp, activeKey, mobile, more, editable, locale, onTabClick, getPopupContainer, popupClassName }"
+        :class-name="[classNames?.operations, !hasDropdown ? operationsHiddenClassName : undefined]"
+        :popup-style="styles?.popup"
+        :tab-moving="!!lockAnimation"
+        :class-names="tabClassNames"
+        :styles="tabStyles"
+        :rtl="rtl"
+        :tab-bar-gutter="props.tabBarGutter"
+        :active-key="activeKey"
+        :mobile="mobile"
+        :more="more"
+        :editable="editable"
+        :locale="locale"
+        :on-tab-click="onTabClick"
+        :get-popup-container="getPopupContainer"
+        :popup-class-name="popupClassName"
       />
 
       <ExtraContent ref="extraRightRef" position="right" :prefix-cls="prefixCls" :extra="extra" />

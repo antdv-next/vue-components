@@ -6,7 +6,7 @@ function checkShow(format: string, keywords: string[], show?: boolean) {
   return show ?? keywords.some(keyword => format.includes(keyword))
 }
 
-const showTimeKeys = [
+export const showTimeKeys = [
   // 'format',
   'showNow',
   'showHour',

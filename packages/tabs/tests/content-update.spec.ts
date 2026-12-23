@@ -4,6 +4,13 @@ import { computed, defineComponent, h, nextTick, onMounted, onUnmounted, ref, vM
 import Tabs from '../src'
 import TabPane from '../src/TabPanelList/TabPane.vue'
 
+// In Vapor a function runs outside of a Virtual DOM render, which `withDirectives` needs
+const isVapor = !!(Tabs as any).__vapor
+const Section = defineComponent({
+  props: { render: { type: Function, required: true } },
+  setup: props => () => props.render(),
+})
+
 interface Item {
   id: string
   value: string
@@ -44,7 +51,7 @@ function createHost() {
     label: item.id,
     children: () => {
       rendered(item.id)
-      return h('section', { 'data-pane': item.id }, [
+      const render = () => h('section', { 'data-pane': item.id }, [
         h(Probe, { id: item.id, value: item.value }),
         // Equivalent to <input v-model="item.value">, including the directive
         // and its event handler closing over the current item object.
@@ -55,6 +62,7 @@ function createHost() {
           },
         }), [[vModelText, item.value]]),
       ])
+      return isVapor ? h(Section, { render }) : render()
     },
   })))
   const Host = defineComponent(() => () => h(Tabs, {
@@ -186,6 +194,9 @@ describe('@v-c/tabs TabPane slot updates', () => {
     })
     const wrapper = mount(Host)
     try {
+      // Vapor knows it once the slot has rendered
+      if (isVapor)
+        await nextTick()
       expect(wrapper.attributes('tabindex')).toBe('-1')
       visible.value = true
       await nextTick()

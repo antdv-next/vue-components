@@ -1,7 +1,9 @@
 import { mount } from '@vue/test-utils'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { defineComponent, h, nextTick, shallowRef } from 'vue'
-import VirtualList from '../src/List'
+import VirtualList from '../src'
+import NestedHost from './fixtures/NestedHost.vue'
+import TemplateHost from './fixtures/TemplateHost.vue'
 
 const data = Array.from({ length: 100 }).map((_, id) => ({ id }))
 
@@ -66,33 +68,47 @@ describe('virtual list updates', () => {
 
   it.each([true, false])('keeps the rendered rows when only other props change, virtual=%s', async (virtual) => {
     const slot = vi.fn(({ item }: any) => h('div', item.id))
+    const plainSlot = vi.fn(({ item }: any) => h('div', item.id))
     const style = shallowRef({ color: 'red' })
     const list = { data, height: 100, itemHeight: 20, itemKey: 'id', virtual }
 
     // Vue wraps this function again on every render of the parent
-    const plain = mount(defineComponent(() => () => h(VirtualList as any, { ...list, style: style.value }, { default: slot })))
+    const plain = mount(defineComponent(() => () => h(VirtualList as any, { ...list, style: style.value }, { default: plainSlot })))
     // The parent passes a new function on every render, but the slot is stable
-    const content = '<VirtualList v-bind="list" :style="style"><template #default="{ item }"><component :is="slot({ item })" /></template></VirtualList>'
-    const Wrapper = defineComponent((_, { slots }) => () => h('section', slots.default?.()))
-    const gen = (template: string) => mount(defineComponent({
-      components: { VirtualList, Wrapper },
-      setup: () => ({ list, style, slot }),
-      template,
-    } as any))
-    const template = gen(content)
+    const template = mount(TemplateHost as any, { props: { list, listStyle: style.value, render: slot } })
     // Vue doesn't keep stable slots inside the slot of a render function component
-    const nested = gen(`<Wrapper>${content}</Wrapper>`)
+    const nested = mount(NestedHost as any, { props: { list, listStyle: style.value, render: slot } })
     await nextTick()
     await nextTick()
     expect(slot).toHaveBeenCalled()
+    expect(plainSlot).toHaveBeenCalled()
     slot.mockClear()
+    plainSlot.mockClear()
 
     style.value = { color: 'blue' }
+    template.setProps({ listStyle: style.value })
+    nested.setProps({ listStyle: style.value })
     await nextTick()
     expect(plain.attributes('style')).toContain('blue')
     expect(template.attributes('style')).toContain('blue')
     expect(nested.find('section > div').attributes('style')).toContain('blue')
     expect(slot).not.toHaveBeenCalled()
+    // The interop plugin renders the vnode slots of a Vapor component again whenever a render
+    // function of the parent runs, before the component could tell that they are the same
+    if (!(VirtualList as any).__vapor)
+      expect(plainSlot).not.toHaveBeenCalled()
+  })
+
+  // Vapor needs reactive items or new ones
+  it.skipIf((VirtualList as any).__vapor)('renders items that were changed in place once the data is replaced', async () => {
+    const list = [{ id: 0, text: 'a' }, { id: 1, text: 'b' }]
+    const wrapper = mount(VirtualList as any, {
+      props: { data: list, height: 100, itemHeight: 20, itemKey: 'id' },
+      slots: { default: ({ item }: any) => h('div', { class: 'row' }, item.text) },
+    })
+    list[1].text = 'changed'
+    await wrapper.setProps({ data: [...list] })
+    expect(wrapper.findAll('.row').map(row => row.text())).toEqual(['a', 'changed'])
   })
 
   it('follows showScrollBar changes', async () => {

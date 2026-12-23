@@ -1,14 +1,16 @@
 import type { CSSProperties, Ref } from 'vue'
-import type { FlattenOptionData, RawValueType, RenderNode } from './interface'
 import type {
   BaseOptionType,
   FieldNames,
+  FlattenOptionData,
   OnActiveValue,
   OnInternalSelect,
   PopupSemantic,
+  RawValueType,
+  RenderNode,
   SelectProps,
   SemanticName,
-} from './Select'
+} from './interface'
 import { inject, provide, ref } from 'vue'
 
 /**

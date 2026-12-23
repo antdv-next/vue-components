@@ -4,9 +4,9 @@ import type {
   LegacyKey,
   ShowCheckedStrategy,
   SingleValueType,
-} from '../Cascader'
+} from '../interface'
 import type { GetEntities } from './useEntities'
-import { conductCheck } from '@v-c/tree'
+import { conductCheck } from '@v-c/tree/dist/utils/conductUtil.js'
 import { toPathKey, toPathKeys } from '../utils/commonUtil'
 import { formatStrategyValues } from '../utils/treeUtil'
 

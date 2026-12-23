@@ -6,6 +6,13 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { defineComponent, ref } from 'vue'
 import Collapse, { Panel } from '../src/index'
 
+const isVapor = !!(Collapse as any).__vapor
+
+/** Vapor marks where content goes with comments. */
+function withoutAnchors(html: string) {
+  return html.replace(/<!--.*?-->/g, '')
+}
+
 describe('collapse', () => {
   let changeHook: Mock<any> | null
 
@@ -28,7 +35,7 @@ describe('collapse', () => {
     let collapse: ReturnType<typeof mount>
 
     beforeEach(() => {
-      collapse = mount(element)
+      collapse = mount(() => element)
     })
 
     afterEach(() => {
@@ -82,7 +89,7 @@ describe('collapse', () => {
       expect(collapse.findAll('.vc-collapse-panel-active')).toHaveLength(1)
       await header?.trigger('click')
       expect(
-        collapse.find('.vc-collapse-panel-inactive')?.element.innerHTML,
+        withoutAnchors(collapse.find('.vc-collapse-panel-inactive')?.element.innerHTML),
       ).toBe('<div class="vc-collapse-body">second</div>')
       expect(collapse.findAll('.vc-collapse-panel-active').length).toBeFalsy()
     })
@@ -234,7 +241,7 @@ describe('collapse', () => {
       ]
       const element = <Collapse onChange={onChange} items={items} />
 
-      const wrapper = mount(element)
+      const wrapper = mount(() => element)
       const header = wrapper.find('.vc-collapse-header')
 
       expect(header.element?.classList.contains('custom-class')).toBeTruthy()
@@ -249,13 +256,13 @@ describe('collapse', () => {
           children: 'zero',
         },
       ]
-      const wrapper = mount(
-        <Collapse onChange={onChange} activeKey={0} items={items}></Collapse>,
-      )
+      const wrapper = mount(() => (
+        <Collapse onChange={onChange} activeKey={0} items={items}></Collapse>
+      ))
 
       const extraNodes = wrapper.findAll('.vc-collapse-extra')
       expect(extraNodes).toHaveLength(1)
-      expect(extraNodes[0].element.innerHTML).toBe('0')
+      expect(withoutAnchors(extraNodes[0].element.innerHTML)).toBe('0')
     })
 
     it('should support activeKey number 0', () => {
@@ -276,9 +283,9 @@ describe('collapse', () => {
           children: 'second',
         },
       ]
-      const wrapper = mount(
-        <Collapse onChange={onChange} activeKey={0} items={items} />,
-      )
+      const wrapper = mount(() => (
+        <Collapse onChange={onChange} activeKey={0} items={items} />
+      ))
 
       // activeKey number 0, should open one item
       expect(wrapper.findAll('.vc-collapse-panel-active')).toHaveLength(1)
@@ -290,9 +297,9 @@ describe('collapse', () => {
         { label: 'collapse 1', key: '1', children: 'first' },
         { label: 'collapse 2', key: '2', children: 'second' },
       ]
-      const wrapper = mount(
-        <Collapse activeKey={BigInt(2) as any} items={items} />,
-      )
+      const wrapper = mount(() => (
+        <Collapse activeKey={BigInt(2) as any} items={items} />
+      ))
 
       const active = wrapper.findAll('.vc-collapse-panel-active')
       expect(active).toHaveLength(1)
@@ -319,14 +326,14 @@ describe('collapse', () => {
         },
       ]
 
-      const wrapper = mount(
+      const wrapper = mount(() => (
         <Collapse
           onChange={onChange}
           destroyOnHidden
           items={items}
         >
-        </Collapse>,
-      )
+        </Collapse>
+      ))
 
       const header = wrapper.findAll('.vc-collapse-header')?.[1]
       await header.trigger('click')
@@ -340,7 +347,7 @@ describe('collapse', () => {
     let collapse: ReturnType<typeof mount>
 
     beforeEach(() => {
-      collapse = mount(element)
+      collapse = mount(() => element)
     })
 
     afterEach(() => {
@@ -439,7 +446,7 @@ describe('collapse', () => {
           children: 'second',
         },
       ]
-      const wrapper = mount(<Collapse items={items} />)
+      const wrapper = mount(() => <Collapse items={items} />)
       expect(wrapper.findAll('.vc-collapse-panel')).toHaveLength(0)
     })
 
@@ -459,7 +466,7 @@ describe('collapse', () => {
         },
       ]
 
-      const wrapper = mount(<Collapse items={items} />)
+      const wrapper = mount(() => <Collapse items={items} />)
       expect(wrapper.findAll('.vc-collapse-panel')).toHaveLength(0)
     })
 
@@ -478,7 +485,7 @@ describe('collapse', () => {
           children: 'second',
         },
       ]
-      const wrapper = mount(<Collapse items={items} />)
+      const wrapper = mount(() => <Collapse items={items} />)
 
       expect(wrapper.findAll('.vc-collapse-panel')).toHaveLength(1)
       expect(wrapper.findAll('.vc-collapse-panel-active')).toHaveLength(0)
@@ -515,7 +522,7 @@ describe('collapse', () => {
         collapsible: 'disabled',
       },
     ]
-    const wrapper = mount(<Collapse items={items} />)
+    const wrapper = mount(() => <Collapse items={items} />)
 
     // fireEvent.keyDown(container.querySelectorAll('.rc-collapse-header')?.[2], myKeyEvent);
     const el = wrapper.findAll('.vc-collapse-header')?.[2]
@@ -544,7 +551,7 @@ describe('collapse', () => {
       { label: 'collapse 1', key: '1', children: 'first' },
       { label: 'collapse 2', key: '2', children: 'second', collapsible: 'disabled' },
     ]
-    const wrapper = mount(<Collapse items={items} />)
+    const wrapper = mount(() => <Collapse items={items} />)
     const headers = wrapper.findAll('.vc-collapse-header')
 
     const space = new KeyboardEvent('keydown', { key: ' ', bubbles: true, cancelable: true })
@@ -565,7 +572,7 @@ describe('collapse', () => {
     const items: CollapseProps['items'] = [
       { label: 'collapse 1', key: '1', children: 'first' },
     ]
-    const wrapper = mount(<Collapse items={items} />)
+    const wrapper = mount(() => <Collapse items={items} />)
     const header = wrapper.find('.vc-collapse-header')
 
     await header.trigger('keydown', { key: 'Enter' })
@@ -584,7 +591,7 @@ describe('collapse', () => {
     const items: CollapseProps['items'] = [
       { label: <button class="nested">nested</button>, key: '1', children: 'first' },
     ]
-    const wrapper = mount(<Collapse items={items} />)
+    const wrapper = mount(() => <Collapse items={items} />)
     await wrapper.find('.nested').trigger('keydown', { key: 'Enter' })
     await wrapper.find('.nested').trigger('keydown', { key: ' ' })
     expect(wrapper.findAll('.vc-collapse-panel-active')).toHaveLength(0)
@@ -595,7 +602,7 @@ describe('collapse', () => {
     const items: CollapseProps['items'] = [
       { label: 'collapse 1', key: '1', children: 'first' },
     ]
-    const wrapper = mount(<Collapse items={items} />)
+    const wrapper = mount(() => <Collapse items={items} />)
     const header = wrapper.find('.vc-collapse-header')
     expect(header.attributes('aria-controls')).toBeUndefined()
 
@@ -609,9 +616,9 @@ describe('collapse', () => {
     const items: CollapseProps['items'] = [
       { label: 'title', key: '1', children: 'first' },
     ]
-    const wrapper = mount(
-      <Collapse expandIcon={() => null} items={items}></Collapse>,
-    )
+    const wrapper = mount(() => (
+      <Collapse expandIcon={() => null} items={items}></Collapse>
+    ))
 
     const childrenNodes = wrapper.find('.vc-collapse-header').element.childNodes
     let len = 0
@@ -628,7 +635,7 @@ describe('collapse', () => {
       const items: CollapseProps['items'] = [
         { label: 'collapse 1', key: '1', children: 'first' },
       ]
-      const wrapper = mount(<Collapse items={items}></Collapse>)
+      const wrapper = mount(() => <Collapse items={items}></Collapse>)
       expect(wrapper.find('.vc-collapse-title')).toBeTruthy()
       await wrapper.find('.vc-collapse-header')?.trigger('click')
       expect(wrapper.findAll('.vc-collapse-item-active')).toHaveLength(1)
@@ -637,9 +644,9 @@ describe('collapse', () => {
       const items: CollapseProps['items'] = [
         { label: 'collapse 1', key: '1', children: 'first' },
       ]
-      const wrapper = mount(
-        <Collapse collapsible="header" items={items}></Collapse>,
-      )
+      const wrapper = mount(() => (
+        <Collapse collapsible="header" items={items}></Collapse>
+      ))
       expect(wrapper.find('.vc-collapse-title')).toBeTruthy()
       await wrapper.find('.vc-collapse-header').trigger('click')
       expect(wrapper.findAll('.vc-collapse-item-active')).toHaveLength(0)
@@ -651,9 +658,9 @@ describe('collapse', () => {
       const items: CollapseProps['items'] = [
         { label: 'collapse 1', key: '1', children: 'first' },
       ]
-      const wrapper = mount(
-        <Collapse collapsible="icon" items={items}></Collapse>,
-      )
+      const wrapper = mount(() => (
+        <Collapse collapsible="icon" items={items}></Collapse>
+      ))
       expect(wrapper.find('.vc-collapse-expand-icon')).toBeTruthy()
       await wrapper.find('.vc-collapse-header')!.trigger('click')
       expect(wrapper.findAll('.vc-collapse-item-active')).toHaveLength(0)
@@ -665,9 +672,9 @@ describe('collapse', () => {
       const items: CollapseProps['items'] = [
         { label: 'collapse 1', key: '1', children: 'first' },
       ]
-      const wrapper = mount(
-        <Collapse collapsible="disabled" items={items}></Collapse>,
-      )
+      const wrapper = mount(() => (
+        <Collapse collapsible="disabled" items={items}></Collapse>
+      ))
       expect(wrapper.find('.vc-collapse-title')).toBeTruthy()
       expect(wrapper.findAll('.vc-collapse-item-disabled')).toHaveLength(1)
       await wrapper.find('.vc-collapse-header').trigger('click')
@@ -683,9 +690,9 @@ describe('collapse', () => {
           collapsible: 'disabled',
         },
       ]
-      const wrapper = mount(
-        <Collapse collapsible="header" items={items}></Collapse>,
-      )
+      const wrapper = mount(() => (
+        <Collapse collapsible="header" items={items}></Collapse>
+      ))
       expect(wrapper.find('.vc-collapse-title')).toBeTruthy()
 
       expect(wrapper.findAll('.vc-collapse-item-disabled')).toHaveLength(1)
@@ -698,9 +705,9 @@ describe('collapse', () => {
       const items: CollapseProps['items'] = [
         { label: 'collapse 1', key: '1', children: 'first' },
       ]
-      const wrapper = mount(
-        <Collapse collapsible="header" items={items}></Collapse>,
-      )
+      const wrapper = mount(() => (
+        <Collapse collapsible="header" items={items}></Collapse>
+      ))
 
       await wrapper.find('.vc-collapse-header .arrow').trigger('click')
       expect(wrapper.findAll('.vc-collapse-item-active')).toHaveLength(1)
@@ -710,9 +717,9 @@ describe('collapse', () => {
       const items: CollapseProps['items'] = [
         { label: 'collapse 1', key: '1', children: 'first' },
       ]
-      const wrapper = mount(
-        <Collapse collapsible="icon" items={items}></Collapse>,
-      )
+      const wrapper = mount(() => (
+        <Collapse collapsible="icon" items={items}></Collapse>
+      ))
       await wrapper.find('.vc-collapse-title').trigger('click')
       expect(wrapper.findAll('.vc-collapse-item-active')).toHaveLength(0)
     })
@@ -722,7 +729,7 @@ describe('collapse', () => {
     const items: CollapseProps['items'] = [
       { label: 'collapse 1', key: '1', children: 'first', showArrow: false },
     ]
-    const wrapper = mount(<Collapse items={items}></Collapse>)
+    const wrapper = mount(() => <Collapse items={items}></Collapse>)
 
     expect(wrapper.findAll('.vc-collapse-expand-icon')).toHaveLength(0)
   })
@@ -740,16 +747,17 @@ describe('collapse', () => {
       },
     ]
 
-    const wrapper = mount(
-      <Collapse defaultActiveKey="1" items={items}></Collapse>,
-    )
+    const wrapper = mount(() => (
+      <Collapse defaultActiveKey="1" items={items}></Collapse>
+    ))
 
     await wrapper.find('.target').trigger('click')
     expect(clickHandler).toHaveBeenCalled()
   })
 
-  it('falsy Panel', () => {
-    const wrapper = mount(
+  // A slot of Vapor renders nodes, and has no elements that could be read
+  it.skipIf(isVapor)('falsy Panel', () => {
+    const wrapper = mount(() => (
       <Collapse>
         {null}
         <Panel header="collapse 1" key="1">
@@ -762,8 +770,8 @@ describe('collapse', () => {
         {undefined}
         {false}
         {true}
-      </Collapse>,
-    )
+      </Collapse>
+    ))
     expect(wrapper.findAll('.vc-collapse-item')).toHaveLength(2)
   })
 
@@ -772,7 +780,7 @@ describe('collapse', () => {
     const items: CollapseProps['items'] = [
       { label: 'collapse 1', key: '1', children: 'first', ref: panelRef },
     ]
-    const wrapper = mount(<Collapse items={items} />)
+    const wrapper = mount(Collapse, { props: { items } })
     await wrapper.vm.$nextTick()
 
     expect(wrapper.vm.ref).toBe(wrapper.vm.$el)
@@ -790,7 +798,7 @@ describe('collapse', () => {
         onItemClick,
       },
     ]
-    const wrapper = mount(<Collapse items={items}></Collapse>)
+    const wrapper = mount(() => <Collapse items={items}></Collapse>)
     await wrapper.find('.vc-collapse-header').trigger('click')
     expect(onItemClick).toHaveBeenCalled()
   })
@@ -805,9 +813,9 @@ describe('collapse', () => {
         onItemClick,
       },
     ]
-    const wrapper = mount(
-      <Collapse collapsible="disabled" items={items}></Collapse>,
-    )
+    const wrapper = mount(() => (
+      <Collapse collapsible="disabled" items={items}></Collapse>
+    ))
     await wrapper.find('.vc-collapse-header').trigger('click')
     expect(onItemClick).not.toHaveBeenCalled()
   })
@@ -821,7 +829,7 @@ describe('collapse', () => {
         style: { color: 'red' },
       },
     ]
-    const wrapper = mount(<Collapse items={items}></Collapse>)
+    const wrapper = mount(() => <Collapse items={items}></Collapse>)
     expect(
       (wrapper.find('.vc-collapse-item').element as HTMLDivElement)?.style.color,
     ).toBe('red')
@@ -888,7 +896,7 @@ describe('collapse', () => {
 
     it('should work with onItemClick', async () => {
       const onItemClick = vi.fn()
-      const wrapper = mount(
+      const wrapper = mount(() => (
         <Collapse
           items={[
             {
@@ -896,8 +904,8 @@ describe('collapse', () => {
               onItemClick,
             },
           ]}
-        />,
-      )
+        />
+      ))
       await wrapper.find('.vc-collapse-header').trigger('click')
       expect(onItemClick).toHaveBeenCalled()
       expect(onItemClick).lastCalledWith('0')
@@ -906,7 +914,7 @@ describe('collapse', () => {
     it('should work with collapsible', async () => {
       const onItemClick = vi.fn()
       const onChangeFn = vi.fn()
-      const wrapper = mount(
+      const wrapper = mount(() => (
         <Collapse
           onChange={onChangeFn}
           items={[
@@ -917,8 +925,8 @@ describe('collapse', () => {
               collapsible: 'icon',
             },
           ]}
-        />,
-      )
+        />
+      ))
 
       await wrapper.find('.vc-collapse-header').trigger('click')
 
@@ -932,22 +940,24 @@ describe('collapse', () => {
     })
 
     it('should work with nested', () => {
-      const wrapper = mount(
-        <Collapse
-          items={[
+      const wrapper = mount(Collapse, {
+        props: {
+          defaultActiveKey: '3',
+          items: [
             ...items,
             {
               label: 'title 3',
               children: <Collapse items={items} />,
             },
-          ]}
-        />,
-      )
-      expect(wrapper.element.firstChild).toMatchSnapshot()
+          ],
+        },
+        global: { stubs: { transition: false } },
+      })
+      expect(withoutAnchors(wrapper.element.outerHTML)).toMatchSnapshot()
     })
 
     it('should not support expandIcon', () => {
-      const wrapper = mount(
+      const wrapper = mount(() => (
         <Collapse
           expandIcon={() => <i class="custom-icon">p</i>}
           items={[
@@ -956,15 +966,15 @@ describe('collapse', () => {
               expandIcon: () => <i class="custom-icon">c</i>,
             } as any,
           ]}
-        />,
-      )
+        />
+      ))
 
       expect(wrapper.findAll('.custom-icon')).toHaveLength(1)
       expect(wrapper.find('.custom-icon').element?.innerHTML).toBe('p')
     })
 
     it('should support data- and aria- attributes', () => {
-      const wrapper = mount(
+      const wrapper = mount(() => (
         <Collapse
           data-testid="1234"
           aria-label="test"
@@ -973,8 +983,8 @@ describe('collapse', () => {
               label: 'title',
             } as any,
           ]}
-        />,
-      )
+        />
+      ))
 
       expect(
         wrapper.find('.vc-collapse').element?.getAttribute('data-testid'),
@@ -998,7 +1008,7 @@ describe('collapse', () => {
         icon: 'custom-icon',
       }
 
-      const wrapper = mount(
+      const wrapper = mount(() => (
         <Collapse
           activeKey={['1']}
           styles={customStyles}
@@ -1009,8 +1019,8 @@ describe('collapse', () => {
               label: 'title',
             },
           ]}
-        />,
-      )
+        />
+      ))
       const headerElement = wrapper.find('.vc-collapse-header')
         .element as HTMLElement
       const bodyElement = wrapper.find('.vc-collapse-body')

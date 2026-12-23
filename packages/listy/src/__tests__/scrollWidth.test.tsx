@@ -1,7 +1,8 @@
 import { mount } from '@vue/test-utils'
 import { describe, expect, it } from 'vitest'
 import { defineComponent, h, nextTick, ref } from 'vue'
-import Listy from '../List'
+import ExtraRender from '../../tests/fixtures/ExtraRender.vue'
+import Listy from '../List.vue'
 import useStickyGroupHeader from '../VirtualList/useStickyGroupHeader'
 
 const items = [
@@ -69,15 +70,18 @@ describe('scrollWidth', () => {
         scrollWidth: 800,
       })
 
-      return () => extraRender({
-        start: 0,
-        end: 1,
-        virtual: true,
-        offsetX: 120,
-        scrollTop: 0,
-        offsetY: 0,
-        rtl: direction === 'rtl',
-        getSize: () => ({ top: 0, bottom: 20 }),
+      return () => h(ExtraRender, {
+        extraRender,
+        info: {
+          start: 0,
+          end: 1,
+          virtual: true,
+          offsetX: 120,
+          scrollTop: 0,
+          offsetY: 0,
+          rtl: direction === 'rtl',
+          getSize: () => ({ top: 0, bottom: 20 }),
+        },
       })
     })
 

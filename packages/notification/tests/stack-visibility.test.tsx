@@ -4,7 +4,7 @@ import { mount } from '@vue/test-utils'
 import less from 'less'
 import { afterEach, describe, expect, it } from 'vitest'
 import { nextTick } from 'vue'
-import Notifications from '../src/Notifications'
+import Notifications from '../src/Notifications.vue'
 
 // react-component/notification#424
 describe('notification stack visibility', () => {

@@ -1,7 +1,7 @@
 import type { Ref } from 'vue'
 import type { MenuHoverEventHandler } from '../interface.ts'
 import { computed } from 'vue'
-import { useMenuContext } from '../context/MenuContext.tsx'
+import { useMenuContext } from '../context/MenuContext.ts'
 
 interface ActiveObj {
   active: Ref<boolean>

@@ -1,8 +1,9 @@
 <script setup lang="ts">
 import type { TabsProps } from '../src'
-import { computed, h, ref } from 'vue'
+import createNode from '@v-c/util/dist/createNode'
+import { computed, ref } from 'vue'
 import Tabs from '../src'
-import DragTabWrapper from './DragTabWrapper.vue'
+import DragTabWrapper from './parts/DragTabWrapper.vue'
 import '../assets/index.less'
 
 const baseItems: NonNullable<TabsProps['items']> = [
@@ -61,14 +62,12 @@ function onDragEnd() {
 
 // Use `DefaultTabBar`'s `default` slot to receive each internal tab `node`.
 function renderTabBar(props: Record<string, any>, DefaultTabBar: any) {
-  return h(DefaultTabBar, props, {
-    default: (node: any) => h(DragTabWrapper, {
-      node,
-      tabKey: node?.key as string,
-      onDragStart,
-      onDrop,
-      onDragEnd,
-    }),
+  return createNode(DefaultTabBar, () => ({ ...props }), {
+    default: (node: any) => createNode(
+      DragTabWrapper,
+      () => ({ onDragStart, onDrop, onDragEnd }),
+      { default: () => node },
+    ),
   })
 }
 </script>
@@ -80,4 +79,3 @@ function renderTabBar(props: Record<string, any>, DefaultTabBar: any) {
 </template>
 
 <style src="../assets/index.less" lang="less"></style>
-

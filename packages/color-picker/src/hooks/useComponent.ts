@@ -1,10 +1,5 @@
-import type { VNode } from 'vue'
-import type { BaseSliderProps } from '../components/Slider'
-import Slider from '../components/Slider'
-
-export interface Components {
-  slider?: VNode<BaseSliderProps>
-}
+import type { Components } from '../interface'
+import Slider from '../components/Slider.vue'
 
 export default function useComponent(
   components?: Components,

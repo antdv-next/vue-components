@@ -1,7 +1,7 @@
 import * as Vue from 'vue'
 import Story from './Story.vue'
 import Variant from './Variant.vue'
-import { report, storyId } from './variants'
+import { report, reportWarning, storyId } from './variants'
 
 const stories = import.meta.glob<{ default: Vue.Component }>('../../packages/*/docs/**/*.stories.vue')
 
@@ -18,6 +18,12 @@ async function mountStory() {
   app.component('Story', Story)
   app.component('Variant', Variant)
   app.config.errorHandler = error => report(error)
+  if (__VAPOR__) {
+    app.config.warnHandler = (message, _instance, trace) => {
+      console.warn(`[Vue warn]: ${message}${trace}`)
+      reportWarning(message)
+    }
+  }
   app.mount('#app')
 }
 

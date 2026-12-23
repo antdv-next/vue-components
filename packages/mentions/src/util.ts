@@ -1,5 +1,5 @@
-import type { MentionsProps } from './Mentions'
-import type { OptionProps } from './Option'
+import type { DataDrivenOptionProps, MentionsProps, OptionProps } from './interface'
+import isEqual from '@v-c/util/dist/isEqual'
 
 /**
  * Cut input selection into 2 part and return text before selection start
@@ -135,4 +135,16 @@ export function filterOption(input: string, option: OptionProps): boolean {
   const lowerCase = inputText.toLowerCase()
   const value = option?.value ?? ''
   return value.toLowerCase().includes(lowerCase)
+}
+
+/**
+ * Options are copied for each search. This puts back the copies of `prev` that are still equal:
+ * for another object, Vapor would mount the label again if a function returns it.
+ */
+export function keepEqualOptions(next: DataDrivenOptionProps[], prev: DataDrivenOptionProps[] = []) {
+  const kept = new Map(prev.map(option => [option.key, option]))
+  return next.map((option) => {
+    const old = kept.get(option.key)
+    return old && isEqual(old, option, true) ? old : option
+  })
 }

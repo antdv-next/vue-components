@@ -1,26 +1,33 @@
 <script setup lang="ts">
-import AdjustOverflow from './adjust-overflow'
-import Animation from './animation'
-import ChangeOnSelect from './change-on-select'
-import CustomArrowIcon from './custom-arrow-icon'
-import CustomFieldName from './custom-field-name'
-import Debug from './debug'
-import DefaultExpandSingleOption from './default-expand-single-option'
-import DefaultValue from './defaultValue'
-import Disabled from './disabled'
-import DynamicOptions from './dynamic-options'
-import Hover from './hover'
-import Multiple from './multiple'
-import MultipleSearch from './multiple-search'
-import OptionRender from './option-render'
-import Panel from './panel'
-import PopupRender from './popup-render'
-import RcForm from './rc-form'
-import Search from './search'
-import Simple from './simple'
-import TextTrigger from './text-trigger'
-import Value from './value'
-import Visible from './visible'
+import AdjustOverflow from './adjust-overflow.vue'
+import Animation from './animation.vue'
+import ChangeOnSelect from './change-on-select.vue'
+import CheckStrategies from './check-strategies.vue'
+import CustomArrowIcon from './custom-arrow-icon.vue'
+import CustomFieldName from './custom-field-name.vue'
+import CustomRender from './custom-render.vue'
+import CustomTrigger from './custom-trigger.vue'
+import Debug from './debug.vue'
+import DefaultExpandSingleOption from './default-expand-single-option.vue'
+import DefaultValue from './defaultValue.vue'
+import Disabled from './disabled.vue'
+import DynamicOptions from './dynamic-options.vue'
+import Hover from './hover.vue'
+import LoadData from './load-data.vue'
+import MultipleSearch from './multiple-search.vue'
+import Multiple from './multiple.vue'
+import OptionRender from './option-render.vue'
+import PanelOptions from './panel-options.vue'
+import Panel from './panel.vue'
+import PopupRender from './popup-render.vue'
+import RcForm from './rc-form.vue'
+import SearchRender from './search-render.vue'
+import Search from './search.vue'
+import Simple from './simple.vue'
+import TextTrigger from './text-trigger.vue'
+import ToggleProps from './toggle-props.vue'
+import Value from './value.vue'
+import Visible from './visible.vue'
 </script>
 
 <template>
@@ -90,6 +97,27 @@ import Visible from './visible'
     </Variant>
     <Variant title="visible">
       <Visible />
+    </Variant>
+    <Variant title="Basic">
+      <ToggleProps />
+    </Variant>
+    <Variant title="Check strategies">
+      <CheckStrategies />
+    </Variant>
+    <Variant title="Search with custom results">
+      <SearchRender />
+    </Variant>
+    <Variant title="Options loaded later">
+      <LoadData />
+    </Variant>
+    <Variant title="Custom render functions and field names">
+      <CustomRender />
+    </Variant>
+    <Variant title="A trigger of its own">
+      <CustomTrigger />
+    </Variant>
+    <Variant title="Panel with options that change">
+      <PanelOptions />
     </Variant>
   </Story>
 </template>

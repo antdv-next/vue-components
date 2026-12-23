@@ -3,6 +3,9 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { defineComponent, nextTick, onUpdated, ref } from 'vue'
 import Slider from '../src'
 
+// Vapor needs `items`, see `items.test.tsx`
+const isVapor = !!(Slider as any).__vapor
+
 const onCardUpdated = vi.fn()
 
 const Card = defineComponent((_, { slots }) => {
@@ -10,7 +13,7 @@ const Card = defineComponent((_, { slots }) => {
   return () => <section>{slots.default?.()}</section>
 })
 
-describe('slick content updates', () => {
+describe.skipIf(isVapor)('slick content updates', () => {
   beforeEach(() => {
     vi.useFakeTimers()
     onCardUpdated.mockClear()
@@ -42,6 +45,21 @@ describe('slick content updates', () => {
       expect(current(wrapper)).toBe(index)
     }
     expect(wrapper.findAll('section').map(card => card.text())).toEqual(['5', '1', '2', '3', '4', '5', '1'])
+    expect(onCardUpdated).not.toHaveBeenCalled()
+  })
+
+  it('does not update the content of slides with several rows', async () => {
+    const wrapper = mount(() => (
+      <Slider infinite rows={2}>
+        {[1, 2, 3, 4, 5, 6].map(i => <div key={i}><Card>{i}</Card></div>)}
+      </Slider>
+    ))
+    await settle()
+    onCardUpdated.mockClear()
+    await wrapper.find('.slick-next').trigger('click')
+    await settle()
+    expect(current(wrapper)).toBe('1')
+    expect(wrapper.findAll('section')).toHaveLength(10)
     expect(onCardUpdated).not.toHaveBeenCalled()
   })
 
@@ -86,6 +104,15 @@ describe('slick content updates', () => {
     slider.value.slickPrev()
     await settle()
     expect(texts()).toEqual(['c3', 'c1', 'c2', 'c3', 'c1'])
+
+    text = 'd'
+    slider.value.slickPlay()
+    await nextTick()
+    expect(texts()).toEqual(['d3', 'd1', 'd2', 'd3', 'd1'])
+    text = 'e'
+    slider.value.slickPause()
+    await nextTick()
+    expect(texts()).toEqual(['e3', 'e1', 'e2', 'e3', 'e1'])
   })
 
   it('updates slides and their clones that read outer state when the parent renders', async () => {

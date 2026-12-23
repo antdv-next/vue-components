@@ -3,7 +3,7 @@
  *
  * Counts how many `computed` / `watch` / `watchEffect` calls and how many
  * component instances a single component instance costs at mount time, and
- * compares the numbers against `reactive-baseline.json`.
+ * compares the numbers against `reactive-baseline/<scenario>.json`.
  *
  * - A number going DOWN is an improvement: update the baseline.
  * - A number going UP fails the test. If the increase is intentional
@@ -172,10 +172,12 @@ async function measurePerInstance(scenario: Scenario, n = 11) {
   }
 }
 
-const baselinePath = path.resolve(path.dirname(fileURLToPath(import.meta.url)), 'reactive-baseline.json')
-const baseline: Record<string, Metrics> = fs.existsSync(baselinePath)
-  ? JSON.parse(fs.readFileSync(baselinePath, 'utf-8'))
-  : {}
+// One file per scenario, so that packages changed in parallel do not conflict.
+const baselineDir = path.resolve(path.dirname(fileURLToPath(import.meta.url)), 'reactive-baseline')
+const baselineFile = (name: string) => path.resolve(baselineDir, `${name}.json`)
+const baseline: Record<string, Metrics> = Object.fromEntries(Object.keys(scenarios)
+  .filter(name => fs.existsSync(baselineFile(name)))
+  .map(name => [name, JSON.parse(fs.readFileSync(baselineFile(name), 'utf-8'))]))
 const shouldUpdate = !!process.env.UPDATE_PERF_BASELINE
 
 describe('per-instance reactive object budget', () => {
@@ -196,7 +198,7 @@ describe('per-instance reactive object budget', () => {
       for (const key of Object.keys(metrics) as (keyof Metrics)[]) {
         expect(
           metrics[key],
-          `${name}.${key} grew from ${expected[key]} to ${metrics[key]}; update reactive-baseline.json if intended`,
+          `${name}.${key} grew from ${expected[key]} to ${metrics[key]}; update reactive-baseline/${name}.json if intended`,
         ).toBeLessThanOrEqual(expected[key])
       }
     })
@@ -226,8 +228,10 @@ describe('per-instance reactive object budget', () => {
     ].join('\n'))
 
     if (shouldUpdate) {
-      fs.writeFileSync(baselinePath, `${JSON.stringify(measured, null, 2)}\n`)
-      process.stdout.write(`[perf] baseline written to ${baselinePath}\n`)
+      fs.mkdirSync(baselineDir, { recursive: true })
+      for (const [name, metrics] of Object.entries(measured))
+        fs.writeFileSync(baselineFile(name), `${JSON.stringify(metrics, null, 2)}\n`)
+      process.stdout.write(`[perf] baseline written to ${baselineDir}\n`)
     }
   })
 })

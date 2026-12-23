@@ -4,6 +4,7 @@ import type {
   DataEntity,
   DataNode,
   EventDataNode,
+  ExpandAction,
   FieldNames,
   FlattenNode,
   IconType,
@@ -12,18 +13,20 @@ import type {
   ScrollTo,
   SwitcherIconRender,
   TreeNodeProps,
+  TreeProps,
+  TreeRef,
 } from './interface'
-import type { ExpandAction, TreeProps, TreeRef } from './Tree'
 import useTree from './hooks/useTree'
-import Tree from './Tree'
-import TreeNode from './TreeNode'
+import Tree from './Tree.vue'
+import TreeNode from './TreeNode.vue'
 
 export { UnstableContextKey } from './contextTypes'
 
 export { TreeNode, useTree }
 export { arrAdd, arrDel, calcDropPosition, calcSelectedKeys, conductExpandParent, getDragChildrenKeys, isFirstChild, isLastChild, parseCheckedKeys, posToArr } from './util.ts'
 export { conductCheck } from './utils/conductUtil'
-export { convertDataToEntities, convertTreeToData, fillFieldNames, flattenTreeData } from './utils/treeUtil'
+export { default as convertTreeToData } from './utils/convertTreeToData'
+export { convertDataToEntities, fillFieldNames, flattenTreeData } from './utils/dataUtil'
 
 export type {
   BasicDataNode,

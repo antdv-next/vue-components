@@ -1,10 +1,13 @@
 <script setup lang="ts">
 import type { Moment } from 'moment'
+import createNode from '@v-c/util/dist/createNode'
 import moment from 'moment'
-import { h, ref } from 'vue'
+import { ref } from 'vue'
 import Picker, { PickerPanel } from '../src'
 import momentGenerateConfig from '../src/generate/moment'
 import zhCN from '../src/locale/zh_CN'
+import BorderCell from './parts/BorderCell.vue'
+import IconText from './parts/IconText.vue'
 
 const now = moment()
 
@@ -54,17 +57,17 @@ function getPopupContainer(_node: HTMLElement) {
 }
 
 function monthCellRender(date: Moment) {
-  return h(
-    'div',
-    {
-      style: {
-        width: '60px',
-        height: '40px',
-        borderTop: '3px solid #CCC',
-      },
-    },
-    date.month() + 1,
-  )
+  return createNode(BorderCell, () => ({ text: date.month() + 1, width: '60px', height: '40px' }))
+}
+
+const createIcon = (text: string) => () => createNode(IconText, () => ({ text }))
+const icons = {
+  clearIcon: createIcon('X'),
+  suffixIcon: createIcon('O'),
+  prevIcon: createIcon('<'),
+  nextIcon: createIcon('>'),
+  superPrevIcon: createIcon('<<'),
+  superNextIcon: createIcon('>>'),
 }
 </script>
 
@@ -80,12 +83,12 @@ function monthCellRender(date: Moment) {
           :format="['YYYY-MM-DD', 'YYYY/MM/DD']"
           allow-clear
           prefix="Foobar"
-          :clear-icon="h('span', {}, 'X')"
-          :suffix-icon="h('span', {}, 'O')"
-          :prev-icon="h('span', {}, '<')"
-          :next-icon="h('span', {}, '>')"
-          :super-prev-icon="h('span', {}, '<<')"
-          :super-next-icon="h('span', {}, '>>')"
+          :clear-icon="icons.clearIcon"
+          :suffix-icon="icons.suffixIcon"
+          :prev-icon="icons.prevIcon"
+          :next-icon="icons.nextIcon"
+          :super-prev-icon="icons.superPrevIcon"
+          :super-next-icon="icons.superNextIcon"
           placeholder="please select"
           style="width: 200px; height: 28px"
         />

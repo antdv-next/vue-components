@@ -1,14 +1,13 @@
 import type { AllowClearConfig } from '@v-c/util'
 import type { ComputedRef, Ref } from 'vue'
-import type { FormatType, InternalMode, PickerMode } from '../../interface'
-import type { RangePickerProps } from '../RangePicker'
-import type { PickerProps } from '../SinglePicker'
+import type { Components, FormatType, InternalMode, SharedTimeProps } from '../../interface'
+import type { PickerProps, RangePickerProps } from '../interface'
 import { isVueRenderable, useAllowClear, warning } from '@v-c/util'
 import { computed, toRef } from 'vue'
 import useLocale from '../../hooks/useLocale'
 import { fillShowTimeConfig, getTimeProps } from '../../hooks/useTimeConfig'
 import { isSameTimestamp } from '../../utils/dateUtil'
-import { pickProps, toArray } from '../../utils/miscUtil'
+import { toArray } from '../../utils/miscUtil'
 import { parseValue } from '../../utils/valueUtil'
 import { fillClearIcon } from '../Selector/hooks/useClearIcon'
 import useDisabledBoundary from './useDisabledBoundary'
@@ -16,18 +15,11 @@ import { useFieldFormat } from './useFieldFormat'
 import useInputReadOnly from './useInputReadOnly'
 import useInvalidate from './useInvalidate'
 
-type UseInvalidate<DateType extends object = any>
-  = typeof useInvalidate<DateType>
-
 type PickedProps<DateType extends object = any>
   = | RangePickerProps<DateType>
     | PickerProps<DateType>
 
-type ExcludeBooleanType<T> = T extends boolean ? never : T
-
 type GetGeneric<T> = T extends PickedProps<infer U> ? U : never
-
-type ToArrayType<T, DateType> = T extends any[] ? T : DateType[]
 
 // Stable fallbacks so getter refs do not hand out a fresh `{}` on every read.
 const EMPTY_STYLES = {}
@@ -69,62 +61,37 @@ function useList<T, M = T>(
   })
 }
 
-type FilledProps<
-  InProps extends PickedProps,
-  DateType extends GetGeneric<InProps>,
-  UpdaterProps extends object = object,
-> = Omit<InProps, keyof UpdaterProps | 'showTime' | 'value' | 'defaultValue'>
-  & UpdaterProps & {
-    picker: PickerMode
-    clearConfig: AllowClearConfig
-    showTime?: ExcludeBooleanType<InProps['showTime']>
-    value?: ToArrayType<InProps['value'], DateType>
-    defaultValue?: ToArrayType<InProps['value'], DateType>
-    pickerValue?: ToArrayType<InProps['value'], DateType>
-    defaultPickerValue?: ToArrayType<InProps['value'], DateType>
-  }
-
 /**
  * Align the outer props with unique typed and fill undefined props.
  * This is shared with both RangePicker and Picker. This will do:
  * - Convert `value` & `defaultValue` to array
  * - handle the legacy props fill like `clearIcon` + `allowClear` = `clearIcon`
  *
- * Plain field reads are exposed as `toRef(getter)` refs (no computed
- * bookkeeping); only values that build new objects or run side effects stay
- * as computeds.
+ * Only props that are filled are here, read the others from `props`. Each of them is a ref of
+ * its own, so a change of one does not touch what depends on the others. Plain field reads are
+ * `toRef(getter)` (no computed bookkeeping); only values that build new objects or run side
+ * effects are computeds.
  */
 export default function useFilledProps<
   InProps extends PickedProps,
   DateType extends GetGeneric<InProps>,
-  UpdaterProps extends object,
->(
-  props: Ref<InProps>,
-  updater?: () => UpdaterProps,
-): [
-  filledProps: ComputedRef<FilledProps<InProps, DateType, UpdaterProps>>,
-  internalPicker: Ref<InternalMode>,
-  complexPicker: Ref<boolean | undefined>,
-  formatList: ComputedRef<FormatType<DateType>[]>,
-  maskFormat: ComputedRef<string | undefined>,
-  isInvalidateDate: ReturnType<UseInvalidate<DateType>>,
-] {
+>(props: InProps) {
   // Default Values
-  const mergedPicker = toRef(() => props.value.picker || 'date')
-  const mergedPrefixCls = toRef(() => props.value.prefixCls || 'vc-picker')
-  const mergedPreviewValue = toRef(() => props.value.previewValue ?? 'hover')
-  const mergedStyles = toRef(() => props.value.styles || EMPTY_STYLES)
-  const mergedClassNames = toRef(() => props.value.classNames || EMPTY_CLASS_NAMES)
-  const mergedOrder = toRef(() => props.value.order ?? true)
-  const mergedComponents = computed(() => ({
-    input: props.value.inputRender,
-    ...props.value.components,
+  const mergedPicker = toRef(() => props.picker || 'date')
+  const mergedPrefixCls = toRef(() => props.prefixCls || 'vc-picker')
+  const mergedPreviewValue = toRef(() => props.previewValue ?? 'hover')
+  const mergedStyles = toRef(() => props.styles || EMPTY_STYLES)
+  const mergedClassNames = toRef(() => props.classNames || EMPTY_CLASS_NAMES)
+  const mergedOrder = toRef(() => props.order ?? true)
+  const mergedComponents = computed<Components>(() => ({
+    input: props.inputRender as any,
+    ...props.components,
   }))
 
   // ======================== Picker ========================
   /** Almost same as `picker`, but add `datetime` for `date` with `showTime` */
   const internalPicker = toRef((): InternalMode =>
-    mergedPicker.value === 'date' && props.value.showTime
+    mergedPicker.value === 'date' && props.showTime
       ? 'datetime'
       : mergedPicker.value,
   )
@@ -135,19 +102,19 @@ export default function useFilledProps<
       internalPicker.value === 'time' || internalPicker.value === 'datetime',
   )
   const complexPicker = toRef(
-    (): boolean | undefined => multipleInteractivePicker.value || (props.value as any).multiple,
+    (): boolean | undefined => multipleInteractivePicker.value || (props as any).multiple,
   )
 
   const mergedNeedConfirm = toRef(
     () => {
-      return props.value.needConfirm ?? multipleInteractivePicker.value
+      return props.needConfirm ?? multipleInteractivePicker.value
     },
   )
 
   // ========================== Time ==========================
   // Auto `format` need to check `showTime.showXXX` first.
   // And then merge the `locale` into `mergedShowTime`.
-  const timePropsInfo = computed(() => getTimeProps(props.value as any))
+  const timePropsInfo = computed(() => getTimeProps(props as any))
 
   // [timeProps, localeTimeProps, showTimeFormat, propFormat]
   const timeProps = toRef(() => timePropsInfo.value[0])
@@ -157,14 +124,14 @@ export default function useFilledProps<
 
   // ======================= Locales ========================
   const mergedLocale = useLocale(
-    toRef(() => props.value.locale),
+    toRef(() => props.locale),
     localeTimeProps,
   )
-  const valueFormat = toRef(() => (props.value as any).valueFormat)
+  const valueFormat = toRef(() => (props as any).valueFormat)
 
   const parseByValueFormat = (val: any) =>
     parseValue(val, {
-      generateConfig: props.value.generateConfig,
+      generateConfig: props.generateConfig,
       locale: mergedLocale.value,
       valueFormat: valueFormat.value,
     })
@@ -180,13 +147,13 @@ export default function useFilledProps<
   )
 
   const isSameParsedDate = (prev: any, next: any) =>
-    isSameTimestamp(props.value.generateConfig, prev, next)
+    isSameTimestamp(props.generateConfig, prev, next)
 
-  const values = useList(toRef(() => props.value.value), false, parseByValueFormat, isSameParsedDate)
-  const defaultValues = useList(toRef(() => props.value.defaultValue), false, parseByValueFormat, isSameParsedDate)
-  const pickerValues = useList(toRef(() => props.value.pickerValue), false, parseByValueFormat, isSameParsedDate)
+  const values = useList(toRef(() => props.value), false, parseByValueFormat, isSameParsedDate)
+  const defaultValues = useList(toRef(() => props.defaultValue), false, parseByValueFormat, isSameParsedDate)
+  const pickerValues = useList(toRef(() => props.pickerValue), false, parseByValueFormat, isSameParsedDate)
   const defaultPickerValues = useList(
-    toRef(() => props.value.defaultPickerValue),
+    toRef(() => props.defaultPickerValue),
     false,
     parseByValueFormat,
     isSameParsedDate,
@@ -194,23 +161,8 @@ export default function useFilledProps<
 
   // ======================= Warning ========================
   if (process.env.NODE_ENV !== 'production') {
-    // Watch effect for warning? Or just check once?
-    // In Vue setup runs once.
-    if (mergedPicker.value === 'time') {
-      if (
-        ['disabledHours', 'disabledMinutes', 'disabledSeconds'].some(
-          key => (props as any)[key],
-        )
-      ) {
-        warning(
-          false,
-          `'disabledHours', 'disabledMinutes', 'disabledSeconds' will be removed in the next major version, please use 'disabledTime' instead.`,
-        )
-      }
-    }
-
     warning(
-      !props.value.components?.button,
+      !props.components?.button,
       `'components.button' is deprecated. Please use 'components.okButton' instead.`,
     )
   }
@@ -218,7 +170,7 @@ export default function useFilledProps<
   // ======================== Suffix ========================
   // Kept as a computed so the deprecation warning fires once per change, not per read.
   const mergedSuffix = computed(() => {
-    const { suffix, suffixIcon } = props.value
+    const { suffix, suffixIcon } = props
 
     if (process.env.NODE_ENV !== 'production' && isVueRenderable(suffixIcon)) {
       warning(false, '`suffixIcon` is deprecated. Please use `suffix` instead.')
@@ -227,90 +179,71 @@ export default function useFilledProps<
     return suffix ?? suffixIcon
   })
 
-  const clearConfig = useAllowClear(() => props.value.allowClear ?? true)
+  const clearConfig = useAllowClear(() => props.allowClear ?? true)
 
-  // ======================== Props =========================
-  const filledProps = computed(() => ({
-    // Only forward props that are actually set: every downstream layer
-    // (omit / pickAttrs / child initProps) is proportional to the key count.
-    ...pickProps(props.value as any),
-    previewValue: mergedPreviewValue.value,
-    prefixCls: mergedPrefixCls.value,
-    locale: mergedLocale.value,
-    picker: mergedPicker.value,
-    styles: mergedStyles.value,
-    classNames: mergedClassNames.value,
-    order: mergedOrder.value,
-    components: mergedComponents.value,
-    suffix: mergedSuffix.value,
-    // Legacy `clearIcon` is merged into `clearConfig`; do not leak it to the selector.
-    clearIcon: undefined,
-    clearConfig: {
-      ...clearConfig.value,
-      clearIcon: fillClearIcon(
-        mergedPrefixCls.value,
-        clearConfig.value,
-        props.value.clearIcon,
-      ),
-    } as AllowClearConfig,
-    showTime: mergedShowTime.value,
-    value: values.value,
-    defaultValue: defaultValues.value,
-    pickerValue: pickerValues.value,
-    defaultPickerValue: defaultPickerValues.value,
-    ...updater?.(),
+  /** With the legacy `clearIcon` */
+  const mergedClearConfig = computed<AllowClearConfig>(() => ({
+    ...clearConfig.value,
+    clearIcon: fillClearIcon(clearConfig.value, props.clearIcon) as AllowClearConfig['clearIcon'],
   }))
 
   // ======================== Format ========================
   const [formatList, maskFormat] = useFieldFormat<DateType>(
     internalPicker,
     mergedLocale,
-    toRef(() => props.value.format),
+    toRef(() => props.format),
   )
 
   // ======================= ReadOnly =======================
   const mergedInputReadOnly = useInputReadOnly(
     formatList,
-    toRef(() => props.value.inputReadOnly),
-    toRef(() => (props.value as any).multiple),
+    toRef(() => props.inputReadOnly),
+    toRef(() => (props as any).multiple),
   )
 
   // ======================= Boundary =======================
   const disabledBoundaryDate = useDisabledBoundary(
-    toRef(() => props.value.generateConfig),
-    toRef(() => props.value.locale),
-    toRef(() => props.value.disabledDate),
-    toRef(() => props.value.minDate),
-    toRef(() => props.value.maxDate),
+    toRef(() => props.generateConfig),
+    toRef(() => props.locale),
+    toRef(() => props.disabledDate),
+    toRef(() => props.minDate),
+    toRef(() => props.maxDate),
   )
 
   // ====================== Invalidate ======================
   const isInvalidateDate = useInvalidate(
-    toRef(() => props.value.generateConfig),
+    toRef(() => props.generateConfig),
     mergedPicker,
     // useInvalidate reads the disabled date through `ref.value`.
     // useDisabledBoundary returns the merged predicate, so wrap it in a computed.
-    computed(() => disabledBoundaryDate),
+    toRef(() => disabledBoundaryDate),
     mergedShowTime,
   )
 
-  // ======================== Merged ========================
-  const mergedProps: ComputedRef<FilledProps<InProps, DateType, UpdaterProps>>
-    = computed(() => {
-      const target = {
-        ...filledProps.value,
-        needConfirm: mergedNeedConfirm.value,
-        inputReadOnly: mergedInputReadOnly.value,
-        disabledDate: disabledBoundaryDate,
-      }
-      return target as unknown as FilledProps<InProps, DateType, UpdaterProps>
-    })
-
   return [
-    mergedProps,
+    {
+      prefixCls: mergedPrefixCls,
+      previewValue: mergedPreviewValue,
+      locale: mergedLocale,
+      picker: mergedPicker,
+      styles: mergedStyles,
+      classNames: mergedClassNames,
+      order: mergedOrder,
+      components: mergedComponents,
+      suffix: mergedSuffix,
+      clearConfig: mergedClearConfig,
+      showTime: mergedShowTime as ComputedRef<SharedTimeProps<DateType> | null>,
+      value: values as ComputedRef<DateType[] | null | undefined>,
+      defaultValue: defaultValues as ComputedRef<DateType[] | null | undefined>,
+      pickerValue: pickerValues as ComputedRef<DateType[] | null | undefined>,
+      defaultPickerValue: defaultPickerValues as ComputedRef<DateType[] | null | undefined>,
+      needConfirm: mergedNeedConfirm,
+      inputReadOnly: mergedInputReadOnly,
+      disabledDate: disabledBoundaryDate,
+    },
     internalPicker,
     complexPicker,
-    formatList,
+    formatList as ComputedRef<FormatType<DateType>[]>,
     maskFormat,
     isInvalidateDate,
   ] as const

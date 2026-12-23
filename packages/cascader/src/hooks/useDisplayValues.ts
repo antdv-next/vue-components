@@ -4,10 +4,12 @@ import type {
   DefaultOptionType,
   InternalFieldNames,
   SingleValueType,
-} from '../Cascader'
-import { cloneVNode, computed, isVNode } from 'vue'
+} from '../interface'
+import { computed } from 'vue'
 import { toPathKey } from '../utils/commonUtil'
+import { joinLabels, reuseItems } from '../utils/labelUtil'
 import { toPathOptionsList } from '../utils/treeUtil'
+import useRenderLabel from './useRenderLabel'
 
 export default (
   rawValues: Ref<SingleValueType[]>,
@@ -16,49 +18,36 @@ export default (
   multiple: Ref<boolean>,
   displayRender: Ref<CascaderProps['displayRender'] | undefined>,
 ): ComputedRef<any[]> => {
-  return computed(() => {
+  const renderLabel = useRenderLabel()
+
+  return computed<any[]>((prevItems) => {
     if (!rawValues.value.length) {
       return []
     }
 
-    const mergedDisplayRender
-      = displayRender.value
-        || ((labels: any[]) => {
-          const mergedLabels = multiple.value ? labels.slice(-1) : labels
-          const split = ' / '
-
-          if (mergedLabels.every(label => ['string', 'number'].includes(typeof label))) {
-            return mergedLabels.join(split)
-          }
-
-          return mergedLabels.reduce((list: any[], label, index) => {
-            const nextLabel = isVNode(label) ? cloneVNode(label, { key: index }) : label
-            if (index === 0) {
-              return [nextLabel]
-            }
-            return [...list, split, nextLabel]
-          }, [])
-        })
-
     const valueOptionsList = toPathOptionsList(rawValues.value, options.value, fieldNames.value)
+    const reuseItem = reuseItems(prevItems)
 
     return rawValues.value.map((valueCells, index) => {
       const valueOptions = valueOptionsList[index]
 
-      const label = mergedDisplayRender(
-        valueOptions.map(({ option, value }) => option?.[fieldNames.value.label] ?? value),
-        valueOptions.map(({ option }) => option),
-      )
+      const pathOptions = valueOptions.map(({ option }) => option)
+      const labels = valueOptions.map(({ option, value }) => option?.[fieldNames.value.label] ?? value)
+      const mergedDisplayRender = displayRender.value
+      const label = mergedDisplayRender
+        // Copies, as Vapor may call it more than once and it may change them
+        ? renderLabel(() => mergedDisplayRender([...labels], [...pathOptions]))
+        : joinLabels(multiple.value ? labels.slice(-1) : labels)
 
       const value = toPathKey(valueCells)
 
-      return {
+      return reuseItem({
         label,
         value,
         key: value,
         valueCells,
-        disabled: valueOptions[valueOptions.length - 1]?.option?.disabled,
-      }
+        disabled: pathOptions[pathOptions.length - 1]?.disabled,
+      }, [multiple.value, mergedDisplayRender, ...valueCells, ...labels, ...pathOptions])
     })
   })
 }

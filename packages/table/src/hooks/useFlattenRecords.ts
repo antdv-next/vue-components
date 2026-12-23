@@ -7,6 +7,11 @@ export interface FlattenData<RecordType> {
   indent: number
   index: number
   rowKey: Key
+  /**
+   * Another object for each list. Vapor takes a slot prop with equal fields for the one
+   * before, and rows have to notice that the data was replaced, see `flattenItem`.
+   */
+  source?: object
 }
 
 function fillRecords<T>(
@@ -17,6 +22,7 @@ function fillRecords<T>(
   expandedKeys: Set<Key>,
   getRowKey: GetRowKey<T>,
   index: number,
+  source: object,
 ) {
   const key = getRowKey(record, index)
 
@@ -25,13 +31,14 @@ function fillRecords<T>(
     indent,
     index,
     rowKey: key,
+    source,
   })
 
   const expanded = expandedKeys?.has(key)
   const children = (record as any)?.[childrenColumnName]
   if (record && Array.isArray(children) && expanded) {
     for (let i = 0; i < children.length; i += 1) {
-      fillRecords(list, children[i], indent + 1, childrenColumnName, expandedKeys, getRowKey, i)
+      fillRecords(list, children[i], indent + 1, childrenColumnName, expandedKeys, getRowKey, i, source)
     }
   }
 }
@@ -47,6 +54,7 @@ export default function useFlattenRecords<T>(
     const mergedChildrenColumnName = unref(childrenColumnName)
     const mergedExpandedKeys = unref(expandedKeys)
     const mergedGetRowKey = unref(getRowKey)
+    const source = {}
 
     if (mergedExpandedKeys?.size) {
       const list: FlattenData<T>[] = []
@@ -59,6 +67,7 @@ export default function useFlattenRecords<T>(
           mergedExpandedKeys,
           mergedGetRowKey,
           i,
+          source,
         )
       }
       return list
@@ -69,6 +78,7 @@ export default function useFlattenRecords<T>(
       indent: 0,
       index,
       rowKey: mergedGetRowKey(item, index),
+      source,
     }))
   })
 }

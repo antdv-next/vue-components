@@ -18,6 +18,11 @@
       "import": "./dist/index.js",
       "default": "./dist/index.js"
     },
+    "./vapor": {
+      "types": "./dist/index.d.ts",
+      "import": "./dist/vapor/index.js",
+      "default": "./dist/vapor/index.js"
+    },
     "./dist/*": "./dist/*",
     "./package.json": "./package.json"
   },
@@ -27,7 +32,7 @@
     "package.json"
   ],
   "scripts": {
-    "build": "vite build",
+    "build": "vite build && vite build --mode vapor",
     "prepublish": "pnpm build",
     "test": "vitest run",
     "patch": "bumpp --release patch",

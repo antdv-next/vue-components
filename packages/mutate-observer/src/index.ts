@@ -1,4 +1,4 @@
-import MutateObserver from './MutateObserver'
+import MutateObserver from './MutateObserver.vue'
 import useMutateObserver from './useMutateObserver'
 
 export { useMutateObserver }

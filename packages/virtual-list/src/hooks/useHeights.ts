@@ -21,13 +21,14 @@ export default function useHeights<T>(
   updatedMark: Ref<number>,
 ] {
   const updatedMark = ref(0)
-  const instanceRef = ref(new Map<Key, HTMLElement>())
+  // Neither may be reactive: refs are set while the row renders, which would then depend on them
+  const instanceMap = new Map<Key, HTMLElement>()
   const heightsRef = markRaw(new CacheMap())
 
-  const promiseIdRef = ref<number>(0)
+  let promiseId = 0
 
   function cancelRaf() {
-    promiseIdRef.value += 1
+    promiseId += 1
   }
 
   function collectHeight(sync = false) {
@@ -36,7 +37,7 @@ export default function useHeights<T>(
     const doCollect = () => {
       let changed = false
 
-      instanceRef.value.forEach((element, key) => {
+      instanceMap.forEach((element, key) => {
         element = getDOM(element) as any
         if (element && element.offsetParent) {
           const { offsetHeight } = element
@@ -63,10 +64,10 @@ export default function useHeights<T>(
       doCollect()
     }
     else {
-      promiseIdRef.value += 1
-      const id = promiseIdRef.value
+      promiseId += 1
+      const id = promiseId
       Promise.resolve().then(() => {
-        if (id === promiseIdRef.value) {
+        if (id === promiseId) {
           doCollect()
         }
       })
@@ -75,7 +76,7 @@ export default function useHeights<T>(
 
   function setInstanceRef(item: T, instance: HTMLElement | null) {
     const key = getKey(item)
-    const origin = instanceRef.value.get(key)
+    const origin = instanceMap.get(key)
 
     // Only update if the instance actually changed
     if (origin === instance) {
@@ -83,11 +84,11 @@ export default function useHeights<T>(
     }
 
     if (instance) {
-      instanceRef.value.set(key, instance)
+      instanceMap.set(key, instance)
       collectHeight()
     }
     else {
-      instanceRef.value.delete(key)
+      instanceMap.delete(key)
     }
 
     // Instance changed

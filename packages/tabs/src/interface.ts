@@ -1,5 +1,4 @@
 import type { DropdownProps } from '@v-c/dropdown'
-import type { FocusEventHandler, KeyboardEventHandler, MouseEventHandler } from '@v-c/util/dist/EventInterface'
 import type { VueNode } from '@v-c/util/dist/type'
 import type { CSSMotionProps } from '@v-c/util/dist/utils/transition'
 import type { CSSProperties } from 'vue'
@@ -112,27 +111,28 @@ export interface OperationNodeProps {
   styles?: Partial<Record<'remove', CSSProperties>>
 }
 
+/** Shared by all tabs, so that they keep equal props. */
+export interface TabHandlers {
+  onClick: (key: string, e: MouseEvent | KeyboardEvent) => void
+  onKeyDown: (e: KeyboardEvent) => void
+  onFocus: (key: string) => void
+  onBlur: (key: string) => void
+  onMouseDown: (key: string, e: MouseEvent) => void
+  onMouseUp: () => void
+}
+
 export interface TabNodeProps {
-  id: string | null
   prefixCls: string
   tab: Tab
   active: boolean
   focus: boolean
   closable?: boolean
   editable?: EditableConfig
-  onClick?: (e: MouseEvent | KeyboardEvent) => void
-  onResize?: (width: number, height: number, left: number, top: number) => void
-  renderWrapper?: (node: VueNode) => VueNode
+  handlers?: TabHandlers
   removeAriaLabel?: string
   tabCount: number
   currentPosition: number
-  removeIcon?: VueNode
-  onKeyDown: KeyboardEventHandler
-  onMouseDown: MouseEventHandler
-  onMouseUp: MouseEventHandler
-  onFocus: FocusEventHandler
-  onBlur: FocusEventHandler
-  style?: CSSProperties
+  gutterStyle?: CSSProperties
   className?: string
   classNames?: Partial<Record<'item' | 'remove', string>>
   styles?: Partial<Record<'item' | 'remove', CSSProperties>>

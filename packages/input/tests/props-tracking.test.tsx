@@ -1,10 +1,11 @@
 import { mount } from '@vue/test-utils'
 import { describe, expect, it, vi } from 'vitest'
 import { nextTick, ref } from 'vue'
-import Input from '../src/input'
+import Input from '../src'
 
 describe('input props reads', () => {
-  it('does not enumerate the reactive props when rendering', async () => {
+  // Vapor has no render function, so there is no `renderTracked` hook to count with
+  it.runIf(!(Input as any).__vapor)('does not enumerate the reactive props when rendering', async () => {
     const tracked: string[] = []
     const value = ref('a')
     const wrapper = mount(() => <Input value={value.value} />, {

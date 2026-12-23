@@ -9,7 +9,7 @@ import {
 } from 'nise'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { defineComponent, h, ref } from 'vue'
-import Upload from '../src/Upload'
+import Upload from '../src'
 
 function sleep(timeout = 500) {
   return new Promise(resolve => setTimeout(resolve, timeout))

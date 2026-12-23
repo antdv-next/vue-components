@@ -9,10 +9,6 @@ const data: Item[] = []
 for (let i = 0; i < 100; i += 1) {
   data.push({ id: i })
 }
-
-function onScroll(e: Event) {
-  // console.log('scroll:', (e.currentTarget as HTMLElement).scrollTop)
-}
 </script>
 
 <template>
@@ -27,7 +23,6 @@ function onScroll(e: Event) {
         border: '1px solid red',
         boxSizing: 'border-box',
       }"
-      @scroll="onScroll"
     >
       <template #default="{ item }">
         <div :style="{ padding: '20px', background: 'yellow' }">

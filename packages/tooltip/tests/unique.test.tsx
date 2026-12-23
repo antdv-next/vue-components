@@ -3,6 +3,7 @@ import { mount } from '@vue/test-utils'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { defineComponent, nextTick, shallowRef } from 'vue'
 import Tooltip from '../src'
+import { cleanup, mountTooltip } from './utils'
 
 async function settle() {
   for (let i = 0; i < 6; i += 1) {
@@ -79,6 +80,49 @@ describe('tooltip unique', () => {
     await settle()
     expect(content()).toBe('updated')
     wrapper.unmount()
+  })
+
+  // In Vapor what an overlay reads has to be reactive
+  it.skipIf((Tooltip as any).__vapor)('calls an overlay function again when the parent renders', async () => {
+    const count = shallowRef(0)
+    let text = 'one'
+    const overlay = () => text
+    const wrapper = mount(defineComponent(() => () => (
+      <UniqueProvider>
+        <Tooltip unique visible overlay={overlay} data-count={count.value}><span class="target">target</span></Tooltip>
+      </UniqueProvider>
+    )), { attachTo: document.body })
+    await settle()
+    expect(content()).toBe('one')
+    text = 'two'
+    count.value++
+    await settle()
+    expect(content()).toBe('two')
+    wrapper.unmount()
+  })
+
+  it('moves the popup to another tooltip and keeps its element', async () => {
+    const wrapper = mountTooltip(defineComponent(() => () => (
+      <UniqueProvider>
+        <Tooltip unique overlay={() => <i>a</i>}><span class="a" /></Tooltip>
+        <Tooltip unique overlay="b"><span class="b" /></Tooltip>
+      </UniqueProvider>
+    )))
+    await settle()
+    const [a, b] = ['.a', '.b'].map(selector => wrapper.find(selector))
+    await a.trigger('mouseenter')
+    await settle()
+    await settle()
+    expect(content()).toBe('a')
+    const container = document.querySelector('.vc-tooltip-container')
+    await a.trigger('mouseleave')
+    await b.trigger('mouseenter')
+    await settle()
+    await settle()
+    expect(content()).toBe('b')
+    if (!(Tooltip as any).__vapor)
+      expect(document.querySelector('.vc-tooltip-container')).toBe(container)
+    cleanup()
   })
 
   it('ignores updates of a tooltip that does not own the popup', async () => {

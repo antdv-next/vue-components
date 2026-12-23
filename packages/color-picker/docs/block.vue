@@ -23,7 +23,6 @@ const colorPresets = [
   '#722ED14D',
   '#EB2F964D',
 ]
-// const ColorBlock = h(Block)
 </script>
 
 <template>

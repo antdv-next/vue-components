@@ -1,12 +1,21 @@
 import type { Plugin } from 'vite'
+import { globSync } from 'node:fs'
 import { fileURLToPath } from 'node:url'
 import vueJsx from '@vitejs/plugin-vue-jsx'
 import { createServer, defineConfig, mergeConfig } from 'vite'
+import dayjsPlugin from 'vite-plugin-dayjs'
 import { listVaporPackages, vaporVue, vaporVueEntry } from '../scripts/vapor.ts'
 import rootConfig, { genListAlias } from '../vite.config.ts'
 
 const root = fileURLToPath(new URL('.', import.meta.url))
 const vaporBase = '/vapor/'
+
+/** Packages without components, which work the same in both modes. */
+function listPlainPackages() {
+  const cwd = fileURLToPath(new URL('../packages', import.meta.url))
+  const withComponents = new Set(globSync('*/src/**/*.{vue,tsx}', { cwd }).map(file => file.split(/[\\/]/)[0]))
+  return globSync('*/docs/*.stories.vue', { cwd }).map(file => file.split(/[\\/]/)[0]!).filter(name => !withComponents.has(name))
+}
 
 /** Stories may carry Markdown notes in a `<docs>` block, which are not shown. */
 function ignoreDocsBlocks(): Plugin {
@@ -36,7 +45,7 @@ function vaporStage(): Plugin {
         cacheDir: `${root}/node_modules/.vite-vapor`,
         appType: 'mpa',
         define: { __VAPOR__: true },
-        plugins: [ignoreDocsBlocks(), vaporVue(), vueJsx()],
+        plugins: [dayjsPlugin(), ignoreDocsBlocks(), vaporVue(), vueJsx()],
         resolve: {
           alias: [{ find: /^vue$/, replacement: vaporVueEntry }, ...genListAlias()],
         },
@@ -62,7 +71,7 @@ export default mergeConfig(rootConfig, defineConfig({
   cacheDir: `${root}/node_modules/.vite`,
   define: {
     __VAPOR__: false,
-    __VAPOR_PACKAGES__: JSON.stringify(listVaporPackages()),
+    __VAPOR_PACKAGES__: JSON.stringify([...listVaporPackages(), ...listPlainPackages()]),
   },
   plugins: [ignoreDocsBlocks(), vaporStage()],
 }))

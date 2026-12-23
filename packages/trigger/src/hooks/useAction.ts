@@ -1,5 +1,5 @@
 import type { Ref } from 'vue'
-import { shallowRef, watchEffect } from 'vue'
+import { computed, toRef } from 'vue'
 
 type InternalActionType = 'hover' | 'focus' | 'click' | 'contextmenu' | 'touch'
 
@@ -22,9 +22,7 @@ export default function useAction(
   showAction?: Ref<ActionTypes | undefined>,
   hideAction?: Ref<ActionTypes | undefined>,
 ) {
-  const _showAction = shallowRef<Set<InternalActionType>>(new Set())
-  const _hideAction = shallowRef<Set<InternalActionType>>(new Set())
-  watchEffect(() => {
+  const actions = computed(() => {
     const mergedShowAction = toArray(showAction?.value ?? action.value).map(normalizeAction)
     const mergedHideAction = toArray(hideAction?.value ?? action.value).map(normalizeAction)
 
@@ -38,8 +36,7 @@ export default function useAction(
     if (hideActionSet.has('hover') && !hideActionSet.has('click')) {
       hideActionSet.add('touch')
     }
-    _showAction.value = showActionSet
-    _hideAction.value = hideActionSet
+    return [showActionSet, hideActionSet] as const
   })
-  return [_showAction, _hideAction] as const
+  return [toRef(() => actions.value[0]), toRef(() => actions.value[1])] as const
 }

@@ -1,7 +1,7 @@
 import { mount } from '@vue/test-utils'
 import { describe, expect, it, vi } from 'vitest'
 import { h, nextTick } from 'vue'
-import Listy from '../List'
+import Listy from '../List.vue'
 
 const items = [{ id: 1 }, { id: 2 }]
 

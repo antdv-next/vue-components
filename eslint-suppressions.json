@@ -1,0 +1,159 @@
+{
+  ".agents/skills/cross-repo-pr-sync/references/branch-management.md": {
+    "style/no-multiple-empty-lines": {
+      "count": 1
+    }
+  },
+  ".agents/skills/cross-repo-pr-sync/references/github-api.md": {
+    "jsonc/object-curly-spacing": {
+      "count": 6
+    }
+  },
+  ".agents/skills/cross-repo-pr-sync/references/local-git.md": {
+    "style/no-trailing-spaces": {
+      "count": 1
+    }
+  },
+  ".agents/skills/cross-repo-pr-sync/references/worker.md": {
+    "style/no-multiple-empty-lines": {
+      "count": 3
+    },
+    "style/no-trailing-spaces": {
+      "count": 1
+    }
+  },
+  ".github/workflows/claude-code-review.yml": {
+    "yaml/plain-scalar": {
+      "count": 2
+    },
+    "yaml/quotes": {
+      "count": 3
+    }
+  },
+  "packages/async-validator/src/index.ts": {
+    "unicorn/prefer-type-error": {
+      "count": 2
+    }
+  },
+  "packages/async-validator/tests/validator.spec.ts": {
+    "no-new": {
+      "count": 1
+    }
+  },
+  "packages/listy/src/index.ts": {
+    "style/no-trailing-spaces": {
+      "count": 1
+    }
+  },
+  "packages/menu/tests/ssr.test.tsx": {
+    "test/prefer-lowercase-title": {
+      "count": 1
+    }
+  },
+  "packages/overflow/tests/responsive.test.tsx": {
+    "perfectionist/sort-imports": {
+      "count": 1
+    },
+    "test/prefer-lowercase-title": {
+      "count": 1
+    }
+  },
+  "packages/overflow/tests/ssr.test.tsx": {
+    "test/prefer-lowercase-title": {
+      "count": 1
+    }
+  },
+  "packages/picker/src/utils/valueUtil.ts": {
+    "style/no-multiple-empty-lines": {
+      "count": 1
+    }
+  },
+  "packages/picker/tests/picker-controlled-clear.test.tsx": {
+    "test/prefer-lowercase-title": {
+      "count": 1
+    }
+  },
+  "packages/picker/tests/picker-on-clear.test.tsx": {
+    "test/prefer-lowercase-title": {
+      "count": 1
+    }
+  },
+  "packages/picker/tests/valueUtil.test.ts": {
+    "style/no-multiple-empty-lines": {
+      "count": 1
+    }
+  },
+  "packages/select/__tests__/optionFilterProp.test.tsx": {
+    "ts/ban-ts-comment": {
+      "count": 2
+    }
+  },
+  "packages/select/src/hooks/useSelectTriggerControl.ts": {
+    "perfectionist/sort-imports": {
+      "count": 1
+    }
+  },
+  "packages/slick/src/InnerSlider.tsx": {
+    "import/no-duplicates": {
+      "count": 2
+    }
+  },
+  "packages/slider/src/hooks/useDisabled.ts": {
+    "style/indent": {
+      "count": 3
+    }
+  },
+  "packages/table/docs/click-summary-row.vue": {
+    "no-alert": {
+      "count": 1
+    }
+  },
+  "packages/table/tests/refs.test.tsx": {
+    "ts/no-this-alias": {
+      "count": 1
+    }
+  },
+  "packages/table/tests/ssr.test.tsx": {
+    "perfectionist/sort-imports": {
+      "count": 1
+    }
+  },
+  "packages/tree-select/tests/OptionList.test.tsx": {
+    "perfectionist/sort-imports": {
+      "count": 1
+    },
+    "test/prefer-lowercase-title": {
+      "count": 1
+    }
+  },
+  "packages/tree/docs/basic.vue": {
+    "no-alert": {
+      "count": 1
+    }
+  },
+  "packages/tree/docs/contextmenu.vue": {
+    "no-alert": {
+      "count": 1
+    }
+  },
+  "packages/virtual-list/src/__tests__/scrollFirefox.test.ts": {
+    "import/first": {
+      "count": 1
+    }
+  },
+  "packages/virtual-list/src/__tests__/useFrameWheel.types.test.ts": {
+    "ts/consistent-type-imports": {
+      "count": 1
+    }
+  },
+  "packages/virtual-list/src/interface.ts": {
+    "style/member-delimiter-style": {
+      "count": 1
+    }
+  },
+  "pnpm-workspace.yaml": {
+    "pnpm/yaml-enforce-settings": {
+      "count": 1
+    }
+  }
+}

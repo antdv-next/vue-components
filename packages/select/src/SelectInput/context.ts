@@ -1,5 +1,5 @@
 import type { InjectionKey, Ref } from 'vue'
-import type { SelectInputProps } from '.'
+import type { SelectInputProps } from './interface'
 import { inject, provide, ref } from 'vue'
 
 export type ContentContextProps = SelectInputProps

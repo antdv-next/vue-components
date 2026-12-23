@@ -1,7 +1,6 @@
 <script setup lang="ts">
 import type { Moment } from 'moment'
 import type { PickerRef } from '../src'
-import type { RangePickerRef } from '../src/interface'
 import moment from 'moment'
 import { computed, ref } from 'vue'
 import { Picker, PickerPanel, RangePicker } from '../src'
@@ -19,13 +18,12 @@ function formatDate(date: Moment | null) {
 const value = ref<Moment | null>(defaultValue)
 
 const weekRef = ref<PickerRef>()
-const rangePickerRef = ref<RangePickerRef>()
 
 function onSelect(newValue: Moment) {
   console.log('Select:', newValue)
 }
 
-function onChange(newValue: any, formatString?: string | [string, string]) {
+function onChange(newValue: any, formatString?: string | string[] | null) {
   const lastValue = Array.isArray(newValue) ? newValue[1] : newValue
   console.log('Change:', lastValue, newValue, formatString)
   value.value = lastValue
@@ -185,7 +183,6 @@ const sharedProps = computed(() => {
         <h3>Basic RangePicker</h3>
         <RangePicker
           v-bind="sharedProps"
-          ref="rangePickerRef"
           :value="undefined"
           :locale="zhCN"
           allow-clear

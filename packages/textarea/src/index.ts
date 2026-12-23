@@ -1,4 +1,4 @@
-import TextArea from './TextArea'
+import TextArea from './TextArea.vue'
 
 export type {
   AutoSizeType,
@@ -6,6 +6,6 @@ export type {
   TextAreaRef,
 } from './interface'
 
-export { default as ResizableTextArea } from './ResizableTextArea'
+export { default as ResizableTextArea } from './ResizableTextArea.vue'
 
 export default TextArea

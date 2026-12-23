@@ -21,7 +21,7 @@ export default function useGroupSegments(
   getData: () => any[],
   getGroup: () => Group | undefined,
 ): ComputedRef<Map<any, GroupSegmentItem[]>> {
-  return computed(() => {
+  return computed((prev?: Map<any, GroupSegmentItem[]>) => {
     const group = getGroup()
     // ============================== Init ================================
     const map = new Map<any, GroupSegmentItem[]>()
@@ -34,7 +34,9 @@ export default function useGroupSegments(
     getData().forEach((item, index) => {
       const groupKey = typeof group.key === 'function' ? group.key(item) : group.key
       const groupItems = map.get(groupKey)
-      const groupSegmentItem = { item, index }
+      // The same object if nothing changed, or Vapor would make the content of the item anew
+      const prevItem = prev?.get(groupKey)?.[groupItems?.length ?? 0]
+      const groupSegmentItem = prevItem?.item === item && prevItem?.index === index ? prevItem : { item, index }
 
       if (groupItems) {
         groupItems.push(groupSegmentItem)

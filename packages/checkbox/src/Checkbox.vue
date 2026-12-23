@@ -1,6 +1,7 @@
 <script setup lang="ts">
 import type { CheckboxProps } from './interface'
 import { classNames } from '@v-c/util'
+import useControlled from '@v-c/util/dist/hooks/useControlled'
 import { computed, nextTick, onBeforeUnmount, onMounted, shallowRef, useAttrs } from 'vue'
 import { inputRestorers } from './restorers'
 
@@ -22,22 +23,7 @@ const attrs = useAttrs()
 const inputRef = shallowRef<HTMLInputElement>()
 const holderRef = shallowRef<HTMLSpanElement>()
 
-// `checked` wins while it is given and clears the inner state, so a released
-// checkbox starts unchecked. The object is replaced on a click but cleared in
-// place, which triggers nothing. One ref and one computed instead of
-// `useMergedState`: its refs and watchers add up when a page has many of these.
-const inner = shallowRef({ checked: props.defaultChecked })
-const rawValue = computed(() => {
-  const state = inner.value
-  if (props.checked === undefined)
-    return state.checked
-  state.checked = undefined
-  return props.checked
-})
-
-function setRawValue(checked: boolean) {
-  inner.value = { checked }
-}
+const [rawValue, setRawValue] = useControlled(() => props.checked, props.defaultChecked)
 
 function restoreChecked() {
   if (inputRef.value && props.checked !== undefined)

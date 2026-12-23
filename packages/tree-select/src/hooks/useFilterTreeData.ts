@@ -1,6 +1,5 @@
 import type { Ref } from 'vue'
-import type { DataNode, FieldNames } from '../interface'
-import type { TreeSelectProps } from '../TreeSelect'
+import type { DataNode, FieldNames, TreeSelectProps } from '../interface'
 import { computed } from 'vue'
 import { fillLegacyProps } from '../utils/legacyUtil'
 

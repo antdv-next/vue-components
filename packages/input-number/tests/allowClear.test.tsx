@@ -43,7 +43,9 @@ describe('input-number allowClear', () => {
     expect(onChange).toHaveBeenCalledWith(null)
     expect(onClear).toHaveBeenCalledTimes(1)
     expect(calls).toEqual(['change', 'clear'])
-    expect(wrapper.emitted('update:value')?.[0]).toEqual([null])
+    // Vapor components do not report their events to test utils, see `emits update:value` in index.test.tsx
+    if (!(InputNumber as any).__vapor)
+      expect(wrapper.emitted('update:value')?.[0]).toEqual([null])
   })
 
   it('clears raw input when the decimal value is already empty', async () => {

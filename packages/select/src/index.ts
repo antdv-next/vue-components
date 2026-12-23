@@ -6,26 +6,32 @@ import type {
   CustomTagProps,
   RefOptionListProps,
 } from './BaseSelect'
-import type { DisplayInfoType, DisplayValueType, FlattenOptionData, Mode, Placement, RawValueType, RenderNode } from './interface'
 import type {
   BaseOptionType,
   DefaultOptionType,
+  DisplayInfoType,
+  DisplayValueType,
   DraftValueType,
   FieldNames,
   FilterFunc,
+  FlattenOptionData,
   LabelInValueType,
+  Mode,
   OnActiveValue,
   OnInternalSelect,
+  Placement,
+  RawValueType,
+  RenderNode,
   SearchConfig,
   SelectHandler,
   SelectProps,
-} from './Select'
+} from './interface'
 import { BaseSelect } from './BaseSelect'
 import { useBaseProps } from './hooks'
 import OptGroup from './OptGroup'
 import Option from './Option'
-import OptionList from './OptionList'
-import Select from './Select'
+import OptionList from './OptionList.vue'
+import Select from './Select.vue'
 import { useSelectContext, useSelectProvider } from './SelectContext'
 
 export {

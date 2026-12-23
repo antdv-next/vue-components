@@ -2,7 +2,7 @@ import KeyCode from '@v-c/util/dist/KeyCode'
 import { mount } from '@vue/test-utils'
 import { afterAll, afterEach, beforeAll, describe, expect, it, vi } from 'vitest'
 import { defineComponent, nextTick, reactive } from 'vue'
-import Menu, { MenuItem, SubMenu } from '../src'
+import Menu, { MenuItem, SubMenu } from './util'
 
 const originalOffsetParent = Object.getOwnPropertyDescriptor(HTMLElement.prototype, 'offsetParent')
 

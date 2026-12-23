@@ -1,7 +1,7 @@
 import { mount } from '@vue/test-utils'
 import { describe, expect, it, vi } from 'vitest'
 import { nextTick, reactive } from 'vue'
-import Input from '../src/input'
+import Input from '../src'
 
 /**
  * jsdom does not perform real Tab-key navigation. Simulate the browser tab

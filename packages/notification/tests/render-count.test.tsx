@@ -1,6 +1,6 @@
 import { mount } from '@vue/test-utils'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
-import Notification from '../src/Notification'
+import Notification from '../src/Notification.vue'
 
 describe('notification render count', () => {
   beforeEach(() => {

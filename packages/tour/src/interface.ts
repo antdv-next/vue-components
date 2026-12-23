@@ -1,9 +1,8 @@
 import type { TriggerProps } from '@v-c/trigger'
 import type { VueNode } from '@v-c/util/dist/type'
 import type { AriaAttributes, CSSProperties, Ref } from 'vue'
-import type { Gap } from './hooks/useTarget.ts'
+import type { Gap } from './hooks/useTarget'
 import type { PlacementType } from './placements'
-import type { DefaultPanelProps } from './TourStep/DefaultPanel.tsx'
 
 export type SemanticName = 'section'
   | 'footer'
@@ -52,6 +51,10 @@ export interface TourStepProps extends TourStepInfo {
   styles?: Partial<Record<SemanticName, CSSProperties>>
 }
 
+export type DefaultPanelProps = Omit<TourStepProps, 'closable'> & {
+  closable?: Exclude<TourStepProps['closable'], boolean> | null
+}
+
 export interface TourProps extends Pick<TriggerProps, 'onPopupAlign'> {
   classNames?: Partial<Record<SemanticName, string>>
   styles?: Partial<Record<SemanticName, CSSProperties>>
@@ -92,4 +95,9 @@ export interface TourProps extends Pick<TriggerProps, 'onPopupAlign'> {
     }) => TriggerProps['builtinPlacements'])
   disabledInteraction?: boolean
   keyboard?: boolean
+}
+
+export interface TourSlots {
+  /** Replaces the `renderPanel` prop. It gets what that gets first, with `current` in it. */
+  panel?: (props: DefaultPanelProps) => any
 }

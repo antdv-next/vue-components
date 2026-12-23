@@ -1,6 +1,6 @@
 import { mount } from '@vue/test-utils'
 import { describe, expect, it, vi } from 'vitest'
-import ScrollBar from '../ScrollBar'
+import ScrollBar from '../ScrollBar.vue'
 
 function createMouseDown(position: { pageX?: number, pageY?: number, button?: number }) {
   const event = new MouseEvent('mousedown', {

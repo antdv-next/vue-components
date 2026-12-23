@@ -11,6 +11,37 @@ import { Color } from './color'
 
 export const ColorPickerPrefixCls = 'vc-color-picker'
 
+export const HUE_COLORS = [
+  {
+    color: 'rgb(255, 0, 0)',
+    percent: 0,
+  },
+  {
+    color: 'rgb(255, 255, 0)',
+    percent: 17,
+  },
+  {
+    color: 'rgb(0, 255, 0)',
+    percent: 33,
+  },
+  {
+    color: 'rgb(0, 255, 255)',
+    percent: 50,
+  },
+  {
+    color: 'rgb(0, 0, 255)',
+    percent: 67,
+  },
+  {
+    color: 'rgb(255, 0, 255)',
+    percent: 83,
+  },
+  {
+    color: 'rgb(255, 0, 0)',
+    percent: 100,
+  },
+]
+
 export function generateColor(color: ColorGenInput): Color {
   if (color instanceof Color) {
     return color

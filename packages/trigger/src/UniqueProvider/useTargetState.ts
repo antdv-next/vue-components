@@ -1,5 +1,5 @@
 import type { UniqueShowOptions } from '../context.ts'
-import { ref } from 'vue'
+import { shallowRef } from 'vue'
 
 /**
  * Control the state of popup bind target:
@@ -11,10 +11,10 @@ import { ref } from 'vue'
  * 4. During appear/enter animation, cache new options and apply after animation completes.
  */
 export default function useTargetState() {
-  const options = ref<UniqueShowOptions>()
-  const open = ref(false)
-  const isAnimating = ref(false)
-  const pendingOptionsRef = ref<UniqueShowOptions | null>()
+  const options = shallowRef<UniqueShowOptions>()
+  const open = shallowRef(false)
+  const isAnimating = shallowRef(false)
+  const pendingOptionsRef = shallowRef<UniqueShowOptions | null>()
 
   const trigger = (nextOptions: UniqueShowOptions | false) => {
     const wasOpen = open.value

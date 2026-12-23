@@ -1,19 +1,24 @@
 <script setup lang="ts">
-import AlignDemo from './align.tsx'
-import BasicDemo from './basic.tsx'
-import ControlledDemo from './controlled.tsx'
-import ItemRenderDemo from './itemRender.tsx'
-import JumperDemo from './jumper.tsx'
-import JumperWithGoButtonDemo from './jumperWithGoButton.tsx'
-import LessPagesDemo from './lessPages.tsx'
-import LocaleDemo from './locale.tsx'
-import MoreDemo from './more.tsx'
-import ShowSizeChangerDemo from './showSizeChanger.tsx'
-import ShowTitleDemo from './showTitle.tsx'
-import ShowTotalDemo from './showTotal.tsx'
-import SimpleDemo from './simple.tsx'
-import SizerDemo from './sizer.tsx'
-import StylesDemo from './styles.tsx'
+import AlignDemo from './align.vue'
+import BasicDemo from './basic.vue'
+import ChangingPropsDemo from './changingProps.vue'
+import ControlledDemo from './controlled.vue'
+import IconsDemo from './icons.vue'
+import ItemRenderDemo from './itemRender.vue'
+import ItemRenderComponentDemo from './itemRenderComponent.vue'
+import JumperDemo from './jumper.vue'
+import JumperWithGoButtonDemo from './jumperWithGoButton.vue'
+import LessPagesDemo from './lessPages.vue'
+import LocaleDemo from './locale.vue'
+import MoreDemo from './more.vue'
+import OptionsDemo from './options.vue'
+import ShowSizeChangerDemo from './showSizeChanger.vue'
+import ShowTitleDemo from './showTitle.vue'
+import ShowTotalDemo from './showTotal.vue'
+import SimpleDemo from './simple.vue'
+import SimpleGoButtonDemo from './simpleGoButton.vue'
+import SizerDemo from './sizer.vue'
+import StylesDemo from './styles.vue'
 </script>
 
 <template>
@@ -76,6 +81,26 @@ import StylesDemo from './styles.tsx'
 
     <Variant title="styles">
       <StylesDemo />
+    </Variant>
+
+    <Variant title="changing props">
+      <ChangingPropsDemo />
+    </Variant>
+
+    <Variant title="options">
+      <OptionsDemo />
+    </Variant>
+
+    <Variant title="simple goButton">
+      <SimpleGoButtonDemo />
+    </Variant>
+
+    <Variant title="itemRender component">
+      <ItemRenderComponentDemo />
+    </Variant>
+
+    <Variant title="icons">
+      <IconsDemo />
     </Variant>
   </Story>
 </template>

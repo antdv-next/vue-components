@@ -8,6 +8,8 @@ const getPathKeys = (keyPathStr: string) => keyPathStr.split(PATH_SPLIT)
 
 export const OVERFLOW_KEY = 'vc-menu-more'
 
+export type KeyRecords = ReturnType<typeof useKeyRecords>
+
 export default function useKeyRecords() {
   // The maps are mutated in place and readers are notified via `triggerRef`.
   // Register / unregister work on the raw maps and plain counters so they never
@@ -34,18 +36,35 @@ export default function useKeyRecords() {
     })
   }
 
+  /** How often a path is registered: when an item moves, its new place can register first */
+  const pathCounts = new Map<string, number>()
+  const updateCount = (path: string, change: number) => {
+    const count = (pathCounts.get(path) || 0) + change
+    if (count > 0)
+      pathCounts.set(path, count)
+    else
+      pathCounts.delete(path)
+    return count
+  }
+
   const registerPath = (key: string, keyPath: string[]) => {
+    const connectedPath = getPathStr(keyPath)
+    const count = updateCount(connectedPath, 1)
+    const formerPath = key2path.get(key)
+
     // Warning for invalidate or duplicated `key`
-    if (process.env.NODE_ENV !== 'production') {
-      if (key2path.has(key)) {
-        console.warn(
-          `Duplicated key '${key}' used in Menu by path [${keyPath.join(' > ')}]`,
-        )
-      }
+    if (process.env.NODE_ENV !== 'production' && formerPath !== undefined) {
+      nextSlice(() => {
+        // Unless it was only moved
+        if (!destroyed && (formerPath === connectedPath ? pathCounts.get(connectedPath)! >= count : pathCounts.has(formerPath) && pathCounts.has(connectedPath))) {
+          console.warn(
+            `Duplicated key '${key}' used in Menu by path [${keyPath.join(' > ')}]`,
+          )
+        }
+      })
     }
 
     // Fill map
-    const connectedPath = getPathStr(keyPath)
     path2key.set(connectedPath, key)
     key2path.set(key, connectedPath)
     schedulePathRegisterUpdate()
@@ -53,8 +72,11 @@ export default function useKeyRecords() {
 
   const unregisterPath = (key: string, keyPath: string[]) => {
     const connectedPath = getPathStr(keyPath)
-    path2key.delete(connectedPath)
-    key2path.delete(key)
+    if (updateCount(connectedPath, -1) <= 0) {
+      path2key.delete(connectedPath)
+      if (key2path.get(key) === connectedPath)
+        key2path.delete(key)
+    }
     schedulePathRegisterUpdate()
   }
 

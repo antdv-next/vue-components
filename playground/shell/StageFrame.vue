@@ -13,14 +13,20 @@ const emit = defineEmits<{ variants: [titles: string[]] }>()
 
 const frame = ref<HTMLIFrameElement>()
 const error = ref<string>()
+const notice = ref<string>()
 const src = computed(() => `${props.base}stage.html?${new URLSearchParams({ story: props.story, variant: `${props.variant}` })}`)
 
-watch(src, () => (error.value = undefined))
+watch(src, () => {
+  error.value = undefined
+  notice.value = undefined
+})
 
 function onMessage(event: MessageEvent<StageMessage>) {
   if (event.source !== frame.value?.contentWindow || event.data?.type !== 'v-c:stage')
     return
-  error.value = event.data.error
+  // Later reports about warnings do not take back an error
+  error.value = event.data.error ?? error.value
+  notice.value = event.data.notice
   if (event.data.variants.length)
     emit('variants', event.data.variants)
 }
@@ -36,6 +42,9 @@ onBeforeUnmount(() => window.removeEventListener('message', onMessage))
     </h2>
     <p v-if="error" class="error" role="alert">
       {{ error }}
+    </p>
+    <p v-if="notice" class="notice" role="status">
+      {{ notice }}
     </p>
     <!-- A new element per story keeps the frames out of the browser history. -->
     <iframe :key="src" ref="frame" :src="src" :title="label" />
@@ -71,6 +80,13 @@ onBeforeUnmount(() => window.removeEventListener('message', onMessage))
   background: #fff1f0;
   color: #a8071a;
   overflow-wrap: anywhere;
+}
+.notice {
+  margin: 0 16px;
+  padding: 8px 12px;
+  border-radius: 6px;
+  background: #fff8e1;
+  color: #7a4d00;
 }
 iframe {
   flex: 1;

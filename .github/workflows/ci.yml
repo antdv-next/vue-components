@@ -1,0 +1,48 @@
+name: CI
+
+on:
+  push:
+    branches: [next, feat/sfc]
+  pull_request:
+
+concurrency:
+  group: ci-${{ github.ref }}
+  cancel-in-progress: true
+
+permissions:
+  contents: read
+
+jobs:
+  check:
+    runs-on: ubuntu-latest
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - name: test 1/3
+            run: pnpm vitest run --shard=1/3
+          - name: test 2/3
+            run: pnpm vitest run --shard=2/3
+          - name: test 3/3
+            run: pnpm vitest run --shard=3/3
+          - name: types
+            run: pnpm typecheck
+          - name: lint
+            run: pnpm lint:ci
+          # Both outputs of every package. The Vapor build also checks its imports.
+          - name: build
+            run: pnpm build
+    name: ${{ matrix.name }}
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: pnpm/action-setup@v4
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+          cache: pnpm
+
+      - run: pnpm install --frozen-lockfile
+
+      - run: ${{ matrix.run }}

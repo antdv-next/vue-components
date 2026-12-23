@@ -9,13 +9,16 @@ const HANDLE_SELECTOR = '[role="slider"]'
 const DRAGGING_CLASS = 'vc-slider-handle-dragging'
 
 let wrapper: VueWrapper
+// Listeners instead of `emitted()`, which does not know about Vapor components
+const onChange = vi.fn()
+const onChangeComplete = vi.fn()
 
 /**
  * 拖拽期间的 `mouseup` 监听挂在 `document` 上，所以组件必须真正挂载到 DOM，
  * 事件才能沿着 document → handle 的事件路径派发。
  */
 function mountSlider() {
-  wrapper = mount(Slider, { props: { defaultValue: 20 }, attachTo: document.body })
+  wrapper = mount(Slider, { props: { defaultValue: 20, onChange, onChangeComplete }, attachTo: document.body })
   return wrapper
 }
 
@@ -55,6 +58,8 @@ afterEach(() => {
   wrapper?.unmount()
   document.body.innerHTML = ''
   vi.restoreAllMocks()
+  onChange.mockClear()
+  onChangeComplete.mockClear()
 })
 
 describe('slider drag', () => {
@@ -76,7 +81,7 @@ describe('slider drag', () => {
     handle.dispatchEvent(createMouseEvent('mouseup', 60))
     await w.vm.$nextTick()
 
-    expect(w.emitted('changeComplete')).toHaveLength(1)
+    expect(onChangeComplete).toHaveBeenCalledTimes(1)
     expect(w.get(HANDLE_SELECTOR).classes()).not.toContain(DRAGGING_CLASS)
   })
 
@@ -118,7 +123,7 @@ describe('slider drag', () => {
       await w.vm.$nextTick()
     }
 
-    expect(w.emitted('changeComplete')).toHaveLength(2)
+    expect(onChangeComplete).toHaveBeenCalledTimes(2)
   })
 
   it('lands focus on the dragged value after the handle crosses another', async () => {
@@ -167,12 +172,12 @@ describe('slider non-cancelable touch events', () => {
     const move = createSpiedTouchEvent('touchmove', 50, false)
     handle.dispatchEvent(move.event)
     expect(move.preventDefault).not.toHaveBeenCalled()
-    expect(w.emitted('change')?.at(-1)).toEqual([50])
+    expect(onChange).toHaveBeenLastCalledWith(50)
 
     const end = createSpiedTouchEvent('touchend', 50, false)
     handle.dispatchEvent(end.event)
     expect(end.preventDefault).not.toHaveBeenCalled()
-    expect(w.emitted('changeComplete')?.at(-1)).toEqual([50])
+    expect(onChangeComplete).toHaveBeenLastCalledWith(50)
   })
 
   it('prevents default on cancelable touchmove events', async () => {
@@ -198,23 +203,22 @@ describe('slider non-cancelable touch events', () => {
     handle.dispatchEvent(createTouchEvent('touchmove', 60))
     await w.vm.$nextTick()
     expect(handle.classList.contains(DRAGGING_CLASS)).toBe(true)
-    expect(w.emitted('change')?.at(-1)).toEqual([60])
+    expect(onChange).toHaveBeenLastCalledWith(60)
 
     handle.dispatchEvent(new Event('touchcancel', { bubbles: true }))
     await w.vm.$nextTick()
     expect(handle.classList.contains(DRAGGING_CLASS)).toBe(false)
-    expect(w.emitted('changeComplete')).toEqual([[60]])
+    expect(onChangeComplete.mock.calls).toEqual([[60]])
 
-    const changeCount = w.emitted('change')!.length
+    const changeCount = onChange.mock.calls.length
     handle.dispatchEvent(createTouchEvent('touchmove', 70))
     handle.dispatchEvent(createTouchEvent('touchend', 70))
     await w.vm.$nextTick()
-    expect(w.emitted('change')).toHaveLength(changeCount)
-    expect(w.emitted('changeComplete')).toHaveLength(1)
+    expect(onChange).toHaveBeenCalledTimes(changeCount)
+    expect(onChangeComplete).toHaveBeenCalledTimes(1)
   })
 
   it('removes the touchcancel listener when unmounted during a drag', async () => {
-    const onChangeComplete = vi.fn()
     wrapper = mount(Slider, { props: { onChangeComplete }, attachTo: document.body })
     stubRect(wrapper.element)
     const handle = wrapper.get(HANDLE_SELECTOR).element

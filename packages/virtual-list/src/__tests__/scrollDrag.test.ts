@@ -2,7 +2,7 @@ import type { VueWrapper } from '@vue/test-utils'
 import { mount } from '@vue/test-utils'
 import { afterEach, describe, expect, it, vi } from 'vitest'
 import { h } from 'vue'
-import VirtualList from '../List'
+import VirtualList from '../List.vue'
 
 const HOLDER = '.vc-virtual-list-holder'
 const LEAF = '.leaf'

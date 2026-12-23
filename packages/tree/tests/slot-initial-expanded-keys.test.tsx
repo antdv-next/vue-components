@@ -3,6 +3,9 @@ import { describe, expect, it } from 'vitest'
 import { defineComponent, nextTick, ref } from 'vue'
 import Tree, { TreeNode } from '../src'
 
+// `<TreeNode>` as child elements only works in the Virtual DOM: a slot of Vapor carries no data
+const isVapor = !!(Tree as any).__vapor
+
 function renderNodes() {
   return [
     <TreeNode key="parent" title="parent">
@@ -34,7 +37,7 @@ const cases = [
   { name: 'controlled empty keys ignore defaultExpandAll', props: { expandedKeys: [], defaultExpandAll: true }, expected: ['parent', 'other'] },
 ]
 
-describe('slot TreeNode initial expansion', () => {
+describe.skipIf(isVapor)('slot TreeNode initial expansion', () => {
   it.each(cases)('$name', ({ props, expected }) => {
     const wrapper = mountSlotTree(props)
     expect(titles(wrapper)).toEqual(expected)
@@ -63,6 +66,43 @@ describe('slot TreeNode initial expansion', () => {
     extra.value = true
     await nextTick()
     expect(titles(wrapper)).toEqual(['parent', 'child', 'late'])
+    wrapper.unmount()
+  })
+
+  it('applies it to nodes that come later, also over keys that were set before', async () => {
+    const shown = ref(false)
+    const expandedKeys = ref<string[] | undefined>(['other'])
+    const wrapper = mount(() => (
+      <Tree virtual={false} expandedKeys={expandedKeys.value} autoExpandParent>
+        {shown.value ? renderNodes() : null}
+      </Tree>
+    ))
+    // There are no nodes yet to find the parents of `child`
+    expandedKeys.value = ['child']
+    await nextTick()
+    shown.value = true
+    await nextTick()
+    expect(titles(wrapper)).toEqual(['parent', 'child', 'leaf', 'other'])
+
+    expandedKeys.value = undefined
+    await nextTick()
+    expect(titles(wrapper)).toEqual(['parent', 'other'])
+    await wrapper.get('.vc-tree-switcher').trigger('click')
+    expect(titles(wrapper)).toEqual(['parent', 'child', 'other'])
+    wrapper.unmount()
+  })
+
+  it('does not apply it once `treeData` was there', async () => {
+    const treeData = ref<any>([{ key: 'x', title: 'x' }])
+    const wrapper = mount(() => (
+      <Tree virtual={false} defaultExpandAll treeData={treeData.value}>
+        {renderNodes()}
+      </Tree>
+    ))
+    expect(titles(wrapper)).toEqual(['x'])
+    treeData.value = undefined
+    await nextTick()
+    expect(titles(wrapper)).toEqual(['parent', 'other'])
     wrapper.unmount()
   })
 })

@@ -1,7 +1,7 @@
 import type { Ref } from 'vue'
 import type { GenerateConfig } from '../../generate'
 import type { DisabledDate, Locale } from '../../interface'
-import type { RangeValueType } from '../RangePicker'
+import type { RangeValueType } from '../interface'
 import { isSame } from '../../utils/dateUtil'
 import { getFromDate } from '../../utils/miscUtil'
 

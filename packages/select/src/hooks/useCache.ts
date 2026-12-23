@@ -1,6 +1,5 @@
 import type { Ref } from 'vue'
-import type { RawValueType } from '../interface'
-import type { DefaultOptionType, LabelInValueType } from '../Select'
+import type { DefaultOptionType, LabelInValueType, RawValueType } from '../interface'
 import { computed } from 'vue'
 
 /**

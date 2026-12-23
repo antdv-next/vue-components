@@ -22,13 +22,13 @@ function onSwitch() {
       width="60%"
       v-bind="motionProps"
       @close="onTouchEnd"
-      @after-open-change="(c: boolean) => {
+      :after-open-change="(c: boolean) => {
         console.log('transitionEnd: ', c)
       }"
-      @mouseenter="() => {
+      @mouse-enter="() => {
         console.log('mouseEnter')
       }"
-      @mouseleave="() => {
+      @mouse-leave="() => {
         console.log('mouseLeave')
       }"
     >

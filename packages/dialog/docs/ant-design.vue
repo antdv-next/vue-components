@@ -1,8 +1,18 @@
 <script setup lang="ts">
-import { computed, shallowRef, watchEffect } from 'vue'
+import createNode from '@v-c/util/dist/createNode'
+import { computed, shallowRef } from 'vue'
 import Dialog from '../src'
-import { clearPath, getSvg } from './icon'
+import SvgIcon from './parts/SvgIcon.vue'
 import './assets/index.less'
+
+const clearPath
+  = 'M793 242H366v-74c0-6.7-7.7-10.4-12.9'
+    + '-6.3l-142 112c-4.1 3.2-4.1 9.4 0 12.6l142 112c'
+    + '5.2 4.1 12.9 0.4 12.9-6.3v-74h415v470H175c-4.4'
+    + ' 0-8 3.6-8 8v60c0 4.4 3.6 8 8 8h618c35.3 0 64-'
+    + '28.7 64-64V306c0-35.3-28.7-64-64-64z'
+
+const customCloseIcon = () => createNode(SvgIcon, () => ({ path: clearPath, align: true }))
 
 const visible1 = shallowRef(true)
 const visible2 = shallowRef(false)
@@ -58,12 +68,7 @@ function toggleCloseIcon() {
 
 const style = computed(() => ({ width: `${width.value}px` }))
 
-const wrapperClassName = shallowRef('')
-watchEffect(() => {
-  if (center.value) {
-    wrapperClassName.value = 'center'
-  }
-})
+const wrapperClassName = computed(() => center.value ? 'center' : '')
 </script>
 
 <template>
@@ -102,7 +107,7 @@ watchEffect(() => {
       title="dialog1"
       :mouse-position="mousePosition"
       :destroy-on-hidden="destroyOnClose"
-      :close-icon="useIcon ? getSvg(clearPath, {}, true) : undefined"
+      :close-icon="useIcon ? customCloseIcon : undefined"
       :force-render="forceRender"
       :focus-trigger-after-close="false"
       @close="onClose"
@@ -200,7 +205,8 @@ watchEffect(() => {
   </div>
 </template>
 
-<style scoped>
+<style>
+/* Not scoped: the wrapper is not in this component */
 .center {
   display: flex;
   align-items: center;

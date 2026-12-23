@@ -19,7 +19,7 @@ for (let i = 0; i < 100; i += 1) {
   <div>
     <h2>Not Data</h2>
     <VirtualList
-      :data="null"
+      :data="null!"
       :item-height="30"
       :height="100"
       item-key="id"

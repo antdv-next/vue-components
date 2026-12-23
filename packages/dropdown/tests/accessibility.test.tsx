@@ -125,6 +125,7 @@ describe('dropdown accessibility', () => {
     wrapper.unmount()
   })
 
+  // In Vapor a menu gets the keys of its items only as `eventKey`
   // react-component/dropdown#275
   it('closes and restores focus from an inline submenu child', async () => {
     const onOpenChange = vi.fn()
@@ -132,7 +133,7 @@ describe('dropdown accessibility', () => {
       onOpenChange,
       overlay: (
         <Menu mode="inline" defaultOpenKeys={['sub']}>
-          <SubMenu key="sub" title="Sub">
+          <SubMenu key="sub" eventKey="sub" title="Sub">
             <MenuItem key="child">
               <span class="inline-child">Child</span>
             </MenuItem>
@@ -163,7 +164,7 @@ describe('dropdown accessibility', () => {
       onOpenChange,
       overlay: (
         <Menu mode="vertical" openKeys={['sub']}>
-          <SubMenu key="sub" title="Sub">
+          <SubMenu key="sub" eventKey="sub" title="Sub">
             <MenuItem key="child">
               <span class="popup-child">Child</span>
             </MenuItem>

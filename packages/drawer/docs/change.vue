@@ -27,7 +27,7 @@ function onSwitch() {
       width="20vw"
       v-bind="motionProps"
       @close="onTouchEnd"
-      @after-open-change="(c: boolean) => {
+      :after-open-change="(c: boolean) => {
         console.log('transitionEnd: ', c)
       }"
     >

@@ -247,6 +247,35 @@ describe('useAlign', () => {
     expect(alignInfo.value.points?.[0]).toBe('cl')
   })
 
+  it('aligns when a request for the cached size follows before there is one', async () => {
+    const { element: target } = createRectElement({ x: 100, y: 0, width: 20, height: 20 })
+    const { element: popup } = createRectElement({ x: 0, y: 0, width: 80, height: 40 })
+    document.body.append(target, popup)
+
+    let result!: ReturnType<typeof useAlign>
+    scope = effectScope()
+    scope.run(() => {
+      result = useAlign(
+        ref(true),
+        shallowRef(popup),
+        shallowRef(target),
+        ref('right'),
+        ref<BuildInPlacements>({ right: { points: ['tl', 'tr'], overflow: {} } }),
+        ref(),
+        undefined,
+        ref(false),
+      )
+    })
+    const [ready, offsetX] = result
+    const triggerAlign = result[10]
+    await runAlign(() => {
+      triggerAlign()
+      triggerAlign(true)
+    })
+    expect(ready.value).toBe(true)
+    expect(offsetX.value).toBe(120)
+  })
+
   it('ignores popup scale transforms when computing offsets', async () => {
     const placements: BuildInPlacements = {
       right: {

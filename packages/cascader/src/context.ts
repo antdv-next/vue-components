@@ -1,10 +1,10 @@
-import type { Ref } from 'vue'
+import type { InjectionKey, Ref } from 'vue'
 import type {
   CascaderProps,
   DefaultOptionType,
   InternalFieldNames,
   SingleValueType,
-} from './Cascader'
+} from './interface'
 import { inject, provide, ref } from 'vue'
 
 export interface CascaderContextProps {
@@ -27,7 +27,7 @@ export interface CascaderContextProps {
   styles?: CascaderProps['styles']
 }
 
-const CascaderContextKey = Symbol('CascaderContext')
+const CascaderContextKey: InjectionKey<Ref<CascaderContextProps>> = Symbol('CascaderContext')
 
 export function useCascaderProvider(value: Ref<CascaderContextProps>) {
   provide(CascaderContextKey, value)

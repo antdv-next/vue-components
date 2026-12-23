@@ -6,14 +6,15 @@
  *
  * `cases/<name>.vue` renders the component once per row. The optional
  * `cases/<name>.floor.vue` renders the least markup that does the same: no
- * version of the component can be faster than that.
+ * version of the component can be faster than that. A case may also have the name
+ * of a helper instead of a package, like `slot-target`.
  *
  * Every version is a production build, left unminified so that its page, kept in
  * `node_modules/.cache/bench`, can be profiled: open it and run `bench.run()`.
  */
 import type { Plugin } from 'vite'
 import { execFileSync } from 'node:child_process'
-import { existsSync, mkdirSync, realpathSync, rmSync, statSync, writeFileSync } from 'node:fs'
+import { existsSync, mkdirSync, readdirSync, realpathSync, rmSync, statSync, writeFileSync } from 'node:fs'
 import { resolve } from 'node:path'
 import { pathToFileURL } from 'node:url'
 import { parseArgs } from 'node:util'
@@ -63,6 +64,18 @@ function checkoutPackages(ref: string) {
   mkdirSync(dir, { recursive: true })
   const archive = execFileSync('git', ['archive', commit, 'packages'], { cwd: root, maxBuffer: 2 ** 30 })
   execFileSync('tar', ['-x', '-C', dir], { input: archive })
+  // Runtime props are derived from types, also from those of other packages. These
+  // are normally found through the `node_modules` of a package, which an unpacked
+  // ref does not have. A type that is not found drops the props without an error.
+  const names = readdirSync(resolve(dir, 'packages'))
+  names.forEach(name => rmSync(resolve(dir, 'packages', name, 'tsconfig.json'), { force: true }))
+  const paths = Object.fromEntries(names.flatMap(name => [
+    [`@v-c/${name}`, [`./packages/${name}/src`]],
+    [`@v-c/${name}/dist/*`, [`./packages/${name}/src/*`]],
+  ]))
+  writeFileSync(resolve(dir, 'tsconfig.json'), JSON.stringify({
+    compilerOptions: { target: 'ES2020', module: 'ESNext', moduleResolution: 'bundler', jsx: 'preserve', baseUrl: '.', paths },
+  }))
   return { commit, dir }
 }
 
@@ -157,7 +170,8 @@ async function main() {
     const { commit, dir } = checkoutPackages(options.against)
     versions.push({ label: `${name} vdom @${commit}`, vapor: false, caseFile, source: dir })
   }
-  const modes = hasVaporEntry(name) ? [false, true] : [false]
+  // A case that is not named after a package measures helpers, which have both modes
+  const modes = hasVaporEntry(name) || !existsSync(resolve(root, 'packages', name)) ? [false, true] : [false]
   for (const [file, suffix] of [[caseFile, ''], [floorFile, ' (floor)']]) {
     if (existsSync(file))
       versions.push(...modes.map(vapor => ({ label: `${name} ${vapor ? 'vapor' : 'vdom'}${suffix}`, vapor, caseFile: file, source: root })))
@@ -170,6 +184,7 @@ async function main() {
     pages.push({ ...version, url: await buildPage(version, count) })
 
   const results = new Map<string, Result[]>(versions.map(({ label }) => [label, []]))
+  const elements = new Map<string, number>()
 
   const browser = await chromium.launch({ channel: 'chrome' })
     .catch((error: Error) => fail(`Google Chrome is needed to run the benchmark.\n${error.message}`))
@@ -188,6 +203,7 @@ async function main() {
         if (errors.length)
           throw new Error(`${label}: ${errors[0].message}`)
         results.get(label)!.push(result)
+        elements.set(label, await page.evaluate(() => document.querySelectorAll('body *').length))
         await page.close()
       }
     }
@@ -201,6 +217,10 @@ async function main() {
   console.log(`| version | ${metrics.join(' | ')} |\n| --- |${' ---: |'.repeat(metrics.length)}`)
   for (const [label, runs] of results)
     console.log(`| ${label} | ${metrics.map(metric => median(runs.map(run => run[metric])).toFixed(1)).join(' | ')} |`)
+  // Times only compare if every version renders the same
+  const rendered = [...elements].filter(([label]) => !label.endsWith('(floor)'))
+  if (new Set(rendered.map(([, amount]) => amount)).size > 1)
+    console.warn(`\nThe versions do not render the same number of elements: ${rendered.map(([label, amount]) => `${label} ${amount}`).join(', ')}`)
   console.log(`\nPages to profile: ${cacheDir}`)
 }
 

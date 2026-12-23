@@ -11,12 +11,22 @@ import Locale from './locale.vue'
 import Modes from './modes.vue'
 import Multiple from './multiple.vue'
 import Panel from './panel.vue'
+import PanelCellRender from './panelCellRender.vue'
+import PanelHeader from './panelHeader.vue'
+import PanelModes from './panelModes.vue'
 import PanelRender from './panelRender.vue'
+import PanelTime from './panelTime.vue'
+import PickerBasic from './pickerBasic.vue'
+import PickerMultiple from './pickerMultiple.vue'
+import PickerTyping from './pickerTyping.vue'
 import Range from './range.vue'
+import RangePicker from './rangePicker.vue'
 import Rtl from './rtl.vue'
 import SwitchType from './switchType.vue'
 import Time from './time.vue'
+import Uncontrolled from './uncontrolled.vue'
 import ValueFormat from './valueFormat.vue'
+import '../assets/index.less'
 </script>
 
 <template>
@@ -75,8 +85,32 @@ import ValueFormat from './valueFormat.vue'
     <Variant title="ValueFormat">
       <ValueFormat />
     </Variant>
-    <!--    <Variant title="Uncontrolled"> -->
-    <!--      <Uncontrolled /> -->
-    <!--    </Variant> -->
+    <Variant title="Picker">
+      <PickerBasic />
+    </Variant>
+    <Variant title="Multiple, with tagRender">
+      <PickerMultiple />
+    </Variant>
+    <Variant title="Typing">
+      <PickerTyping />
+    </Variant>
+    <Variant title="RangePicker">
+      <RangePicker />
+    </Variant>
+    <Variant title="Panel modes">
+      <PanelModes />
+    </Variant>
+    <Variant title="Panel time">
+      <PanelTime />
+    </Variant>
+    <Variant title="Panel cellRender">
+      <PanelCellRender />
+    </Variant>
+    <Variant title="Panel header">
+      <PanelHeader />
+    </Variant>
+    <Variant title="Uncontrolled">
+      <Uncontrolled />
+    </Variant>
   </Story>
 </template>

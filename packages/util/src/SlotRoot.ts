@@ -1,38 +1,83 @@
 import type { VNode } from 'vue'
-import { createVNode, defineComponent, Fragment, isVNode } from 'vue'
+import { createVNode, defineComponent, Fragment, isVNode, Teleport } from 'vue'
 import { filterEmpty } from './props-util'
 
 export interface SlotRootProps {
   /**
    * Called with every root of the slot once it is there or replaced, and with
-   * `null` once it is gone. Several roots are told apart by `key`.
+   * `null` once it is gone. `key` only tells several roots apart.
    *
-   * `root` is what a template ref would hold: an element, or the instance of a
-   * Virtual DOM component. Pass it to `getDOM` for an element.
+   * The Virtual DOM calls it while rendering, Vapor in `onMounted`. That is after `post`
+   * watchers that were triggered before.
+   *
+   * `root` is an element, or the instance of a Virtual DOM component. Pass it to
+   * `getDOM` for an element. Teleported content is no root.
+   *
+   * `exposed` is what a root component gives to `expose()`, in both modes. Only when a
+   * Virtual DOM parent passes the slot to a Vapor component, it is not known.
    */
-  onRoot?: (root: any, key: PropertyKey) => void
+  onRoot?: (root: any, key: PropertyKey, exposed?: any) => void
+}
+
+/** What a root component gives to `expose()`. Without a call, a ref holds its whole instance. */
+export function getExposed(root: any) {
+  return root && !(root instanceof Node) && root.$?.exposed ? root : undefined
+}
+
+/**
+ * Unkeyed roots go by their position. The others get a key that cannot be a position:
+ * the branches of a `v-if` have the keys 0, 1 and so on.
+ */
+function getRootKey({ key }: VNode, index: number): PropertyKey {
+  return key == null ? index : typeof key === 'symbol' ? key : `key:${key}`
 }
 
 /** The roots of a slot, reported to `onRoot`. */
 function useRoots(onRoot: NonNullable<SlotRootProps['onRoot']>) {
-  // Stable per root: Vue calls a function ref again whenever it is a new one.
-  const refs = new Map<PropertyKey, (root: any) => void>()
+  const roots = new Map<PropertyKey, any>()
 
-  const getRef = (key: PropertyKey) => {
-    let ref = refs.get(key)
-    if (!ref) {
-      ref = (root) => {
-        if (!root)
-          refs.delete(key)
-        onRoot(root, key)
-      }
-      refs.set(key, ref)
+  const setRoot = (key: PropertyKey, root: any) => {
+    if (root) {
+      // Vue does not clear the previous ref of a root that only got another position
+      roots.forEach((other, otherKey) => {
+        if (other === root && otherKey !== key)
+          setRoot(otherKey, null)
+      })
+      roots.set(key, root)
     }
-    return ref
+    else if (!roots.delete(key)) {
+      return
+    }
+    onRoot(root, key, getExposed(root))
   }
 
-  return (slot?: () => any): any[] => filterEmpty(slot?.()).map((node, index) =>
-    isVNode(node) ? createVNode(node as any, { ref: getRef(node.key ?? index) }) : node)
+  // One per vnode, not per key: when a root is removed, the next one may have its key already
+  const getRef = (key: PropertyKey) => {
+    let own: any
+    return (root: any) => {
+      if (root) {
+        own = root
+        setRoot(key, root)
+      }
+      else if (roots.get(key) === own) {
+        setRoot(key, null)
+      }
+    }
+  }
+
+  return (slot?: () => any): any[] => {
+    const keys = new Set<PropertyKey>()
+    return filterEmpty(slot?.()).map((node) => {
+      if (!isVNode(node) || node.type === Teleport)
+        return node
+      let key = getRootKey(node, keys.size)
+      // Conditions of different templates have the same keys
+      for (let i = 1; keys.has(key); i++)
+        key = `key:${String(node.key)}:${i}`
+      keys.add(key)
+      return createVNode(node as any, { ref: getRef(key) })
+    })
+  }
 }
 
 /**
@@ -63,7 +108,7 @@ const SlotRoot = defineComponent({
   inheritAttrs: false,
   props: ['onRoot'],
   setup(props: SlotRootProps, { slots }) {
-    const getRoots = useRoots((root, key) => props.onRoot?.(root, key))
+    const getRoots = useRoots((...args) => props.onRoot?.(...args))
 
     return () => {
       const nodes = getRoots(slots.default)

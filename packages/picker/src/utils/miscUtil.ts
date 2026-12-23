@@ -109,3 +109,11 @@ export function getFromDate<DateType>(
     ? calendarValues[firstValuedIndex!]
     : undefined
 }
+
+/** Calls a listener that may be a list, as Vue makes one of listeners for the same event */
+export function callHandlers<T extends any[]>(
+  handlers: ((...args: T) => void) | ((...args: T) => void)[] | null | undefined,
+  ...args: T
+) {
+  [handlers].flat().forEach(handler => handler?.(...args))
+}

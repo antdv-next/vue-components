@@ -2,7 +2,8 @@
 import type { CSSProperties } from 'vue'
 import Slider from '@v-c/slider'
 import { ref } from 'vue'
-import TooltipSlider, { HandleRender } from './TooltipSlider.tsx'
+import { createTooltipHandle } from './parts/tooltipHandle'
+import TooltipSlider from './parts/TooltipSlider.vue'
 
 const data1 = ref(3)
 const data2 = ref(3)
@@ -13,17 +14,19 @@ const wrapperStyle: CSSProperties = {
   width: '400px',
   margin: '50px',
 }
+
+const handleRender = createTooltipHandle()
 </script>
 
 <template>
   <div>
     <div :style="wrapperStyle">
       <p>Slider with custom handle</p>
-      <Slider v-model:value="data1" :min="0" :max="20" :handle-render="HandleRender" />
+      <Slider v-model:value="data1" :min="0" :max="20" :handle-render="handleRender" />
     </div>
     <div :style="wrapperStyle">
       <p>Reversed Slider with custom handle</p>
-      <Slider v-model:value="data2" :min="0" :max="20" reverse :handle-render="HandleRender" />
+      <Slider v-model:value="data2" :min="0" :max="20" reverse :handle-render="handleRender" />
     </div>
     <div :style="wrapperStyle">
       <p>Slider with fixed values</p>

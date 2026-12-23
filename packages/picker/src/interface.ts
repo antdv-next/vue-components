@@ -1,10 +1,14 @@
 import type { AlignType, BuildInPlacements } from '@v-c/trigger'
 import type { AllowClearConfig } from '@v-c/util'
 import type { VueNode } from '@v-c/util/dist/type'
-import type { CSSProperties, DefineComponent, HTMLAttributes, InputHTMLAttributes, VNode } from 'vue'
+import type { CSSProperties, DefineComponent, InputHTMLAttributes, VNode } from 'vue'
 import type { GenerateConfig } from './generate'
+import type { SharedHTMLAttrs } from './htmlAttrs'
 
 export type NullableDateType<DateType> = DateType | null | undefined
+
+/** In Vapor, content that is shown in several places has to be a function. */
+export type RenderableNode = VueNode | (() => VueNode)
 
 export interface Locale {
   locale: string
@@ -275,10 +279,10 @@ export interface SharedPanelProps<DateType extends object = any> {
   showWeek?: boolean
 
   // Icons
-  prevIcon?: VueNode
-  nextIcon?: VueNode
-  superPrevIcon?: VueNode
-  superNextIcon?: VueNode
+  prevIcon?: RenderableNode
+  nextIcon?: RenderableNode
+  superPrevIcon?: RenderableNode
+  superNextIcon?: RenderableNode
 }
 
 export type Components<DateType extends object = any> = Partial<
@@ -296,24 +300,7 @@ export type CustomFormat<DateType> = (value: DateType) => string
 
 export type FormatType<DateType = any> = string | CustomFormat<DateType>
 
-export type SharedHTMLAttrs = Omit<
-  HTMLAttributes,
-  | 'value'
-  | 'defaultValue'
-  | 'onChange'
-  | 'placeholder'
-  | 'id'
-  | 'onInvalid'
-  | 'disabled'
-  | 'onFocus'
-  | 'onBlur'
-  | 'onSelect'
-  | 'min'
-  | 'max'
-  | 'onKeyDown'
-  | 'size'
-  | 'prefix'
->
+export type { SharedHTMLAttrs }
 
 export type PickerFocusEventHandler = (e: FocusEvent, info: BaseInfo) => void
 
@@ -388,14 +375,14 @@ export interface SharedPickerProps<DateType extends object = any>
   valueFormat?: string
 
   // Icons
-  prefix?: VueNode
-  suffix?: VueNode
+  prefix?: RenderableNode
+  suffix?: RenderableNode
   /** @deprecated Please use `suffix` instead. */
-  suffixIcon?: VueNode
+  suffixIcon?: RenderableNode
   allowClear?: boolean | AllowClearConfig
 
   /** @deprecated Please use `allowClear.clearIcon` instead */
-  clearIcon?: VueNode
+  clearIcon?: RenderableNode
 
   // Active
   onFocus?: PickerFocusEventHandler
@@ -515,11 +502,11 @@ export type OnOpenChange = (open: boolean, config?: OpenConfig) => void
 export interface SelectorProps<DateType = any> extends Omit<SharedHTMLAttrs, 'onClick'> {
   picker: PickerMode
 
-  prefix?: VueNode
+  prefix?: RenderableNode
   clearConfig: AllowClearConfig
-  suffix?: VueNode
+  suffix?: RenderableNode
   /** @deprecated Please use `suffix` instead. */
-  suffixIcon?: VueNode
+  suffixIcon?: RenderableNode
   className?: string
   style?: CSSProperties
   /** Add `-placeholder` className as a help info */

@@ -1,7 +1,7 @@
 import { mount } from '@vue/test-utils'
 import { describe, expect, it, vi } from 'vitest'
 import { nextTick } from 'vue'
-import Notifications from '../src/Notifications'
+import Notifications from '../src/Notifications.vue'
 
 const { createElementRef } = vi.hoisted(() => ({ createElementRef: vi.fn() }))
 vi.mock('@v-c/util/dist/vnode', async (importOriginal) => {

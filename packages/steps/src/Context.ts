@@ -1,5 +1,5 @@
 import type { InjectionKey, Ref } from 'vue'
-import type { ComponentType, StepsProps } from './Steps'
+import type { ComponentType, StepIconSemanticContextProps, StepsProps } from './interface'
 import { inject, provide, ref } from 'vue'
 
 export interface StepsContextProps {
@@ -16,4 +16,15 @@ export function useStepsContext() {
 
 export function useStepsProvider(props: Ref<StepsContextProps>) {
   provide(StepsContext, props)
+}
+
+const StepIconSemanticKey: InjectionKey<Ref<StepIconSemanticContextProps>> = Symbol('StepIconSemanticContext')
+
+export function useStepIconSemanticContext() {
+  return inject(StepIconSemanticKey, ref({})) as Ref<StepIconSemanticContextProps>
+}
+
+/** For the icons of one step. */
+export function useStepIconSemanticProvider(value: Ref<StepIconSemanticContextProps>) {
+  provide(StepIconSemanticKey, value)
 }

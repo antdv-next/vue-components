@@ -10,8 +10,9 @@ WithIcon.props = ['icon']
 
 const texts = (selector: string) => Array.from(document.querySelectorAll(selector), node => node.textContent)
 
+// The output for Vapor cannot be rendered on the server.
 // In a hydrated app a component vnode that is rendered twice adopts its first DOM node
-describe('component labels after hydration', () => {
+describe.skipIf((Select as any).__vapor)('component labels after hydration', () => {
   let cleanup: () => void
 
   async function hydrate(render: () => any) {

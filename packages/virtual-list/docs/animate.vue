@@ -1,5 +1,4 @@
 <script setup lang="ts">
-import type { ListRef } from '../src'
 import { ref } from 'vue'
 import VirtualList from '../src'
 import './animate.less'
@@ -28,8 +27,6 @@ const data = ref([...originData])
 const closeMap = ref<Record<string, boolean>>({})
 const animating = ref(false)
 const insertIndex = ref<number>()
-
-const listRef = ref<ListRef>()
 
 function onClose(id: string) {
   closeMap.value = {
@@ -99,7 +96,6 @@ function resetHeight(el: Element) {
     <p>Current: {{ data.length }} records</p>
 
     <VirtualList
-      ref="listRef"
       :data="data"
       data-id="list"
       :height="200"

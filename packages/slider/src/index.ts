@@ -1,7 +1,7 @@
-import type { SliderProps, SliderRef } from './Slider'
-import Slider from './Slider'
+import type { SliderProps, SliderRef } from './interface'
+import Slider from './Slider.vue'
 
-export { UnstableProvider } from './context'
+export { default as UnstableProvider } from './UnstableProvider.vue'
 
 export type { SliderProps, SliderRef }
 

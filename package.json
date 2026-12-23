@@ -13,8 +13,9 @@
     "test": "vitest",
     "test:u": "vitest -u",
     "bench": "node perf/bench/run.ts",
-    "typecheck": "tsc --noEmit -p tsconfig.typecheck.json",
-    "lint": "eslint . --fix"
+    "typecheck": "node scripts/typecheck.mjs --noEmit -p tsconfig.typecheck.json",
+    "lint": "eslint . --fix",
+    "lint:ci": "eslint . --pass-on-unpruned-suppressions"
   },
   "devDependencies": {
     "@antfu/eslint-config": "^6.7.3",

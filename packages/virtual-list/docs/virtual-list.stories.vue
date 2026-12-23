@@ -2,6 +2,7 @@
 import Animate from './animate.vue'
 import Basic from './basic.vue'
 import Height from './height.vue'
+import Horizontal from './horizontal.vue'
 import Nest from './nest.vue'
 import NoVirtual from './no-virtual.vue'
 import Switch from './switch.vue'
@@ -18,6 +19,10 @@ import Switch from './switch.vue'
 
     <Variant title="Dynamic Height">
       <Height />
+    </Variant>
+
+    <Variant title="Horizontal">
+      <Horizontal />
     </Variant>
 
     <Variant title="No Virtual">

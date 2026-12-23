@@ -1,7 +1,7 @@
 import type { InjectionKey, Ref } from 'vue'
 import type { IsHandleDisabled } from './hooks/useDisabled'
 import type { AriaValueFormat, Direction, SliderClassNames, SliderStyles } from './interface'
-import { defineComponent, inject, provide, ref } from 'vue'
+import { inject, provide, ref } from 'vue'
 
 export interface SliderContextProps {
   min: number
@@ -69,15 +69,6 @@ export const UnstableContextKey: InjectionKey<UnstableContextProps> = Symbol('Un
 
 // 默认值
 export const defaultUnstableContextValue: UnstableContextProps = {}
-
-export const UnstableProvider = defineComponent((props, { slots }) => {
-  provide(UnstableContextKey, props.value)
-  return () => {
-    return slots?.default?.()
-  }
-}, {
-  props: ['value'],
-})
 
 export function useUnstableContext() {
   return inject(UnstableContextKey, {} as UnstableContextProps)

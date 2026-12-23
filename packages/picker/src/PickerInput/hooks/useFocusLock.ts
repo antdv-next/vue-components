@@ -1,11 +1,11 @@
 import type { Ref } from 'vue'
-import { onUpdated, watch } from 'vue'
+import { watch } from 'vue'
 import { isTargetInContainers } from './useFocusEvents'
 
 interface FocusLockSelectorRef {
   startInput?: HTMLElement | null
   endInput?: HTMLElement | null
-  focus: (index?: number | { index?: number }) => void
+  focus: (options?: { index?: number }) => void
 }
 
 /**
@@ -15,28 +15,15 @@ interface FocusLockSelectorRef {
 export default function useFocusLock(
   index: Ref<number | null>,
   forceFocus: Ref<boolean>,
+  /** The field that has the DOM focus */
+  focusedIndex: Ref<number | null>,
   selectorRef: Ref<FocusLockSelectorRef | undefined>,
   popupRef: Ref<HTMLElement | undefined | null>,
   triggerOpen: (open: boolean) => void,
 ) {
-  // Only a strong transition actively opens the Picker and moves DOM focus.
-  // Weak transitions keep the expected index without stealing external focus.
-  // 仅强切换会主动打开 Picker 并移动 DOM 焦点；弱切换只保留预期 index，
-  // 不抢占外部元素的焦点。
-  watch(
-    [index, forceFocus],
-    () => {
-      if (index.value !== null && forceFocus.value) {
-        triggerOpen(true)
-        selectorRef.value?.focus({ index: index.value })
-      }
-    },
-    { flush: 'post' },
-  )
-
-  // DOM focus may change while `index` stays the same, so check after every
-  // update rather than only when `index` does.
-  // DOM 焦点变化时 `index` 可能保持不变，因此每次更新后都需要检查。
+  // DOM focus may change while `index` stays the same, so check whenever either of
+  // them does.
+  // DOM 焦点变化时 `index` 可能保持不变，因此任意一方变化后都需要检查。
   const lockFocus = () => {
     if (index.value === null) {
       return
@@ -68,5 +55,16 @@ export default function useFocusLock(
     }
   }
 
-  onUpdated(lockFocus)
+  watch([index, forceFocus, focusedIndex], ([nextIndex, nextForce], [prevIndex, prevForce]) => {
+    // Only a strong transition actively opens the Picker and moves DOM focus.
+    // Weak transitions keep the expected index without stealing external focus.
+    // 仅强切换会主动打开 Picker 并移动 DOM 焦点；弱切换只保留预期 index，
+    // 不抢占外部元素的焦点。
+    if (nextIndex !== null && nextForce && (nextIndex !== prevIndex || nextForce !== prevForce)) {
+      triggerOpen(true)
+      selectorRef.value?.focus({ index: nextIndex })
+    }
+
+    lockFocus()
+  }, { flush: 'post' })
 }

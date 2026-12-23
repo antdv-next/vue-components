@@ -1,13 +1,10 @@
-import type { ComputedRef, Reactive } from 'vue'
-import { computed } from 'vue'
-import { pickProps } from '../../../utils/miscUtil'
+import type { SelectorProps } from '../../../interface'
+import { callHandlers } from '../../../utils/miscUtil'
 
-const propNames = ['onMouseEnter', 'onMouseLeave'] as const
-
-export default function useRootProps(
-  props: Reactive<Record<string, any>>,
-): ComputedRef<Record<string, any>> {
-  return computed(() => {
-    return pickProps(props, propNames)
-  })
+/** The listeners that belong to the root element, and not to an input */
+export default function useRootProps(props: SelectorProps) {
+  return {
+    onMouseenter: (event: MouseEvent) => callHandlers(props.onMouseenter, event),
+    onMouseleave: (event: MouseEvent) => callHandlers(props.onMouseleave, event),
+  }
 }

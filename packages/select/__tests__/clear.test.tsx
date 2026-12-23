@@ -1,7 +1,7 @@
 import { mount } from '@vue/test-utils'
 import { afterEach, describe, expect, it, vi } from 'vitest'
 import { nextTick } from 'vue'
-import Select from '../src/Select'
+import Select from '../src'
 
 async function flushSelect() {
   await nextTick()

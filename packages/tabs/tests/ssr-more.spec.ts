@@ -1,5 +1,6 @@
-import { expect, it } from 'vitest'
-import { createSSRApp, h, nextTick, ref } from 'vue'
+import { afterEach, expect, it } from 'vitest'
+import * as Vue from 'vue'
+import { createApp, createSSRApp, h, nextTick, ref } from 'vue'
 import { renderToString } from 'vue/server-renderer'
 import OperationNode from '../src/TabNavList/OperationNode.vue'
 import TabNode from '../src/TabNavList/TabNode.vue'
@@ -9,8 +10,19 @@ function Label(props: { text: string }) {
 }
 Label.props = ['text']
 
+// The Vapor output holds DOM templates, a server has to render the Virtual DOM one
+const isVapor = !!(TabNode as any).__vapor
+
+afterEach(() => {
+  document.body.innerHTML = ''
+})
+
 // In a hydrated app a component vnode that is rendered twice adopts its first DOM node
-it('shows component labels and icons in the bar and in the dropdown after hydration', async () => {
+it.for([
+  { from: 'hydration', skip: isVapor },
+  { from: 'mounting', skip: false },
+])('shows component labels and icons in the bar and in the dropdown after $from', async ({ from, skip }, { skip: skipTest }) => {
+  skipTest(skip)
   const open = ref(false)
   const bar = ref(true)
   const editable = { onEdit: () => {}, removeIcon: h(Label, { text: 'x' }) }
@@ -26,8 +38,11 @@ it('shows component labels and icons in the bar and in the dropdown after hydrat
 
   const container = document.createElement('div')
   document.body.appendChild(container)
-  container.innerHTML = await renderToString(createSSRApp(render))
-  const app = createSSRApp(render)
+  if (from === 'hydration')
+    container.innerHTML = await renderToString(createSSRApp(render))
+  const app = from === 'hydration' ? createSSRApp(render) : createApp(render)
+  if (isVapor)
+    app.use((Vue as any).vaporInteropPlugin)
   app.mount(container)
   await nextTick()
 

@@ -3,7 +3,8 @@ import { renderToString } from 'vue/server-renderer'
 import { describe, expect, it } from 'vitest'
 import Table from '../src'
 
-describe('table ssr', () => {
+// There is no server renderer for Vapor components
+describe.skipIf(!!(Table as any).__vapor)('table ssr', () => {
   it('should render sticky table without touching Element', async () => {
     const html = await renderToString(createSSRApp(() =>
       h(Table, {

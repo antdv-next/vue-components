@@ -1,7 +1,7 @@
 import { mount } from '@vue/test-utils'
 import { describe, expect, it, vi } from 'vitest'
 import { nextTick } from 'vue'
-import TextArea from '../src/TextArea'
+import TextArea from '../src'
 
 describe('textarea IME composition guard', () => {
   it('should NOT trigger onChange during composition by default', async () => {

@@ -2,7 +2,7 @@ import { toArray } from '@v-c/util/dist/Children/toArray'
 import { cloneFreshVNode } from '@v-c/util/dist/vnode'
 import { isVNode } from 'vue'
 
-export function parseChildren(children: any | undefined, keyPath: string[]): any[] {
+export function parseChildren(children: any | undefined, keyPath: (string | undefined)[]): any[] {
   return toArray(children).map((child, index) => {
     if (isVNode(child)) {
       const key = child.key

@@ -1,13 +1,17 @@
 import type { PortalProps } from '@v-c/portal'
 import type { CSSMotionProps } from '@v-c/util/dist/utils/transition'
 import type { CSSProperties, InjectionKey, Ref } from 'vue'
-import type { TriggerProps } from './index'
 import type {
   AlignType,
   ArrowTypeOuter,
   BuildInPlacements,
+  TriggerProps,
 } from './interface'
-import { computed, defineComponent, inject, provide } from 'vue'
+import { inject, provide } from 'vue'
+
+export { default as TriggerContextProvider } from './TriggerContextProvider.vue'
+export { default as UniqueContextProvider } from './UniqueContextProvider.vue'
+
 // ===================== Nest =====================
 export interface TriggerContextProps {
   registerSubPopup: (id: string, node: HTMLElement | null) => void
@@ -22,17 +26,9 @@ export function useTriggerContext() {
   return inject(TriggerContextKey, undefined)
 }
 
-export const TriggerContextProvider = defineComponent<TriggerContextProps>(
-  (props, { slots }) => {
-    provide(TriggerContextKey, computed(() => props))
-    return () => {
-      return slots?.default?.()
-    }
-  },
-  {
-    props: ['registerSubPopup'],
-  },
-)
+export function useTriggerContextProvider(context: Ref<TriggerContextProps>) {
+  provide(TriggerContextKey, context)
+}
 
 // ==================== Unique ====================
 export interface UniqueShowOptions {
@@ -81,14 +77,6 @@ export function useUniqueContext() {
   return inject(UniqueContextKey, undefined)
 }
 
-export const UniqueContextProvider = defineComponent<UniqueContextProps>(
-  (props, { slots }) => {
-    provide(UniqueContextKey, props)
-    return () => {
-      return slots?.default?.()
-    }
-  },
-  {
-    props: ['show', 'hide', 'update', 'release'],
-  },
-)
+export function useUniqueContextProvider(context: UniqueContextProps) {
+  provide(UniqueContextKey, context)
+}

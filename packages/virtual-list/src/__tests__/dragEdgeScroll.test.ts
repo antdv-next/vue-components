@@ -2,7 +2,7 @@ import type { VueWrapper } from '@vue/test-utils'
 import { mount } from '@vue/test-utils'
 import { afterEach, describe, expect, it, vi } from 'vitest'
 import { h } from 'vue'
-import VirtualList from '../List'
+import VirtualList from '../List.vue'
 
 // react-component/virtual-list#387: auto-scroll when a native drag reaches the
 // edge of a virtual list.

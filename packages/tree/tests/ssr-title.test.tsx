@@ -5,17 +5,21 @@ import Tree from '../src'
 
 const Label = (props: { text: string }) => h('b', props.text)
 Label.props = ['text']
+const Wrap = (props: { content: any }) => h('span', [props.content])
+Wrap.props = ['content']
 
+// The Vapor output has no server rendering. A server uses the one for the Virtual DOM.
 // In a hydrated app a component vnode that is rendered again adopts its first DOM node
-it('shows component titles and icons again when a node is expanded after hydration', async () => {
+it.skipIf((Tree as any).__vapor)('shows component titles and icons again when a node is expanded after hydration', async () => {
   const expandedKeys = shallowRef(['0'])
   const treeData = [{
     key: '0',
     title: h(Label, { text: 'parent' }),
     children: [1, 2].map(i => ({
       key: `${i}`,
-      title: h(Label, { text: `child${i}` }),
-      icon: h(Label, { text: 'icon' }),
+      // Also in a list, and in the props of another component
+      title: i === 1 ? h(Label, { text: `child${i}` }) : [h(Label, { text: `child${i}` })],
+      icon: i === 1 ? h(Label, { text: 'icon' }) : h(Wrap, { content: h(Label, { text: 'icon' }) }),
       switcherIcon: h(Label, { text: 'switcher' }),
     })),
   }]

@@ -1,17 +1,23 @@
 <script setup lang="ts">
-import ActionsRender from './actionsRender'
-import ActionsRenderSlot from './actionsRenderSlot'
-import Album from './album'
-import Basic from './basic'
-import Controlled from './controlled'
-import ControlledWithGroup from './controlledWithGroup'
-import CoverPlacement from './coverPlacement'
-import Fallback from './fallback'
-import ImageRender from './imageRender'
-import Placeholder from './placeholder'
-import PreviewGroup from './previewGroup'
-import PreviewGroupItems from './previewGroupItems'
-import Thumbnail from './thumbnail'
+import ActionsRender from './actionsRender.vue'
+import ActionsRenderSlot from './actionsRenderSlot.vue'
+import Album from './album.vue'
+import Basic from './basic.vue'
+import Controlled from './controlled.vue'
+import ControlledWithGroup from './controlledWithGroup.vue'
+import CoverPlacement from './coverPlacement.vue'
+import Events from './events.vue'
+import Fallback from './fallback.vue'
+import Group from './group.vue'
+import GroupItems from './groupItems.vue'
+import ImageRender from './imageRender.vue'
+import Placeholder from './placeholder.vue'
+import PreviewGroup from './previewGroup.vue'
+import PreviewGroupItems from './previewGroupItems.vue'
+import PreviewSrc from './previewSrc.vue'
+import Slots from './slots.vue'
+import Status from './status.vue'
+import Thumbnail from './thumbnail.vue'
 import './assets/index.less'
 </script>
 
@@ -55,6 +61,24 @@ import './assets/index.less'
     </Variant>
     <Variant title="thumbnail">
       <Thumbnail />
+    </Variant>
+    <Variant title="Width, movable and events">
+      <Events />
+    </Variant>
+    <Variant title="Another image in the preview">
+      <PreviewSrc />
+    </Variant>
+    <Variant title="Fallback and placeholder">
+      <Status />
+    </Variant>
+    <Variant title="Slots">
+      <Slots />
+    </Variant>
+    <Variant title="Group">
+      <Group />
+    </Variant>
+    <Variant title="Group with items">
+      <GroupItems />
     </Variant>
   </Story>
 </template>

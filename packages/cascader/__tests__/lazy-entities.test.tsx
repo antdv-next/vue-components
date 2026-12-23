@@ -5,8 +5,8 @@ import Cascader from '../src'
 
 const parse = vi.hoisted(() => vi.fn())
 
-vi.mock('@v-c/tree', async (importOriginal) => {
-  const tree = await importOriginal<typeof import('@v-c/tree')>()
+vi.mock('@v-c/tree/dist/utils/dataUtil.js', async (importOriginal) => {
+  const tree = await importOriginal<typeof import('@v-c/tree/dist/utils/dataUtil.js')>()
   parse.mockImplementation(tree.convertDataToEntities)
   return { ...tree, convertDataToEntities: parse }
 })

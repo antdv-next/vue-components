@@ -11,10 +11,14 @@ const HANDLE = '[role="slider"]'
 const MAX_ABS_CALLS = 100_000
 
 let wrapper: VueWrapper
+// A listener instead of `emitted()`, which does not know about Vapor components
+const onChange = vi.fn()
 let absCalls = 0
+let min = 0
 
 function mountSlider(props: Record<string, any>) {
-  wrapper = mount(Slider, { props: { range: true, ...props } as any })
+  wrapper = mount(Slider, { props: { range: true, onChange, ...props } as any })
+  min = props.min
   // One pixel per unit, the left edge is `min`
   const width = props.max - props.min
   vi.spyOn(wrapper.element, 'getBoundingClientRect').mockReturnValue({
@@ -38,7 +42,7 @@ function mouse(target: EventTarget, type: string, x: number) {
 }
 
 function clickTrack(value: number) {
-  mouse(wrapper.element, 'mousedown', value - (wrapper.props() as any).min)
+  mouse(wrapper.element, 'mousedown', value - min)
   mouse(document, 'mouseup', 0)
 }
 
@@ -52,7 +56,7 @@ function handleValues() {
 }
 
 function lastChange() {
-  return wrapper.emitted('change')?.at(-1)?.[0]
+  return onChange.mock.calls.at(-1)?.[0]
 }
 
 describe('slider pushable with marks outside of the range', () => {
@@ -71,6 +75,7 @@ describe('slider pushable with marks outside of the range', () => {
   })
 
   afterEach(() => {
+    onChange.mockClear()
     vi.restoreAllMocks()
     wrapper?.unmount()
     // An error inside an event listener doesn't fail the test

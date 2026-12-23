@@ -5,6 +5,11 @@ import { describe, expect, it, vi } from 'vitest'
 import { h } from 'vue'
 import Table from '../src'
 
+/** In Vapor `expandIcon` is a block, which only a component can render. */
+function toChild(node: any) {
+  return (Table as any).__vapor ? h(Object.assign(() => node, { __vapor: true }) as any) : node
+}
+
 describe('table expand all', () => {
   it('expands and collapses every expandable row from the column header', async () => {
     const onExpandAll = vi.fn()
@@ -20,7 +25,7 @@ describe('table expand all', () => {
           showExpandAll: true,
           rowExpandable: (record: any) => record.key === '1',
           expandedRowRender: (record: any) => h('div', `Details for ${record.name}`),
-          columnTitle: ({ expandIcon }: any) => h('div', { class: 'expand-all-title' }, [expandIcon]),
+          columnTitle: ({ expandIcon }: any) => h('div', { class: 'expand-all-title' }, [toChild(expandIcon)]),
           onExpandAll,
           onExpandedRowsChange,
         },

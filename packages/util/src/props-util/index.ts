@@ -121,7 +121,7 @@ export function getAttrStyleAndClass(
   } as { className: any, style: any, restAttrs: Record<string, any> }
 }
 
-export function getStylePxValue(value: number | string | undefined | null) {
+export function getStylePxValue(value: number | string | undefined | null): string | undefined {
   if (typeof value === 'number') {
     return `${value}px`
   }
@@ -134,5 +134,5 @@ export function getStylePxValue(value: number | string | undefined | null) {
       return `${Number(trimed)}px`
     }
   }
-  return value
+  return undefined
 }

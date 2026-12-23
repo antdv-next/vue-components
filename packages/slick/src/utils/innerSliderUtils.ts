@@ -142,7 +142,7 @@ export function extractObject(spec: SlickSpec, keys: string[]) {
 // get initialized state
 export function initializedState(spec: SlickSpec) {
   // spec also contains listRef, trackRef
-  const slideCount = Array.isArray(spec.children) ? spec.children.length : 0
+  const { slideCount } = spec
   const listNode = spec.listRef
   const listWidth = Math.ceil(getWidth(listNode))
   const trackNode = getTrackNode(spec.trackRef)
@@ -841,7 +841,7 @@ export function getTrackLeft(spec: SlickSpec) {
     let targetSlideIndex = 0
     const trackElem = getTrackNode(trackRef)
     targetSlideIndex = slideIndex + getPreClones(spec)
-    targetSlide = trackElem && trackElem.childNodes[targetSlideIndex]
+    targetSlide = trackElem && trackElem.children[targetSlideIndex]
     targetLeft = targetSlide ? targetSlide.offsetLeft * -1 : 0
     if (centerMode === true) {
       targetSlideIndex = infinite
@@ -965,12 +965,3 @@ export function canUseDOM() {
 }
 
 export const validSettings = Object.keys(defaultProps)
-
-export function filterSettings(settings: Record<string, any>) {
-  return validSettings.reduce<Record<string, any>>((acc, settingName) => {
-    if (settings.hasOwnProperty(settingName)) {
-      acc[settingName] = settings[settingName]
-    }
-    return acc
-  }, {})
-}

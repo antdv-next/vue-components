@@ -1,7 +1,6 @@
 import type { DataEntity, ExpandAction } from '@v-c/tree'
 import type { Ref } from 'vue'
-import type { DataNode, FieldNames, Key, SelectSource } from './interface'
-import type { TreeSelectProps } from './TreeSelect'
+import type { DataNode, FieldNames, Key, SelectSource, TreeSelectProps } from './interface'
 import { inject, provide, ref } from 'vue'
 
 export interface TreeSelectContextProps {

@@ -2,12 +2,14 @@ import { expect, it } from 'vitest'
 import { createSSRApp, h, nextTick, shallowRef } from 'vue'
 import { renderToString } from 'vue/server-renderer'
 import Cascader from '../src'
+import { isVapor } from './shared'
 
 const Label = (props: { text: string }) => h('b', props.text)
 Label.props = ['text']
 
-// In a hydrated app a component vnode that is rendered twice adopts its first DOM node
-it('shows component labels in the selector and in every column after hydration', async () => {
+// In a hydrated app a component vnode that is rendered twice adopts its first DOM node.
+// There is no server rendering of the Vapor build.
+it.skipIf(isVapor)('shows component labels in the selector and in every column after hydration', async () => {
   const value = shallowRef<string[]>(['a', 'a1'])
   const options = ['a', 'b'].map(key => ({
     value: key,

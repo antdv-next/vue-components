@@ -35,7 +35,8 @@ function getClasses(root: Element) {
   return Array.from(root.querySelectorAll('tr, th, td, .vc-table-row, .vc-table-cell'), el => el.className)
 }
 
-describe('table classes on the server', () => {
+// There is no server renderer for Vapor components
+describe.skipIf(!!(Table as any).__vapor)('table classes on the server', () => {
   it.each<[string, any, any]>([
     ['table', Table, props],
     ['virtual table', VirtualTable, { ...props, scroll: { x: 200, y: 200 }, listItemHeight: 20 }],

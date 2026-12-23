@@ -3,6 +3,9 @@ import { afterEach, describe, expect, it } from 'vitest'
 import { nextTick, reactive, shallowRef } from 'vue'
 import Select, { OptGroup, Option } from '../src'
 
+// Vapor has no vnodes to read, so `options` is the only way there
+const isVapor = !!(Select as any).__vapor
+
 /** Options which count how many times their `label` is read */
 function countOptions(size: number) {
   const reads = { value: 0 }
@@ -56,7 +59,7 @@ describe('select lazy options', () => {
     wrapper.unmount()
   })
 
-  it('prefers options over children, and children over an empty list', async () => {
+  it.skipIf(isVapor)('prefers options over children, and children over an empty list', async () => {
     const wrapper = mount(Select, {
       attachTo: document.body,
       props: { open: true, options: [{ value: 'a', label: 'From options' }] as any },
@@ -94,16 +97,6 @@ describe('select lazy options', () => {
     expect(isOpen(wrapper)).toBe(false)
     wrapper.unmount()
 
-    // A group counts, even without options
-    const group = mount(Select, {
-      attachTo: document.body,
-      props: { open: true, notFoundContent: null as any },
-      slots: { default: () => [<OptGroup label="Group" />] },
-    })
-    await nextTick()
-    expect(isOpen(group)).toBe(true)
-    group.unmount()
-
     // Filtered out
     const search = mount(Select, {
       attachTo: document.body,
@@ -112,5 +105,19 @@ describe('select lazy options', () => {
     await nextTick()
     expect(isOpen(search)).toBe(false)
     search.unmount()
+  })
+
+  it.each([
+    ['options', { options: [{ label: 'Group', options: [] }] }, {}],
+    ...(isVapor ? [] : [['children', {}, { default: () => [<OptGroup label="Group" />] }] as const]),
+  ])('counts a group from %s, even without options', async (_, props, slots) => {
+    const wrapper = mount(Select, {
+      attachTo: document.body,
+      props: { open: true, notFoundContent: null as any, ...props },
+      slots: slots as any,
+    })
+    await nextTick()
+    expect(wrapper.find('.vc-select').classes()).toContain('vc-select-open')
+    wrapper.unmount()
   })
 })

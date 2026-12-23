@@ -2,24 +2,24 @@ import type {
   MenuClickEventHandler,
   MenuDividerType,
   MenuInfo,
+  MenuItemGroupProps,
   MenuItemGroupType,
+  MenuItemProps,
   MenuItemType,
+  MenuProps,
   MenuRef,
   RenderIconInfo,
   SelectEventHandler,
   SelectInfo,
+  SubMenuProps,
   SubMenuType,
 } from './interface'
-import type { MenuProps } from './Menu'
-import type { MenuItemProps } from './MenuItem'
-import type { MenuItemGroupProps } from './MenuItemGroup'
-import type { SubMenuProps } from './SubMenu'
 import { useFullPath } from './context/PathContext'
-import Divider from './Divider'
-import Menu from './Menu'
-import MenuItem from './MenuItem'
-import MenuItemGroup from './MenuItemGroup'
-import SubMenu from './SubMenu'
+import Divider from './Divider.vue'
+import Menu from './Menu.vue'
+import MenuItem from './MenuItem.vue'
+import MenuItemGroup from './MenuItemGroup.vue'
+import SubMenu from './SubMenu/index.vue'
 
 export {
   Divider,

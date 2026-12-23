@@ -1,23 +1,19 @@
 <script setup lang="ts">
 import type { Moment } from 'moment'
-import { h, shallowRef } from 'vue'
+import createNode from '@v-c/util/dist/createNode'
+import { shallowRef } from 'vue'
 import momentGenerateConfig from '../src/generate/moment'
 import { Picker, PickerPanel } from '../src/index'
 import zhCN from '../src/locale/zh_CN'
+import BorderCell from './parts/BorderCell.vue'
 
 function dateRender(date: Moment, today: Moment) {
-  return h(
-    'div',
-    {
-      style: {
-        width: '80px',
-        height: '80px',
-        borderTop: '3px solid #CCC',
-        borderTopColor: date.isSame(today, 'date') ? 'blue' : '#CCC',
-      },
-    },
-    date.date(),
-  )
+  return createNode(BorderCell, () => ({
+    text: date.date(),
+    width: '80px',
+    height: '80px',
+    color: date.isSame(today, 'date') ? 'blue' : '#CCC',
+  }))
 }
 
 const value = shallowRef()

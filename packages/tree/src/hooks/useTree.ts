@@ -8,8 +8,8 @@ import type {
   KeyEntities,
 } from '../interface'
 import { computed, toValue } from 'vue'
+import { convertDataToEntities } from '../utils/dataUtil'
 import getEntity from '../utils/keyUtil'
-import { convertDataToEntities } from '../utils/treeUtil'
 
 export interface UseTreeConfig {
   fieldNames?: MaybeRefOrGetter<FieldNames | undefined>

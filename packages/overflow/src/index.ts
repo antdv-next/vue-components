@@ -1,6 +1,8 @@
-import Overflow from './Overflow'
+import { INVALIDATE, RESPONSIVE } from './constants'
+import Overflow from './Overflow.vue'
+import RawItem from './RawItem.vue'
 
-export { OverflowContextProvider } from './context'
-export type { OverflowProps } from './Overflow'
+export type { OverflowProps } from './interface'
+export { default as OverflowContextProvider } from './OverflowContextProvider.vue'
 
-export default Overflow
+export default Object.assign(Overflow, { Item: RawItem, RESPONSIVE, INVALIDATE })

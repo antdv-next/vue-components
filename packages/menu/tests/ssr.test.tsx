@@ -1,11 +1,13 @@
 import { _rs } from '@v-c/resize-observer'
 import { afterEach, describe, expect, it, vi } from 'vitest'
+import * as vue from 'vue'
 import { createApp, createSSRApp, h, nextTick, ref } from 'vue'
 import { renderToString } from 'vue/server-renderer'
-import Menu from '../src'
+import Menu, { isVapor } from './util'
 
 describe('Menu SSR', () => {
-  it('keeps horizontal item classes when overflow is enabled', async () => {
+  // The server renderer of Vue 3.5 cannot render Vapor components
+  it.skipIf(isVapor)('keeps horizontal item classes when overflow is enabled', async () => {
     const html = await renderToString(createSSRApp(() => (
       <Menu
         prefixCls="ant-menu"
@@ -28,6 +30,7 @@ describe('Menu SSR', () => {
 
   // A shared component vnode must not adopt the DOM it got in another place
   describe.each([false, true])('component nodes, hydrated: %s', (hydrated) => {
+    const test = it.skipIf(isVapor && hydrated)
     let cleanup: () => void
 
     async function mountMenu(render: () => any) {
@@ -37,6 +40,8 @@ describe('Menu SSR', () => {
         container.innerHTML = await renderToString(createSSRApp(render))
       }
       const app = hydrated ? createSSRApp(render) : createApp(render)
+      if (isVapor)
+        app.use((vue as any).vaporInteropPlugin)
       app.mount(container)
       cleanup = () => {
         app.unmount()
@@ -62,7 +67,7 @@ describe('Menu SSR', () => {
       vi.restoreAllMocks()
     })
 
-    it('shows the expand icon on every submenu', async () => {
+    test('shows the expand icon on every submenu', async () => {
       const container = await mountMenu(() => (
         <Menu
           mode="inline"
@@ -82,7 +87,7 @@ describe('Menu SSR', () => {
       expect(texts(container.querySelectorAll('.vc-menu-submenu-title'))).toEqual(['sub0icon', 'xicon', 'sub1icon', 'xicon'])
     })
 
-    it('shows the hidden items in the overflow popup', async () => {
+    test('shows the hidden items in the overflow popup', async () => {
       vi.spyOn(HTMLElement.prototype, 'clientWidth', 'get').mockReturnValue(100)
       vi.spyOn(HTMLElement.prototype, 'offsetWidth', 'get').mockReturnValue(40)
 
@@ -113,7 +118,7 @@ describe('Menu SSR', () => {
         .toEqual(['item0+', 'item1+', 'item2+', 'sub', 'last'])
     })
 
-    it('keeps the submenu in the popup and in the inline list apart', async () => {
+    test('keeps the submenu in the popup and in the inline list apart', async () => {
       const collapsed = ref(true)
       const text = ref('one')
       const container = await mountMenu(() => (

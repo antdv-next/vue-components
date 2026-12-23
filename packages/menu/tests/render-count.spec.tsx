@@ -2,9 +2,10 @@ import type { ComponentPublicInstance } from 'vue'
 import { mount } from '@vue/test-utils'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { h, nextTick, reactive } from 'vue'
-import Menu, { MenuItem, SubMenu } from '../src'
+import Menu, { isVapor, MenuItem, SubMenu } from './util'
 
 let updates: string[] = []
+let triggers: string[] = []
 let wrapper: ReturnType<typeof mount> | undefined
 
 function mountCounted(render: () => any) {
@@ -15,6 +16,9 @@ function mountCounted(render: () => any) {
       mixins: [{
         beforeUpdate(this: ComponentPublicInstance) {
           updates.push(this.$options.name || 'Anonymous')
+        },
+        renderTriggered(this: ComponentPublicInstance, { key }: any) {
+          triggers.push(`${this.$options.name}: ${String(key)}`)
         },
       }],
     },
@@ -34,6 +38,9 @@ function range(n: number) {
 function countItems() {
   return updates.filter(name => name === 'InternalMenuItem').length
 }
+
+// Vapor components do not render again, they update what has changed
+const rendered = (count: number) => isVapor ? 0 : count
 
 function flatItems(n: number) {
   return range(n).map(i => ({ key: `item-${i}`, label: `Item ${i}` }))
@@ -68,26 +75,41 @@ describe('menu render count', () => {
     updates = []
     await items[0].trigger('mouseenter')
     await flush()
-    expect(countItems()).toBe(1)
+    expect(countItems()).toBe(rendered(1))
     expect(items[0].classes()).toContain('vc-menu-item-active')
 
     updates = []
     await items[0].trigger('mouseleave')
     await items[1].trigger('mouseenter')
     await flush()
-    expect(countItems()).toBe(2)
+    expect(countItems()).toBe(rendered(2))
     expect(wrapper!.findAll('.vc-menu-item-active').map(item => item.text())).toEqual(['Item 1'])
 
     updates = []
     await items[1].trigger('click')
     await flush()
-    expect(countItems()).toBe(1)
+    expect(countItems()).toBe(rendered(1))
 
     updates = []
     await items[2].trigger('click')
     await flush()
-    expect(countItems()).toBe(2)
+    expect(countItems()).toBe(rendered(2))
     expect(wrapper!.findAll('.vc-menu-item-selected').map(item => item.text())).toEqual(['Item 2'])
+  })
+
+  // A slot is rendered by the component that gets it. Reading the props of its owner there queues
+  // that component once more, and Vue searches the whole queue whenever it updates a component.
+  it('tracks no props of an item in the components it renders', async () => {
+    const state = reactive({ selectedKeys: ['item-0'] })
+    mountCounted(() => h(Menu, { mode: 'inline', items: flatItems(3), selectedKeys: state.selectedKeys }))
+    await flush()
+
+    triggers = []
+    state.selectedKeys = ['item-1']
+    await flush()
+    expect(wrapper!.findAll('.vc-menu-item-selected').map(item => item.text())).toEqual(['Item 1'])
+    expect(triggers.filter(name => /^(?:OverflowContextProvider|OverflowItem): ./.test(name))).toEqual([])
+    expect(triggers).not.toContain('OverflowContextProvider: ')
   })
 
   it('hovering a nested item does not re-render other levels', async () => {
@@ -103,7 +125,7 @@ describe('menu render count', () => {
     updates = []
     await items[0].trigger('mouseenter')
     await flush()
-    expect(countItems()).toBe(1)
+    expect(countItems()).toBe(rendered(1))
     expect(updates).not.toContain('InternalSubMenu')
     expect(items[0].classes()).toContain('vc-menu-item-active')
   })
@@ -119,7 +141,7 @@ describe('menu render count', () => {
     updates = []
     await wrapper!.findAll('.vc-menu-submenu-title')[0].trigger('click')
     await flush()
-    expect(updates.filter(name => name === 'InternalSubMenu')).toHaveLength(1)
+    expect(updates.filter(name => name === 'InternalSubMenu')).toHaveLength(rendered(1))
     expect(countItems()).toBe(0)
     expect(wrapper!.findAll('.vc-menu-submenu-open')).toHaveLength(3)
   })

@@ -1,8 +1,8 @@
 import type { DataEntity } from '@v-c/tree'
 import type { ComputedRef, Ref } from 'vue'
-import type { LegacyKey, SingleValueType } from '../Cascader'
+import type { LegacyKey, SingleValueType } from '../interface'
 import type { GetMissValues } from './useMissingValues'
-import { conductCheck } from '@v-c/tree'
+import { conductCheck } from '@v-c/tree/dist/utils/conductUtil.js'
 import { computed } from 'vue'
 import { toPathKeys } from '../utils/commonUtil'
 

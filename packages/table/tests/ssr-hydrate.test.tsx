@@ -8,8 +8,8 @@ import Table from '../src'
 const Title = (props: { text: string }) => h('b', props.text)
 Title.props = ['text']
 
-// In a hydrated app a component vnode that is rendered twice adopts its first DOM node
-describe('table mounted after hydration', () => {
+// Not for Vapor, which has no vnodes to adopt a DOM node. In a hydrated app a component vnode that is rendered twice adopts its first DOM node
+describe.skipIf(!!(Table as any).__vapor)('table mounted after hydration', () => {
   let cleanup: () => void
 
   afterEach(() => {

@@ -7,9 +7,12 @@ import type {
 
 export type SemanticName = 'header' | 'title' | 'body' | 'icon'
 
+/** A function is rendered with what it returns. */
+export type PanelNode = VueNode | (() => VueNode)
+
 export interface CollapsePanelProps {
   id?: string
-  header?: VueNode
+  header?: PanelNode
   prefixCls?: string
   headerClass?: string
   showArrow?: boolean
@@ -22,13 +25,13 @@ export interface CollapsePanelProps {
   destroyOnHidden?: boolean
   accordion?: boolean
   forceRender?: boolean
-  extra?: VueNode
+  extra?: PanelNode
   onItemClick?: (panelKey: Key) => void
   expandIcon?: (props: object) => any
   panelKey?: Key
   role?: string
   collapsible?: CollapsibleType
-  children?: VueNode | string
+  children?: PanelNode
 }
 
 export type CollapsibleType = 'header' | 'icon' | 'disabled'

@@ -1,6 +1,6 @@
 <script setup lang="ts">
 import type { TabsProps } from '../src'
-import { h } from 'vue'
+import createNode from '@v-c/util/dist/createNode'
 import Tabs from '../src'
 import '../assets/index.less'
 
@@ -11,11 +11,11 @@ const items: NonNullable<TabsProps['items']> = [
 ]
 
 function renderTabBar(props: Record<string, any>, DefaultTabBar: any) {
-  return h(DefaultTabBar, {
+  return createNode(DefaultTabBar, () => ({
     ...props,
     className: 'site-custom-tab-bar',
     style: { position: 'sticky', top: '0px', zIndex: 1, background: '#fff' },
-  })
+  }))
 }
 </script>
 

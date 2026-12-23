@@ -1,5 +1,6 @@
 <script setup lang="ts">
 import type { SwitchProps } from './interface'
+import useControlled from '@v-c/util/dist/hooks/useControlled'
 import useRenderNode from '@v-c/util/dist/hooks/useRenderNode'
 import KeyCode from '@v-c/util/dist/KeyCode'
 import { computed, shallowRef, useAttrs } from 'vue'
@@ -17,16 +18,7 @@ const attrs = useAttrs()
 const renderNode = useRenderNode()
 const btnRef = shallowRef<HTMLButtonElement>()
 
-// `checked` wins while it is given and clears the inner state, so a released
-// switch starts unchecked. Clearing in place triggers nothing.
-const inner = shallowRef<{ checked?: boolean }>({ checked: props.defaultChecked ?? false })
-const innerChecked = computed(() => {
-  const state = inner.value
-  if (props.checked === undefined)
-    return state.checked
-  state.checked = undefined
-  return props.checked
-})
+const [innerChecked, setInnerChecked] = useControlled(() => props.checked, props.defaultChecked ?? false)
 
 function triggerChange(
   newChecked: boolean,
@@ -37,7 +29,7 @@ function triggerChange(
   if (!props.disabled && newChecked !== innerChecked.value) {
     mergedChecked = newChecked
     if (props.checked === undefined)
-      inner.value = { checked: newChecked }
+      setInnerChecked(newChecked)
     props.onChange?.(mergedChecked, event)
   }
   props['onUpdate:checked']?.(mergedChecked!)

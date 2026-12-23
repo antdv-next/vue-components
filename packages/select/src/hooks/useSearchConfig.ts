@@ -1,5 +1,5 @@
 import type { Ref } from 'vue'
-import type { SearchConfig, SelectProps } from '../Select'
+import type { SearchConfig, SelectProps } from '../interface'
 import { computed } from 'vue'
 
 export type SearchConfigResult = [Ref<boolean | undefined>, Ref<SearchConfig>]

@@ -1,18 +1,18 @@
 <script setup lang="ts">
-import type { Placement } from '../src/Drawer'
+import type { Placement } from '../src/inter'
 import { ref } from 'vue'
 import Drawer from '../src'
 import motionProps from './assets/motion'
 
 const placement = ref<Placement>('right')
 const childShow = ref(true)
-const width = ref('20vw')
-const height = ref<string | null>(null)
+const width = ref<string | undefined>('20vw')
+const height = ref<string>()
 
 function onChange(value: string) {
   placement.value = value as Placement
-  width.value = value === 'right' || value === 'left' ? '20vw' : null
-  height.value = value === 'right' || value === 'left' ? null : '20vh'
+  width.value = value === 'right' || value === 'left' ? '20vw' : undefined
+  height.value = value === 'right' || value === 'left' ? undefined : '20vh'
   childShow.value = false // 删除子级，删除切换时的过渡动画
   setTimeout(() => {
     childShow.value = true
@@ -57,7 +57,7 @@ function onChange(value: string) {
       <select
         style="width: 120px; margin-left: 20px"
         :value="placement"
-        @change="(e) => onChange(e.target.value)"
+        @change="(e) => onChange((e.target as HTMLSelectElement).value)"
       >
         <option value="left">
           左边 left

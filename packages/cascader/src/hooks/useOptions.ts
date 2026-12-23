@@ -1,6 +1,5 @@
 import type { Ref } from 'vue'
-import type { DefaultOptionType } from '..'
-import type { InternalFieldNames, LegacyKey, SingleValueType } from '../Cascader'
+import type { DefaultOptionType, InternalFieldNames, LegacyKey, SingleValueType } from '../interface'
 import type { GetEntities } from './useEntities'
 import { computed } from 'vue'
 import useEntities from './useEntities'

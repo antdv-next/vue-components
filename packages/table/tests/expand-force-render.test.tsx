@@ -8,6 +8,11 @@ import Table, { VirtualTable } from '../src'
 // Render every row so the virtual cases can be exercised without real windowing.
 vi.mock('@v-c/virtual-list', async () => {
   const { defineComponent: define, h: createElement } = await import('vue')
+  const isVapor = !!((await import('@v-c/resize-observer')).default as any).__vapor
+  // In Vapor `extraRender` creates components, which has to happen in a Vapor component
+  const renderExtra = (render: () => any) => isVapor
+    ? createElement(Object.assign(render, { __vapor: true }) as any)
+    : render()
   return {
     default: define({
       name: 'VirtualList',
@@ -24,12 +29,12 @@ vi.mock('@v-c/virtual-list', async () => {
           return createElement('div', { class: 'mock-virtual-list' }, [
             ...list.map((item: any, index: number) => slots.default?.({ item, index, style: {} })),
             // Mimic the `rowSpan` overlay lines the real virtual list renders.
-            props.extraRender?.({
+            props.extraRender && renderExtra(() => props.extraRender({
               start: 0,
               end: list.length - 1,
               offsetY: 0,
               getSize: () => ({ top: 0, bottom: 0 }),
-            }),
+            })),
           ])
         }
       },

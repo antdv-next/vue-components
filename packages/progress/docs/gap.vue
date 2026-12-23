@@ -27,11 +27,11 @@ function changeCount() {
 const getColor = (index: number) => colorMap[(index + colorMap.length) % colorMap.length]
 
 const multiPercentage = computed(() => Array.from({ length: subPathsCount.value }).fill(percent.value / subPathsCount.value))
-const multiPercentageStrokeColors = multiPercentage.value.map((_, i) => getColor(i))
+const multiPercentageStrokeColors = computed(() => multiPercentage.value.map((_, i) => getColor(i)))
 
 const circleStyles = computed(() => [
   { percent: percent.value, gapPosition: 'top', strokeColor: getColor(colorIndex.value) },
-  { percent: multiPercentage.value, gapPosition: 'bottom', strokeColor: multiPercentageStrokeColors },
+  { percent: multiPercentage.value, gapPosition: 'bottom', strokeColor: multiPercentageStrokeColors.value },
   { percent: percent.value, gapPosition: 'left', strokeColor: getColor(colorIndex.value) },
   { percent: percent.value, gapPosition: 'right', strokeColor: getColor(colorIndex.value) },
 ])

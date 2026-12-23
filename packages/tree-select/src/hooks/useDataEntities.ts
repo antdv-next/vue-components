@@ -1,9 +1,9 @@
 import type { DataEntity, KeyEntities } from '@v-c/tree'
 import type { Ref } from 'vue'
 import type { DataNode, FieldNames, SafeKey } from '../interface'
-import { convertDataToEntities } from '@v-c/tree'
+import { convertDataToEntities } from '@v-c/tree/dist/utils/dataUtil.js'
 import { warning } from '@v-c/util'
-import { shallowRef, watchEffect } from 'vue'
+import { computed, toRef } from 'vue'
 import { isNil } from '../utils/valueUtil'
 
 export default function useDataEntities(
@@ -13,13 +13,10 @@ export default function useDataEntities(
   valueEntities: Ref<Map<SafeKey, DataEntity>>
   keyEntities: Ref<KeyEntities>
 } {
-  const valueEntities = shallowRef<Map<SafeKey, DataEntity>>(new Map())
-  const keyEntities = shallowRef<KeyEntities>({})
-
-  watchEffect(() => {
+  const collection = computed<{ valueEntities: Map<SafeKey, DataEntity>, keyEntities: KeyEntities }>(() => {
     const mergedFieldNames = fieldNames.value as any
 
-    const collection = convertDataToEntities(treeData.value as any, {
+    return convertDataToEntities(treeData.value as any, {
       fieldNames: mergedFieldNames,
       initWrapper: (wrapper: any) => ({
         ...wrapper,
@@ -43,13 +40,10 @@ export default function useDataEntities(
         wrapper.valueEntities.set(val, entity)
       },
     }) as any
-
-    keyEntities.value = collection.keyEntities
-    valueEntities.value = collection.valueEntities
   })
 
   return {
-    valueEntities,
-    keyEntities,
+    valueEntities: toRef(() => collection.value.valueEntities),
+    keyEntities: toRef(() => collection.value.keyEntities),
   }
 }

@@ -43,6 +43,21 @@ describe('slider accessibility', () => {
     expect(handles[1].attributes('aria-invalid')).toBe('true')
   })
 
+  it('takes one aria-invalid and aria-required for every handle', () => {
+    const wrapper = mount(Slider, {
+      props: {
+        range: true,
+        defaultValue: [20, 80],
+        ariaInvalid: [true, false],
+        ariaRequired: [false, true],
+      } as any,
+    })
+
+    const handles = wrapper.findAll('[role="slider"]')
+    expect(handles.map(handle => handle.attributes('aria-invalid'))).toEqual(['true', 'false'])
+    expect(handles.map(handle => handle.attributes('aria-required'))).toEqual(['false', 'true'])
+  })
+
   it('omits aria-invalid when not set', () => {
     const wrapper = mount(Slider)
 

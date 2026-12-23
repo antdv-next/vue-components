@@ -1,7 +1,7 @@
 import { mount } from '@vue/test-utils'
 import { describe, expect, it, vi } from 'vitest'
 import { defineComponent, h, nextTick, ref } from 'vue'
-import VirtualList from '../List'
+import VirtualList from '../List.vue'
 
 // Item heights are re-measured through the container-level ResizeObserver
 // (Filler `onInnerResize`), mirroring rc-virtual-list. There is intentionally no

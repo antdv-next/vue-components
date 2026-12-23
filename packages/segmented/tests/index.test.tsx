@@ -5,14 +5,14 @@ import Segmented from '../src'
 
 describe('segmented', () => {
   it('marks selected item text independently from the animated thumb', () => {
-    const wrapper = mount(<Segmented value="b" options={['a', 'b', 'c']} />)
+    const wrapper = mount(() => <Segmented value="b" options={['a', 'b', 'c']} />)
 
     expect(wrapper.findAll('.vc-segmented-item')[1].classes())
       .toContain('vc-segmented-item-selected-text')
   })
 
   it('should select the first option by default when no value/defaultValue is provided', () => {
-    const wrapper = mount(<Segmented options={['a', 'b', 'c']} />)
+    const wrapper = mount(() => <Segmented options={['a', 'b', 'c']} />)
     const inputs = wrapper.findAll('.vc-segmented-item-input')
     expect((inputs[0].element as HTMLInputElement).checked).toBe(true)
     expect((inputs[1].element as HTMLInputElement).checked).toBe(false)
@@ -20,14 +20,14 @@ describe('segmented', () => {
   })
 
   it('should select the first option by default with object options', () => {
-    const wrapper = mount(
+    const wrapper = mount(() => (
       <Segmented
         options={[
           { label: 'A', value: 'a' },
           { label: 'B', value: 'b' },
         ]}
-      />,
-    )
+      />
+    ))
     const inputs = wrapper.findAll('.vc-segmented-item-input')
     expect((inputs[0].element as HTMLInputElement).checked).toBe(true)
     expect((inputs[1].element as HTMLInputElement).checked).toBe(false)
@@ -35,13 +35,13 @@ describe('segmented', () => {
 
   it('should keep selected item when controlled value is not updated after click', async () => {
     const onChange = vitest.fn()
-    const wrapper = mount(
+    const wrapper = mount(() => (
       <Segmented
         value="a"
         options={['a', 'b', 'c']}
         onChange={onChange}
-      />,
-    )
+      />
+    ))
 
     const inputs = wrapper.findAll('.vc-segmented-item-input')
     const nextInput = inputs[1].element as HTMLInputElement
@@ -58,13 +58,13 @@ describe('segmented', () => {
 
   it('should keep selected item when controlled value is not updated after keyboard change', async () => {
     const onChange = vitest.fn()
-    const wrapper = mount(
+    const wrapper = mount(() => (
       <Segmented
         value="a"
         options={['a', 'b', 'c']}
         onChange={onChange}
-      />,
-    )
+      />
+    ))
 
     const inputs = wrapper.findAll('.vc-segmented-item-input')
     await inputs[0].trigger('keydown', { key: 'ArrowRight' })
@@ -78,7 +78,7 @@ describe('segmented', () => {
 
   it('should not select a disabled option when it is the only next item', async () => {
     const onChange = vitest.fn()
-    const wrapper = mount(
+    const wrapper = mount(() => (
       <Segmented
         options={[
           { label: 'Enabled', value: 'enabled' },
@@ -86,8 +86,8 @@ describe('segmented', () => {
         ]}
         defaultValue="enabled"
         onChange={onChange}
-      />,
-    )
+      />
+    ))
 
     const inputs = wrapper.findAll('.vc-segmented-item-input')
     await inputs[0].trigger('keydown', { key: 'ArrowRight' })

@@ -29,7 +29,8 @@ export interface PropOptions<T = any, D = T> {
   validator?: (value: unknown) => boolean
 }
 
-declare type VNodeChildAtom = Component | VNode | string | number | null | undefined | void | boolean
+// The function is a part of `Component` already, but the compiler of an SFC does not see it there
+declare type VNodeChildAtom = Component | (() => any) | VNode | string | number | null | undefined | void | boolean
 
 export type VueNode = VNodeChildAtom | VNodeChildAtom[] | VNode
 

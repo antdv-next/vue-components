@@ -1,5 +1,5 @@
-import type { InputNumberProps, InputNumberRef, ValueType } from './InputNumber'
-import InputNumber from './InputNumber'
+import type { InputNumberProps, InputNumberRef, ValueType } from './interface'
+import InputNumber from './InputNumber.vue'
 
 export type { InputNumberProps, InputNumberRef, ValueType }
 

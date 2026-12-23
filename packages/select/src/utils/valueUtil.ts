@@ -1,6 +1,5 @@
 import type { Key } from '@v-c/util/dist/type'
-import type { FlattenOptionData, RawValueType } from '../interface'
-import type { BaseOptionType, DefaultOptionType, FieldNames } from '../Select'
+import type { BaseOptionType, DefaultOptionType, FieldNames, FlattenOptionData, Mode, RawValueType } from '../interface'
 
 function getKey(data: BaseOptionType, index: number): Key {
   const { key } = data
@@ -18,6 +17,8 @@ function getKey(data: BaseOptionType, index: number): Key {
   }
   return `vc-index-key-${index}`
 }
+
+export const isMultiple = (mode: Mode) => mode === 'tags' || mode === 'multiple'
 
 export function isValidCount(value?: number) {
   return typeof value !== 'undefined' && !Number.isNaN(value)

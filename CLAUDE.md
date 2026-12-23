@@ -18,10 +18,12 @@ Core: `util`, `input`, `select`, `table`, `dialog`, `dropdown`, `menu`, `tooltip
 
 ```bash
 pnpm dev              # Start the playground (every packages/*/docs/**/*.stories.vue)
-pnpm test             # Run all Vitest tests (jsdom)
+pnpm test             # Run all Vitest tests (jsdom; `scripts/tests/transition` needs Google Chrome)
 pnpm test:u           # Update snapshots
 pnpm bench <package>  # Mount/update times in Chrome, both modes (needs perf/bench/cases/<package>.vue)
 pnpm lint             # ESLint check + fix (@antfu/eslint-config)
+pnpm lint:ci          # ESLint check; old errors are frozen in eslint-suppressions.json
+pnpm typecheck        # Type check, SFCs included
 ```
 
 ## Build
@@ -36,24 +38,28 @@ Build config shared via `scripts/vite.package.ts` → `definePackageConfig()`. E
 
 ### Virtual DOM + Vapor
 
-`checkbox`, `switch`, `progress`, `qrcode`, `resize-observer` and `portal` ship both from the same SFC, e.g. `@v-c/checkbox` (Vue 3) and `@v-c/checkbox/vapor` (Vue 3.6+, experimental). Declaring `./vapor` in a package's `exports` is what opts it in to the Vapor tests and the playground's Vapor pane. To add a package:
+Packages with a `./vapor` export ship both from the same SFC, e.g. `@v-c/checkbox` (Vue 3) and `@v-c/checkbox/vapor` (Vue 3.6+, experimental). Declaring `./vapor` in a package's `exports` is what opts it in to the Vapor tests and the playground's Vapor pane. To add a package:
 
 1. Turn its components into SFCs, without the `vapor` attribute. Keep injection keys and module state in `.ts` files: these are emitted once and shared by both outputs.
 2. Use `defineDualPackageConfig()` in `vite.config.ts`, `vite build && vite build --mode vapor` as the `build` script, and add the `./vapor` export.
 3. Every `@v-c/*` dependency with components needs its own `./vapor` first; the build fails otherwise.
-4. If one source cannot serve both, put `x.vapor.ts` next to `x.ts` with the same exports: Vapor uses it instead. The build only supports this in `util` so far, imported as `@v-c/util/dist/x`.
+4. If one source cannot serve both, put `x.vapor.ts` next to `x.ts` with the same exports: Vapor uses it instead. Those of `util` must be imported as `@v-c/util/dist/x`, never from its root.
+5. The Vapor build rejects vnode APIs (`h`, `defineComponent`, `filterEmpty`...) outside of `x.vapor.ts`, also in shared `.ts` files and behind deep imports, and names the file. Deep imports of other packages need the `.js` extension, unless their `exports` add it.
 
-The order of the remaining packages and the shared work to do first are in `docs/sfc-migration-plan.md`.
+What is left to do is in `docs/sfc-migration-plan.md`. Problems met so far, by symptom, with their causes and fixes, are in `docs/sfc-dev-notes.md`: look there first when something breaks in one mode only. What changed for users in each package (behaviour, Vapor limits, old bugs kept) is in `docs/sfc-changes.md`: update it with every change a user can notice.
 
-`tests/` runs in both modes. Put tests that need a plain Vapor app in `tests/vapor/` and mount them with `scripts/mount-vapor.ts`.
+Demos in `docs/` are SFCs that run in both modes: no TSX, no `h()`. Custom content is a small SFC in `docs/parts/`, passed with `createNode` of `@v-c/util/dist/createNode`. What Vapor cannot do, such as `<Column>` as children, goes into `<Variant title="..." vdom-only="reason">`, with what to write instead in its `#vapor` slot. One package has one `<name>.stories.vue`; do not make a separate page for a mode.
+
+`tests/` runs in both modes. Put tests that need a plain Vapor app in `tests/vapor/` and mount them with `scripts/mount-vapor.ts`. What `util` offers in both modes is tested in its `tests/dual/`.
 
 **Every package turned into SFCs must go through the performance checklist in `docs/sfc-performance.md` before it is committed** (search for the known slow patterns, measure both modes, record the numbers). The rules that matter most:
 
 - Render content passed as a prop (text, vnode, function) with `useRenderNode` of `@v-c/util`.
-- Get the root element of a slot with `SlotRoot` of `@v-c/util/dist/SlotRoot` instead of cloning its vnode.
+- Get the root element of a slot with `SlotRoot` of `@v-c/util/dist/SlotRoot` instead of cloning its vnode, and add props to it with `SlotTarget`.
+- Create the default node for a render function with `createNode`.
 - Never spread `props` or take `...rest` from it in anything that runs while rendering; list the forwarded keys. `toRaw(props)` does not help in Vapor.
 - Wrap objects built for `v-bind` in a `computed`, and read at least one key of `attrs` in it: the Virtual DOM does not track listing them.
-- Avoid `useMergedState` where one `shallowRef` and one `computed` do.
+- Use `useControlled` instead of `useMergedState`, unless it needs `postState`.
 
 ## Release
 
@@ -64,7 +70,7 @@ Each package versioned independently via `bumpp`. No monorepo-wide release.
 - Vue 3 Composition API + TSX (SFC for packages with a `./vapor` entry)
 - All packages peer-depend on `vue` and may depend on `@v-c/util`
 - TypeScript strict mode, ES2020 target
-- Path aliases: `@v-c/*` → `packages/*/src` (configured in tsconfig.json)
+- Path aliases: `@v-c/*` → `packages/*/src` (patterns in `tsconfig.base.json` and `vite.config.ts`, no need to register a package; only one whose `dist/*` files other packages import needs an entry in `paths`)
 - Function refs that resolve a component's exposed element MUST use `createElementRef` from `@v-c/util/dist/vnode` — never resolve eagerly in the callback (breaks on vue ≥3.5.39). See `docs/function-ref-element-resolve.md`
 
 ## Syncing react-component

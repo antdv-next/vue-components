@@ -1,7 +1,7 @@
 import { mount } from '@vue/test-utils'
 import { describe, expect, it, vi } from 'vitest'
 import { h, nextTick } from 'vue'
-import VirtualList from '../List'
+import VirtualList from '../List.vue'
 
 function genData(count: number) {
   return Array.from({ length: count }, (_, index) => ({ id: index, text: `Item ${index}` }))

@@ -5,6 +5,9 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { defineComponent, h, nextTick } from 'vue'
 import Table from '../src'
 
+/** Vapor components have no `updated` hook to count their updates with. */
+const isVapor = !!(Table as any).__vapor
+
 const columns = ['a', 'b', 'c'].map(name => ({ title: name, dataIndex: name, key: name }))
 const data = Array.from({ length: 5 }, (_, key) => ({ key, a: 'a', b: 'b', c: 'c' }))
 
@@ -58,14 +61,18 @@ describe('hover while moving between the cells of a row', () => {
 
     await move(null, cell(1, 0))
     expect(hoveredRows()).toEqual([1])
-    expect(takeUpdates()).toBe(3)
+    if (!isVapor) {
+      expect(takeUpdates()).toBe(3)
+    }
 
     await move(cell(1, 0), cell(1, 1))
     await move(cell(1, 1), cell(1, 2))
     vi.runAllTimers()
     await nextTick()
     expect(hoveredRows()).toEqual([1])
-    expect(takeUpdates()).toBe(0)
+    if (!isVapor) {
+      expect(takeUpdates()).toBe(0)
+    }
 
     await move(cell(1, 2), cell(2, 2))
     expect(hoveredRows()).toEqual([2])

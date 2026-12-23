@@ -4,7 +4,7 @@ import { mount } from '@vue/test-utils'
 import { afterEach, describe, expect, it, vi } from 'vitest'
 import { defineComponent, h, nextTick, ref } from 'vue'
 import { TableContextKey } from '../src/context/TableContext'
-import StickyScrollBar from '../src/stickyScrollBar'
+import StickyScrollBar from '../src/stickyScrollBar.vue'
 
 function setElementSize(element: HTMLElement, size: Partial<Pick<HTMLElement, 'clientHeight' | 'clientWidth' | 'offsetHeight' | 'scrollWidth'>>) {
   Object.entries(size).forEach(([key, value]) => {

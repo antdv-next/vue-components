@@ -1,11 +1,11 @@
 <script setup lang="ts">
-import type { VueNode } from '@v-c/util'
-import type { VNode } from 'vue'
+import createNode from '@v-c/util/dist/createNode'
 import moment from 'moment'
-import { h, ref } from 'vue'
+import { ref } from 'vue'
 import { Picker, RangePicker } from '../src'
 import momentGenerateConfig from '../src/generate/moment'
 import zhCN from '../src/locale/zh_CN'
+import PanelWithButton from './parts/PanelWithButton.vue'
 
 const defaultStartValue = moment('2019-09-03 05:02:03')
 const defaultEndValue = moment('2019-11-28 01:02:03')
@@ -16,21 +16,14 @@ const defaultValue: [typeof defaultStartValue, typeof defaultEndValue] = [
 
 const customizeNode = ref(false)
 
-function panelRender(node: VueNode) {
-  return h('div', {}, [
-    h(
-      'button',
-      {
-        type: 'button',
-        style: { display: 'block' },
-        onClick: () => {
-          customizeNode.value = !customizeNode.value
-        },
-      },
-      ['Change'],
-    ),
-    customizeNode.value ? h('span', {}, ['My Panel']) : node as VNode,
-  ])
+function toggle() {
+  customizeNode.value = !customizeNode.value
+}
+
+function panelRender(node: any) {
+  // Read here and not in the slot, so that Vapor runs this again and passes a new `node`
+  const slots = customizeNode.value ? undefined : { default: () => node }
+  return createNode(PanelWithButton, () => ({ onChange: toggle }), slots)
 }
 </script>
 

@@ -16,13 +16,13 @@ export type ListyStyles = Partial<
 >
 
 export interface GroupScrollToConfig {
-  groupKey: string
+  groupKey: Key
   align?: ScrollAlign
   offset?: number
 }
 
 export interface KeyScrollToConfig {
-  key: string
+  key: Key
   align?: ScrollAlign
   offset?: number
 }

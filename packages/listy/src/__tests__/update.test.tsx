@@ -1,7 +1,7 @@
 import { mount } from '@vue/test-utils'
 import { afterEach, describe, expect, it } from 'vitest'
 import { h, nextTick } from 'vue'
-import Listy from '../List'
+import Listy from '../List.vue'
 
 const group = { key: (item: any) => item.group, title: (key: string) => h('b', `group-${key}`) }
 

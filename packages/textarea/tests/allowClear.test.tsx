@@ -1,6 +1,6 @@
 import { mount } from '@vue/test-utils'
 import { describe, expect, it, vi } from 'vitest'
-import TextArea from '../src/TextArea'
+import TextArea from '../src'
 
 describe('textArea allowClear', () => {
   it('applies allowClear tabIndex to the clear button while keeping mouse clear', async () => {
@@ -22,6 +22,16 @@ describe('textArea allowClear', () => {
     expect((textarea.element as HTMLTextAreaElement).value).toBe('')
     expect(onClear).toHaveBeenCalledTimes(1)
     expect(document.activeElement).toBe(textarea.element)
+    wrapper.unmount()
+  })
+
+  it('clears a text that the state does not have', async () => {
+    const wrapper = mount(TextArea, { props: { allowClear: true }, attachTo: document.body })
+    const textarea = wrapper.find('textarea').element as HTMLTextAreaElement
+    // By a script, or while a text is composed
+    textarea.value = 'text'
+    await wrapper.find('button').trigger('click')
+    expect(textarea.value).toBe('')
     wrapper.unmount()
   })
 

@@ -1,6 +1,7 @@
 import { mount } from '@vue/test-utils'
 import { afterEach, describe, expect, it, vi } from 'vitest'
 import InputNumber from '../src'
+import StepHandler from '../src/StepHandler.vue'
 
 describe('input-number step', () => {
   afterEach(() => {
@@ -39,5 +40,15 @@ describe('input-number step', () => {
     await wrapper.find('input').trigger('keydown', { key: 'ArrowUp' })
     expect(onStep).toHaveBeenCalledTimes(1)
     expect(onStep.mock.calls[0]![0]).toBe(2)
+  })
+
+  // It can be imported on its own, from `dist/StepHandler`
+  it('passes attributes on to the element of a handler', async () => {
+    const onClick = vi.fn()
+    const wrapper = mount(() => <StepHandler prefixCls="p" action="up" onStep={() => {}} class="own" data-id="1" {...{ onClick }} />)
+    expect(wrapper.element.className).toBe('p-action p-action-up own')
+    expect(wrapper.attributes('data-id')).toBe('1')
+    await wrapper.trigger('click')
+    expect(onClick).toHaveBeenCalledTimes(1)
   })
 })

@@ -1,4 +1,4 @@
-import type { DrawerProps } from './Drawer'
+import type { DrawerProps } from './inter'
 import canUseDom from '@v-c/util/dist/Dom/canUseDom'
 import warning from '@v-c/util/dist/warning'
 

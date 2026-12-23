@@ -1,5 +1,5 @@
-import Collapse from './Collapse'
-import Panel from './Panel'
+import Collapse from './Collapse.vue'
+import Panel from './Panel.vue'
 
 export type { CollapsePanelProps, CollapseProps, ItemType } from './interface'
 

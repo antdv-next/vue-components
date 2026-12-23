@@ -1,7 +1,6 @@
 import type { VueNode } from '@v-c/util/dist/type'
 import type { Ref, ShallowRef } from 'vue'
-import type { RawValueType } from '../interface'
-import type { DefaultOptionType, FieldNames } from '../Select'
+import type { DefaultOptionType, FieldNames, RawValueType } from '../interface'
 import { computed } from 'vue'
 
 export interface OptionsResult<OptionType> {

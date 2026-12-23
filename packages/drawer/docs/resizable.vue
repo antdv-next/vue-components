@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import type { Placement } from '../src/Drawer'
+import type { Placement } from '../src/inter'
 import { computed, ref } from 'vue'
 import Drawer from '../src'
 import motionProps from './assets/motion'

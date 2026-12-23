@@ -1,8 +1,8 @@
 import { mount } from '@vue/test-utils'
 import { describe, expect, it, vi } from 'vitest'
 import { defineComponent, h, nextTick } from 'vue'
-import Menu, { Item as MenuItem, SubMenu } from '../src'
-import Icon from '../src/Icon'
+import Icon from '../src/Icon.vue'
+import Menu, { MenuItem, SubMenu } from './util'
 
 describe('icon', () => {
   it('should re-render when render props change', async () => {

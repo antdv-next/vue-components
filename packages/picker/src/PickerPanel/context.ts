@@ -1,7 +1,9 @@
 import type { InjectionKey, Ref } from 'vue'
 import type { FilledPanelClassNames, FilledPanelStyles } from '../hooks/useSemantic'
 import type { PanelMode, SharedPanelProps } from '../interface'
-import { inject, provide } from 'vue'
+import { inject, provide, shallowRef } from 'vue'
+import useStableDate from '../hooks/useStableDate'
+import { isSameDate } from '../utils/dateUtil'
 
 export interface SharedPanelContextProps {
   classNames: FilledPanelClassNames
@@ -49,6 +51,26 @@ export interface PanelContextProps<DateType extends object = any>
   styles: FilledPanelStyles
 }
 
+const sharedKeys = [
+  'values',
+  'pickerValue',
+  'prefixCls',
+  'disabledDate',
+  'minDate',
+  'maxDate',
+  'cellRender',
+  'hoverValue',
+  'hoverRangeValue',
+  'onHover',
+  'locale',
+  'generateConfig',
+  'onSelect',
+  'prevIcon',
+  'nextIcon',
+  'superPrevIcon',
+  'superNextIcon',
+] as const
+
 const PanelContextKey: InjectionKey<Ref<PanelContextProps>> = Symbol('PanelContext')
 
 export function providePanelContext<DateType extends object = any>(context: Ref<PanelContextProps<DateType>>) {
@@ -59,62 +81,35 @@ export function usePanelContext<DateType extends object = any>() {
   return inject(PanelContextKey, null as any) as Ref<PanelContextProps<DateType>> | null
 }
 
+/**
+ * What a panel shares with its header and body. It is one object whose getters read the props,
+ * so that each of them follows only what it uses: in Vapor hovering a cell must not run
+ * `cellRender` again.
+ */
 export function useInfo<DateType extends object = any>(
   props: SharedPanelProps<DateType>,
-  panelType: PanelMode,
-  sharedContext?: Ref<SharedPanelContextProps> | null,
-): [sharedProps: PanelContextProps<DateType>, now: DateType] {
-  const ctx = sharedContext ?? useSharedPanelContext()
-  const classNames = ctx?.value.classNames
-  const styles = ctx?.value.styles
+  getPanelType: () => PanelMode,
+): Ref<PanelContextProps<DateType>> {
+  const sharedContext = useSharedPanelContext()
 
-  const {
-    prefixCls,
-    generateConfig,
-    locale,
-    disabledDate,
-    minDate,
-    maxDate,
-    cellRender,
-    hoverValue,
-    hoverRangeValue,
-    onHover,
-    values,
-    pickerValue,
-    onSelect,
-    prevIcon,
-    nextIcon,
-    superPrevIcon,
-    superNextIcon,
-  } = props
+  // As fresh as the last change of the panel
+  const now = useStableDate(props, (generateConfig) => {
+    void [props.values, props.pickerValue, props.hoverValue, props.hoverRangeValue]
+    return generateConfig.getNow()
+  }, isSameDate)
 
-  const now = generateConfig!.getNow()
+  const info = {
+    get now() { return now.value },
+    get panelType() { return getPanelType() },
+    get classNames() { return sharedContext?.value.classNames },
+    get styles() { return sharedContext?.value.styles },
+  } as PanelContextProps<DateType>
 
-  const info: PanelContextProps<DateType> = {
-    now,
-    values,
-    pickerValue,
-    prefixCls,
-    classNames: classNames!,
-    styles: styles!,
-    disabledDate,
-    minDate,
-    maxDate,
-    cellRender,
-    hoverValue,
-    hoverRangeValue,
-    onHover,
-    locale,
-    generateConfig,
-    onSelect,
-    panelType,
-    prevIcon,
-    nextIcon,
-    superPrevIcon,
-    superNextIcon,
-  }
+  sharedKeys.forEach((key) => {
+    Object.defineProperty(info, key, { enumerable: true, get: () => props[key] })
+  })
 
-  return [info, now]
+  return shallowRef(info)
 }
 
 export interface PickerHackContextProps {

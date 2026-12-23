@@ -5,6 +5,9 @@ import { describe, expect, it } from 'vitest'
 import { h, nextTick, ref } from 'vue'
 import Table, { VirtualTable } from '../src'
 
+/** Vapor components have no `renderTracked` hook. */
+const isVapor = !!(Table as any).__vapor
+
 const ROW_COUNT = 5
 
 function makeColumns(count: number): any[] {
@@ -45,7 +48,7 @@ function countRowDependencies(columnCount: number) {
 }
 
 describe('dependencies of a body row', () => {
-  it('does not subscribe to every field of every column', () => {
+  it.skipIf(isVapor)('does not subscribe to every field of every column', () => {
     const perColumn = (countRowDependencies(20) - countRowDependencies(10)) / 10
     // Just the `dataIndex` of `cellColumns`
     expect(perColumn).toBe(1)

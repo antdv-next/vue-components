@@ -1,4 +1,4 @@
-import Listy from './List'
+import Listy from './List.vue'
 
 export type {
   ListyClassNames,

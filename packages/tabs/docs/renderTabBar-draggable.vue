@@ -2,7 +2,7 @@
 import type { TabsProps } from '../src'
 import { computed, ref } from 'vue'
 import Tabs from '../src'
-import { useRenderTabBar } from './renderTabbar.vue'
+import { useRenderTabBar } from './parts/useRenderTabBar'
 import '../assets/index.less'
 
 const baseItems: NonNullable<TabsProps['items']> = [

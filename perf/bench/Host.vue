@@ -13,6 +13,9 @@ async function time(change: (i: number) => void, times = 1) {
   for (let i = 0; i < times; i++) {
     change(i)
     await nextTick()
+    // Some work is put off to a later microtask, like the alignment of a popup
+    for (let j = 0; j < 8; j++)
+      await null
     // eslint-disable-next-line ts/no-unused-expressions
     document.body.offsetHeight
   }

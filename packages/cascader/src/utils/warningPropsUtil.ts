@@ -1,4 +1,4 @@
-import type { DefaultOptionType, FieldNames } from '../Cascader'
+import type { DefaultOptionType, FieldNames } from '../interface'
 import { warning } from '@v-c/util'
 
 // value in Cascader options should not be null

@@ -1,18 +1,20 @@
 <script setup lang="ts">
-import type { TabsProps } from './interface'
+import type { RenderTabBar, TabsProps } from './interface'
 import { clsx } from '@v-c/util'
-import useMergedState from '@v-c/util/dist/hooks/useMergedState'
+import useControlled from '@v-c/util/dist/hooks/useControlled'
+import useSlotSource from '@v-c/util/dist/hooks/useSlotSource'
 import isMobile from '@v-c/util/dist/isMobile'
-import omit from '@v-c/util/dist/omit'
-import { computed, getCurrentInstance, nextTick, onMounted, ref, toRefs, watch } from 'vue'
+import { computed, getCurrentInstance, nextTick, onMounted, ref, shallowRef, watch } from 'vue'
 import useAnimateConfig from './hooks/useAnimateConfig'
 import { provideTabContext } from './TabContext'
+import TabNavList from './TabNavList/index.vue'
 import TabNavListWrapper from './TabNavList/Wrapper.vue'
 import TabPanelList from './TabPanelList/index.vue'
 import { canGenerateIdInSetup, getUUid, setUUid } from './utils'
 
 defineOptions({
   name: 'Tabs',
+  inheritAttrs: false,
 })
 
 const props = withDefaults(defineProps<TabsProps>(), {
@@ -21,46 +23,16 @@ const props = withDefaults(defineProps<TabsProps>(), {
   animated: undefined,
   destroyOnHidden: undefined,
 })
+const slots = defineSlots<{
+  /** `renderTabBar` for a template: `<component :is="TabNavListComponent" v-bind="props" />` is the default tab bar. */
+  renderTabBar?: (info: { props: Record<string, any>, TabNavListComponent: any }) => any
+}>()
 
-const { id, items, direction, defaultActiveKey, tabPosition, editable, locale, tabBarGutter, more, animated, styles, prefixCls, className, activeKey, tabBarStyle, tabBarExtraContent, destroyOnHidden, renderTabBar, onChange, onTabClick, onTabScroll, getPopupContainer, popupClassName, indicator, scrollPosition, classNames: tabsClassNames } = toRefs(props)
+const tabs = computed(() => (props.items || []).filter(item => item && typeof item === 'object' && 'key' in item))
 
-const restProps = computed(() => {
-  return omit(props, [
-    'id',
-    'prefixCls',
-    'className',
-    'items',
-    'direction',
-    'activeKey',
-    'defaultActiveKey',
-    'editable',
-    'animated',
-    'tabPosition',
-    'tabBarGutter',
-    'tabBarStyle',
-    'tabBarExtraContent',
-    'locale',
-    'more',
-    'destroyOnHidden',
-    'renderTabBar',
-    'onChange',
-    'onTabClick',
-    'onTabScroll',
-    'getPopupContainer',
-    'popupClassName',
-    'indicator',
-    'scrollPosition',
-    'classNames',
-    'styles',
-  ])
-})
+const rtl = computed(() => props.direction === 'rtl')
 
-const tabs = computed(() => (items.value || []).filter(item => item && typeof item === 'object' && 'key' in item))
-
-const rtl = computed(() => direction.value === 'rtl')
-
-// FIXME:
-const mergedAnimated = computed(() => useAnimateConfig(animated.value))
+const mergedAnimated = computed(() => useAnimateConfig(props.animated))
 // ======================== Mobile ========================
 const mobile = ref(false)
 onMounted(() => {
@@ -68,11 +40,10 @@ onMounted(() => {
 })
 
 // ====================== Active Key ======================
-const defaultKey = computed(() => defaultActiveKey.value ?? tabs.value[0]?.key)
-const [mergedActiveKey, setMergedActiveKey] = useMergedState('', {
-  defaultValue: activeKey.value ?? defaultKey.value,
-  value: activeKey,
-})
+const [mergedActiveKey, setMergedActiveKey] = useControlled(
+  () => props.activeKey,
+  props.activeKey ?? props.defaultActiveKey ?? tabs.value[0]?.key ?? '',
+)
 
 const activeIndex = ref(tabs.value.findIndex(item => item.key === mergedActiveKey.value))
 
@@ -98,62 +69,40 @@ function generateId() {
 
 // All tabs and panels render again when the id changes, so generate it before the first render.
 // Only a server-rendered app needs it async, to avoid ssr mapping failed.
-const [mergedId, setMergedId] = useMergedState(canGenerateIdInSetup(getCurrentInstance()) ? generateId() : null, {
-  // @ts-expect-error: `toRef`
-  value: id.value,
-})
+const mergedId = shallowRef(canGenerateIdInSetup(getCurrentInstance()) ? generateId() : null)
 
 onMounted(() => {
-  if (!mergedId.value) {
-    setMergedId(generateId())
-  }
+  mergedId.value ??= generateId()
 })
 
 // ======================== Events ========================
 function onInternalTabClick(key: string, e: MouseEvent | KeyboardEvent) {
-  onTabClick.value?.(key, e)
+  props.onTabClick?.(key, e)
   const isActiveChanged = key !== mergedActiveKey.value
   setMergedActiveKey(key)
   if (isActiveChanged) {
-    onChange.value?.(key)
+    props.onChange?.(key)
   }
 }
 
 // ======================== Render ========================
-const sharedProps = computed(() => ({
-  id: mergedId.value as string,
-  activeKey: mergedActiveKey.value as string,
-  animated: mergedAnimated.value,
-  tabPosition: tabPosition.value,
-  rtl: rtl.value,
-  mobile: mobile.value,
-}))
+const renderTabBarSource = useSlotSource(slots, 'renderTabBar')
 
-const tabNavBarProps = computed(() => {
-  return {
-    ...sharedProps.value,
-    editable: editable.value,
-    locale: locale.value,
-    more: more.value,
-    tabBarGutter: tabBarGutter.value,
-    onTabClick: onInternalTabClick,
-    onTabScroll: onTabScroll.value,
-    extra: tabBarExtraContent.value,
-    style: tabBarStyle.value!,
-    getPopupContainer: getPopupContainer.value,
-    popupClassName: clsx([popupClassName.value, tabsClassNames.value?.popup]),
-    indicator: indicator.value,
-    scrollPosition: scrollPosition.value,
-    styles: styles.value,
-    classNames: tabsClassNames.value,
-  }
+/** The slot as a function, which is another one once the slot is. */
+const mergedRenderTabBar = computed<RenderTabBar | undefined>(() => {
+  void renderTabBarSource.value
+  if (props.renderTabBar || !slots.renderTabBar)
+    return props.renderTabBar
+  return (tabBarProps, TabNavListComponent) => slots.renderTabBar!({ props: tabBarProps, TabNavListComponent })
 })
 
 const memoizedValue = computed(() => {
-  return { tabs: tabs.value, prefixCls: prefixCls.value }
+  return { tabs: tabs.value, prefixCls: props.prefixCls }
 })
 
 provideTabContext(memoizedValue)
+
+// `rtl` and `mobile` are no props of TabPanelList, but attributes of its element
 </script>
 
 <template>
@@ -169,19 +118,44 @@ provideTabContext(memoizedValue)
       },
       className,
     ]"
-    v-bind="restProps"
+    :style="style"
+    v-bind="$attrs"
   >
-    <TabNavListWrapper
-      v-bind="tabNavBarProps"
-      :render-tab-bar="renderTabBar!"
+    <component
+      :is="mergedRenderTabBar ? TabNavListWrapper : TabNavList"
+      :id="mergedId"
+      :active-key="mergedActiveKey!"
+      :animated="mergedAnimated"
+      :tab-position="tabPosition"
+      :rtl="rtl"
+      :mobile="mobile"
+      :editable="editable"
+      :locale="locale"
+      :more="more"
+      :tab-bar-gutter="tabBarGutter"
+      :on-tab-click="onInternalTabClick"
+      :on-tab-scroll="onTabScroll"
+      :extra="tabBarExtraContent"
+      :style="tabBarStyle"
+      :get-popup-container="getPopupContainer"
+      :popup-class-name="clsx(popupClassName, classNames?.popup)"
+      :indicator="indicator"
+      :scroll-position="scrollPosition"
+      :styles="styles"
+      :class-names="classNames"
+      :render-tab-bar="mergedRenderTabBar"
     />
     <TabPanelList
+      :id="mergedId"
+      :active-key="mergedActiveKey!"
       :destroy-on-hidden="destroyOnHidden"
-      v-bind="sharedProps"
+      :tab-position="tabPosition"
+      :rtl="rtl"
+      :mobile="mobile"
       :body-style="styles?.body"
-      :body-class-name="tabsClassNames?.body"
+      :body-class-name="classNames?.body"
       :content-style="styles?.content"
-      :content-class-name="tabsClassNames?.content"
+      :content-class-name="classNames?.content"
       :animated="mergedAnimated"
     />
   </div>

@@ -239,6 +239,28 @@ describe('color-picker accessibility', () => {
     expect(onChangeComplete).toHaveBeenCalledTimes(1)
   })
 
+  // The browser moves the input by itself, which a controlled value has to undo
+  it('puts the input back when the parent keeps its value', async () => {
+    const { byLabel } = setup(() => <ColorPicker value={defaultColor} />)
+    const hue = byLabel('Hue')[0]!
+    const before = hue.value
+    expect(before).not.toBe('0')
+    await key(hue, 'keydown', 'Home')
+    await setRangeValue(hue, '0')
+    await key(hue, 'keyup', 'Home')
+    expect(hue.value).toBe(before)
+  })
+
+  it('puts the input back when the parent answers with an equal color', async () => {
+    const value = ref(generateColor(defaultColor))
+    const { byLabel } = setup(() => (
+      <ColorPicker value={value.value} onChange={() => value.value = generateColor(defaultColor)} />
+    ))
+    const alpha = byLabel('Alpha')[0]!
+    await setRangeValue(alpha, '0')
+    expect(alpha.value).toBe('100')
+  })
+
   it('completes the interaction when focus leaves mid-press', async () => {
     const onChangeComplete = vi.fn()
     const { byLabel } = setup(() => <Controlled onChangeComplete={onChangeComplete} />)

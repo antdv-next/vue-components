@@ -11,6 +11,11 @@
 
     /* Bundler mode */
     "moduleResolution": "bundler",
+    "paths": {
+      "@v-c/*": ["./packages/*/src"],
+      "@v-c/tree/dist/*": ["./packages/tree/src/*"],
+      "@v-c/util/dist/*": ["./packages/util/src/*"]
+    },
     "resolveJsonModule": true,
     "types": ["node"],
     "allowImportingTsExtensions": true,

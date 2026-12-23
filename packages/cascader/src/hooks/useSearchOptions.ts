@@ -1,6 +1,7 @@
 import type { ComputedRef, Ref } from 'vue'
-import type { DefaultOptionType, InternalFieldNames, SearchConfig } from '../Cascader'
+import type { DefaultOptionType, InternalFieldNames, SearchConfig } from '../interface'
 import { computed } from 'vue'
+import useRenderLabel from './useRenderLabel'
 
 export const SEARCH_MARK = '__vc_cascader_search_mark__'
 
@@ -11,6 +12,8 @@ const defaultRender: SearchConfig['render'] = (_inputValue, path, _prefixCls, fi
   path.map(opt => opt[fieldNames.label as string]).join(' / ')
 
 function useSearchOptions(search: Ref<string>, options: Ref<DefaultOptionType[]>, fieldNames: Ref<InternalFieldNames>, prefixCls: Ref<string>, config: Ref<SearchConfig>, enableHalfPath?: Ref<boolean>): ComputedRef<DefaultOptionType[]> {
+  const renderLabel = useRenderLabel()
+
   return computed(() => {
     const mergedSearch = search.value
     const mergedOptions = options.value
@@ -51,12 +54,12 @@ function useSearchOptions(search: Ref<string>, options: Ref<DefaultOptionType[]>
             filteredOptions.push({
               ...option,
               disabled: mergedDisabled,
-              [mergedFieldNames.label as 'label']: render?.(
+              [mergedFieldNames.label as 'label']: renderLabel(() => render?.(
                 mergedSearch,
                 connectedPathOptions,
                 mergedPrefixCls,
                 mergedFieldNames,
-              ),
+              )),
               [SEARCH_MARK]: connectedPathOptions,
               [mergedFieldNames.children]: undefined,
             })

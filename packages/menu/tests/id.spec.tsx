@@ -1,7 +1,7 @@
 import { mount } from '@vue/test-utils'
 import { beforeEach, describe, expect, it, vi } from 'vitest'
 import { h } from 'vue'
-import Menu, { Item as MenuItem, SubMenu } from '../src'
+import Menu, { MenuItem, SubMenu } from './util'
 
 let id = 0
 

@@ -5,7 +5,7 @@ import type {
   InternalFieldNames,
   LegacyKey,
   SingleValueType,
-} from '../Cascader'
+} from '../interface'
 import KeyCode from '@v-c/util/dist/KeyCode'
 import { SEARCH_MARK } from '../hooks/useSearchOptions'
 import { getFullPathKeys, toPathKey } from '../utils/commonUtil'

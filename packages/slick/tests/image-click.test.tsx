@@ -3,7 +3,10 @@ import { describe, expect, it, vi } from 'vitest'
 import { nextTick, ref } from 'vue'
 import Slider from '../src'
 
-describe('slick image click', () => {
+// Vapor needs `items`, see `items.test.tsx`
+const isVapor = !!(Slider as any).__vapor
+
+describe.skipIf(isVapor)('slick image click', () => {
   it('focuses the parent of an image once, however often the slider was updated', async () => {
     const tick = ref(0)
     const wrapper = mount(() => (

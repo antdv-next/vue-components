@@ -1,5 +1,5 @@
-import type { DrawerProps } from './Drawer'
-import Drawer from './Drawer'
+import type { DrawerProps } from './inter'
+import Drawer from './Drawer.vue'
 
 export type { DrawerProps }
 

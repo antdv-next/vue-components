@@ -2,7 +2,7 @@
 import type { CSSProperties } from 'vue'
 import Slider from '@v-c/slider'
 import { ref } from 'vue'
-import TooltipSlider from './TooltipSlider'
+import TooltipSlider from './parts/TooltipSlider.vue'
 
 const style: CSSProperties = {
   width: '600px',
@@ -88,11 +88,7 @@ const data4 = ref(30)
 
 const data5 = ref(50)
 const data6 = ref(30)
-const data7 = ref(30)
-const data8 = ref(30)
 const data9 = ref(50)
-const data10 = ref(null)
-const data11 = ref(null)
 const data12 = ref(20)
 const data13 = ref(0)
 

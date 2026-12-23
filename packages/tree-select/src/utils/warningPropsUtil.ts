@@ -1,4 +1,4 @@
-import type { TreeSelectProps } from '../TreeSelect'
+import type { TreeSelectProps } from '../interface'
 import warning from '@v-c/util/dist/warning'
 import { toArray } from './valueUtil'
 

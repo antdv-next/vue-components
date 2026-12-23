@@ -1,18 +1,20 @@
-<script setup>
-import { ref } from 'vue'
+<script setup lang="ts">
+import { ref, watch } from 'vue'
 import Slider from '../src'
 
 const disabled = ref(false)
 const range = ref(false)
 const reverse = ref(false)
 const vertical = ref(false)
-const data = ref()
+const data = ref<number | number[]>()
 
-function handleSliderChange(nextValues) {
+watch(range, isRange => data.value = isRange ? [0.2, 0.81] : 0.81)
+
+function handleSliderChange(nextValues: number | number[]) {
   console.log('Change:', nextValues)
 }
 
-function handleSliderChangeComplete(v) {
+function handleSliderChangeComplete(v: number | number[]) {
   console.log('AfterChange:', v)
 }
 </script>
@@ -42,6 +44,7 @@ function handleSliderChangeComplete(v) {
       <Slider
         v-model:value="data"
         :disabled="disabled"
+        :range="range"
         :step="0.01"
         :default-value="0.81"
         :min="0"

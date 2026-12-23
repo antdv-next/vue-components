@@ -21,7 +21,7 @@ function setOpen(value: boolean) {
     </div>
     <Drawer
       width="20vw"
-      :get-container="() => containerRef?.value"
+      :get-container="() => containerRef!"
       :open="open"
       v-bind="motionProps"
       @close="() => setOpen(false)"

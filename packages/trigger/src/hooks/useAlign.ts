@@ -1,10 +1,10 @@
 import type { Ref } from 'vue'
-import type { TriggerProps } from '../index.tsx'
 import type {
   AlignPointLeftRight,
   AlignPointTopBottom,
   AlignType,
   OffsetType,
+  TriggerProps,
 } from '../interface'
 import { isDOM } from '@v-c/util/dist/Dom/findDOMNode'
 import isVisible from '@v-c/util/dist/Dom/isVisible'
@@ -218,6 +218,8 @@ export default function useAlign(
     scaleX: 1,
     scaleY: 1,
     align: builtinPlacements.value[placement.value] || {},
+    /** Goes up with each align that has to render the popup. */
+    renewCount: 0,
   })
 
   const alignCountRef = shallowRef(0)
@@ -961,6 +963,7 @@ export default function useAlign(
       if (renewAlign || onPopupAlign || !lastAlign || !isSameAlign(lastAlign, nextAlignInfo)) {
         lastAlign = nextAlignInfo
       }
+      const renewCount = offsetInfo.renewCount + Number(renewAlign)
       renewAlign = false
       // Divide by scale (same as React version)
       const nextOffsetInfo = {
@@ -974,6 +977,7 @@ export default function useAlign(
         scaleX,
         scaleY,
         align: lastAlign,
+        renewCount,
       }
       Object.assign(offsetInfo, nextOffsetInfo)
       // The offsets reach the popup's style in the render this schedules
@@ -983,16 +987,21 @@ export default function useAlign(
   // 给onAlign添加一个requestAnimationFrame的效果，合并多次调用
   const onAlign = _onAlign
 
+  let measureAlign = false
+
   /** `renew` renders the popup even when the alignment stays the same */
   const triggerAlign = (cache?: boolean, renew?: boolean) => {
     renewAlign ||= !!renew
+    measureAlign ||= !cache
     alignCountRef.value += 1
     const id = alignCountRef.value
 
     // Merge all align requirement into one frame
     Promise.resolve().then(() => {
       if (alignCountRef.value === id) {
-        onAlign(cache)
+        // Nothing would be aligned if the last one asks for a cache that the others were to fill
+        onAlign(cache && !(measureAlign && !cacheTargetRect))
+        measureAlign = false
       }
     })
   }
@@ -1030,7 +1039,7 @@ export default function useAlign(
     },
   )
 
-  const { ready, offsetX, offsetR, offsetY, offsetB, align, arrowY, arrowX, scaleY, scaleX } = toRefs(offsetInfo)
+  const { ready, offsetX, offsetR, offsetY, offsetB, align, arrowY, arrowX, scaleY, scaleX, renewCount } = toRefs(offsetInfo)
   return [
     ready,
     offsetX,
@@ -1043,5 +1052,6 @@ export default function useAlign(
     scaleY,
     align,
     triggerAlign,
+    renewCount,
   ] as const
 }

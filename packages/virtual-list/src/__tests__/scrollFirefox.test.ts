@@ -6,7 +6,7 @@ vi.mock('../utils/isFirefox', () => ({
   default: true,
 }))
 
-import VirtualList from '../List'
+import VirtualList from '../List.vue'
 
 function genData(count: number) {
   return Array.from({ length: count }, (_, index) => ({ id: index, text: `Item ${index}` }))

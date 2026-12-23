@@ -1,10 +1,13 @@
 <script setup lang="ts">
 import type { Moment } from 'moment'
+import createNode from '@v-c/util/dist/createNode'
 import moment from 'moment'
-import { cloneVNode, computed, h, ref } from 'vue'
+import { computed, ref } from 'vue'
 import { Picker, RangePicker } from '../src'
 import momentGenerateConfig from '../src/generate/moment'
 import zhCN from '../src/locale/zh_CN'
+import ColorCell from './parts/ColorCell.vue'
+import OrangeCell from './parts/OrangeCell.vue'
 
 const defaultValue = moment('2019-11-28 01:02:03')
 const defaultStartValue = moment('2019-09-03 05:02:03')
@@ -20,11 +23,7 @@ const rangeValue = ref<[Moment | null, Moment | null] | null>([
   defaultEndValue,
 ])
 
-function onSelect(newValue: Moment) {
-  console.log('Select:', newValue)
-}
-
-function onChange(newValue: Moment | null, formatString?: string) {
+function onChange(newValue: Moment | null, formatString?: string | string[]) {
   console.log('Change:', newValue, formatString)
   value.value = newValue
 }
@@ -33,7 +32,6 @@ const sharedProps = computed(() => {
   return {
     generateConfig: momentGenerateConfig,
     value: value.value,
-    onSelect,
     onChange,
     presets: [
       {
@@ -57,23 +55,20 @@ const rangeSharedProps = computed(() => {
   }
 })
 
-function renderOrange(content: string | number, info: any, extraProps: Record<string, any> = {}) {
-  return cloneVNode(
-    info.originNode,
-    extraProps,
-    [h('div', { style: { background: 'orange' } }, content)],
-  )
+// The cell is made again with an orange box inside, since `originNode` cannot be cloned in Vapor
+function renderOrange(content: string | number, info: any, className?: string) {
+  return createNode(OrangeCell, () => ({
+    class: [`${info.prefixCls}${info.type === 'time' ? '-time-panel' : ''}-cell-inner`, className],
+    text: content,
+  }))
 }
 
 function rangeCellRender(current: Moment | number | string, info: any) {
-  return h(
-    'div',
-    {
-      title: info.type,
-      style: { background: info.type === 'time' ? 'green' : 'yellow' },
-    },
-    info.type === 'time' ? (current as number | string) : (current as Moment).get('date'),
-  )
+  return createNode(ColorCell, () => ({
+    title: info.type,
+    background: info.type === 'time' ? 'green' : 'yellow',
+    text: info.type === 'time' ? (current as number | string) : (current as Moment).get('date'),
+  }))
 }
 </script>
 
@@ -91,9 +86,7 @@ function rangeCellRender(current: Moment | number | string, info: any) {
         <Picker
           v-bind="sharedProps"
           :locale="zhCN"
-          :cell-render="(current, info) => renderOrange(current.get('date'), info, {
-            class: [info.originNode.props?.class, 'testWrapper'],
-          })"
+          :cell-render="(current, info) => renderOrange(current.get('date'), info, 'testWrapper')"
         />
         <Picker
           v-bind="sharedProps"

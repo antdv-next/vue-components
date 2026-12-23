@@ -1,7 +1,7 @@
 import { mount } from '@vue/test-utils'
 import { describe, expect, it } from 'vitest'
 import { h } from 'vue'
-import VirtualList from '../List'
+import VirtualList from '../List.vue'
 
 describe('virtualList', () => {
   it('should render basic list', () => {

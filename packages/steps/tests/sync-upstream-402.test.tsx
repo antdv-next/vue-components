@@ -12,14 +12,13 @@ describe('keyboard on nested focusable content', () => {
 
   it('leaves Enter / Space untouched when they come from a nested input', () => {
     const onChange = vi.fn()
-    const wrapper = mount(
+    const wrapper = mount(() => (
       <Steps
         current={0}
         onChange={onChange}
         items={[{ title: 'A' }, { title: 'B', content: <input class="nested-input" /> }]}
-      />,
-      { attachTo: document.body },
-    )
+      />
+    ), { attachTo: document.body })
     const input = wrapper.find('.nested-input').element
     const space = keydown(input, ' ')
     const enter = keydown(input, 'Enter')
@@ -32,7 +31,7 @@ describe('keyboard on nested focusable content', () => {
   it('still activates the step when the key is pressed on the step itself', () => {
     const onChange = vi.fn()
     const wrapper = mount(
-      <Steps current={0} onChange={onChange} items={[{ title: 'A' }, { title: 'B' }]} />,
+      () => <Steps current={0} onChange={onChange} items={[{ title: 'A' }, { title: 'B' }]} />,
       { attachTo: document.body },
     )
     const step = wrapper.findAll('[role="button"]')[1].element

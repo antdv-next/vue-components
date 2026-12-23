@@ -3,6 +3,8 @@ import { afterEach, describe, expect, it, vi } from 'vitest'
 import { defineComponent, h, nextTick, shallowRef } from 'vue'
 import Trigger from '../src'
 
+const isVapor = !!(Trigger as any).__vapor
+
 const Target = defineComponent({
   setup(_, { expose }) {
     const root = shallowRef<HTMLElement>()
@@ -12,7 +14,9 @@ const Target = defineComponent({
 })
 
 describe('trigger render count', () => {
-  it.each([['an element', 'button'], ['a component', Target]])('renders once on mount around %s', async (_, target) => {
+  // The slots of a wrapper without a parent component render twice in any Vapor
+  // component, so the test below has a parent
+  it.runIf(!isVapor).each([['an element', 'button'], ['a component', Target]])('renders once on mount around %s', async (_, target) => {
     const child = vi.fn(() => h(target as any))
     const wrapper = mount(Trigger as any, { props: { popup: 'popup', action: ['click'] }, slots: { default: child } })
     await nextTick()
@@ -22,6 +26,15 @@ describe('trigger render count', () => {
     await wrapper.find('button').trigger('click')
     await nextTick()
     expect(document.body.textContent).toContain('popup')
+    wrapper.unmount()
+  })
+
+  it.each([['an element', 'button'], ['a component', Target]])('renders %s once in a parent', async (_, target) => {
+    const child = vi.fn(() => h(target as any))
+    const wrapper = mount(() => <Trigger popup="popup" action={['click']}>{{ default: child }}</Trigger>)
+    await nextTick()
+    await nextTick()
+    expect(child).toHaveBeenCalledTimes(1)
     wrapper.unmount()
   })
 })
@@ -49,6 +62,8 @@ describe('open popup render count', () => {
       slots: { default: () => h('button') },
     })
     await flush()
+    // The end of the enter transition aligns too
+    await flush()
     popup.mockClear()
     // Every align suppresses the transitions of the popup once
     const popupStyle = document.querySelector<HTMLElement>('.vc-trigger-popup')!.style
@@ -67,7 +82,8 @@ describe('open popup render count', () => {
     target.getBoundingClientRect = () => new DOMRect(30, 40, 10, 10)
     window.dispatchEvent(new Event('scroll'))
     await flush()
-    expect(popup).toHaveBeenCalled()
+    // Vapor moves the popup without rendering its content
+    expect(popup.mock.calls.length > 0).toBe(!isVapor)
     expect(document.querySelector<HTMLElement>('.vc-trigger-popup')!.style.left).toBe('35px')
   })
 

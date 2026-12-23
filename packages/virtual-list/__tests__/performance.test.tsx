@@ -1,6 +1,6 @@
 import { mount } from '@vue/test-utils'
 import { describe, expect, it } from 'vitest'
-import VirtualList from '../src/List'
+import VirtualList from '../src'
 
 describe('virtualList Performance', () => {
   it('should handle large dataset without freezing', async () => {

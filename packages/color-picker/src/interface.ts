@@ -1,3 +1,4 @@
+import type { CSSProperties, VNode } from 'vue'
 import type { Color } from './color'
 
 export interface HSB {
@@ -64,4 +65,44 @@ export interface BaseColorPickerProps {
     value: ColorValueType,
     info?: { type?: HsbaColorType, value?: number },
   ) => void
+}
+
+export interface BaseSliderProps {
+  'prefixCls': string
+  'colors': { percent: number, color: string }[]
+  'min'?: number
+  'max'?: number
+  'value': number
+  'disabled': boolean
+  'onChange': (value: number) => void
+  'onChangeComplete': (value: number) => void
+  'type': HsbaColorType
+  'color': Color
+  'aria-label'?: string
+}
+
+export interface Components {
+  slider?: VNode<BaseSliderProps>
+}
+
+export interface ColorPickerProps extends Omit<BaseColorPickerProps, 'color'> {
+  value?: ColorGenInput
+  defaultValue?: ColorGenInput
+  valueFormat?: ColorFormatType | ((value: Color) => string)
+  class?: string
+  style?: CSSProperties
+  /** Get panel element  */
+  panelRender?: (panel: VNode) => VNode
+  /** Disabled alpha selection */
+  disabledAlpha?: boolean
+  components?: Components
+}
+
+export interface ColorBlockProps {
+  color: string
+  prefixCls?: string
+  /** Internal usage. Only used in antd ColorPicker semantic structure only */
+  innerClassName?: string
+  /** Internal usage. Only used in antd ColorPicker semantic structure only */
+  innerStyle?: CSSProperties
 }

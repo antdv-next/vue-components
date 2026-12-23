@@ -7,7 +7,8 @@ afterEach(() => {
   document.body.innerHTML = ''
 })
 
-it('renders the content of the options passed as children, and updates it', async () => {
+// Children have no data that could be read in Vapor, where `options` is the only way. `popup.test.tsx` tests the warning.
+it.skipIf((Mentions as any).__vapor)('renders the content of the options passed as children, and updates it', async () => {
   const list = ref([{ id: 'a', name: 'one' }])
   const wrapper = mount(() => (
     <Mentions defaultValue="@">

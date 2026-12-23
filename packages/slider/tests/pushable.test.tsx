@@ -8,10 +8,12 @@ import Slider from '../src'
 const HANDLE = '[role="slider"]'
 
 let wrapper: VueWrapper
+// A listener instead of `emitted()`, which does not know about Vapor components
+const onChange = vi.fn()
 
 function mountRange(defaultValue: number[]) {
   wrapper = mount(Slider, {
-    props: { range: true, min: 0, max: 1, step: 0.1, pushable: 0.1, defaultValue },
+    props: { range: true, min: 0, max: 1, step: 0.1, pushable: 0.1, defaultValue, onChange },
   })
 
   // 容器宽度决定 pageX 到数值的换算：100px 对应 min..max 区间
@@ -45,10 +47,11 @@ function dragHandle(index: number, fromPageX: number, toPageX: number) {
 }
 
 function lastChange() {
-  return wrapper.emitted('change')?.at(-1)?.[0]
+  return onChange.mock.calls.at(-1)?.[0]
 }
 
 afterEach(() => {
+  onChange.mockClear()
   wrapper?.unmount()
   vi.restoreAllMocks()
 })

@@ -1,7 +1,7 @@
 import { mount } from '@vue/test-utils'
 import { describe, expect, it, vi } from 'vitest'
 import { h, nextTick } from 'vue'
-import Menu, { Item as MenuItem } from '../src'
+import Menu, { MenuItem } from './util'
 
 async function flushMenu() {
   await Promise.resolve()

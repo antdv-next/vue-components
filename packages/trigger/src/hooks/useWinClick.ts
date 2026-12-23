@@ -24,7 +24,9 @@ export default function useWinClick(
   const popupPointerDownRef = shallowRef(false)
   // Click to hide is special action since click popup element should not hide
   watch(
-    [clickToHide, targetEle, popupEle, mask, maskClosable],
+    // Getters, as Vue runs a watcher of a shallow ref whenever that is triggered, even if no
+    // value changed. Listeners replaced while a click is on its way would miss that click.
+    [clickToHide, () => targetEle.value, () => popupEle.value, mask, maskClosable],
     ([clickToHide, targetEle, popupEle, mask, maskClosable], _o, onCleanup) => {
       if (clickToHide && popupEle && (!mask || maskClosable)) {
         const onPointerDown = () => {

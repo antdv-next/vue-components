@@ -1,7 +1,7 @@
 import { mount } from '@vue/test-utils'
 import { describe, expect, it, vi } from 'vitest'
 import { h, nextTick, ref } from 'vue'
-import Input from '../src/input'
+import Input from '../src'
 
 describe('input value modifiers', () => {
   it('keeps immediate updates without lazy', async () => {

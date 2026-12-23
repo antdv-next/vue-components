@@ -1,34 +1,35 @@
 <script setup lang="ts">
-import AdaptiveHeight from './AdaptiveHeight'
-import AppendDots from './AppendDots'
-import AsNavFor from './AsNavFor'
-import AutoPlay from './AutoPlay'
-import AutoPlayMethods from './AutoPlayMethods'
-import CenterMode from './CenterMode'
-import CustomArrows from './CustomArrows'
-import CustomPaging from './CustomPaging'
-import CustomSlides from './CustomSlides'
-import DynamicSlides from './DynamicSlides'
-import Fade from './Fade'
-import FocusOnSelect from './FocusOnSelect'
-import LazyLoad from './LazyLoad'
-import MultipleItems from './MultipleItems'
-import MultipleRows from './MultipleRows'
-import PauseOnHover from './PauseOnHover'
-import PreviousNextMethods from './PreviousNextMethods'
-import Resizable from './Resizable'
-import Responsive from './Responsive'
-import Rtl from './Rtl'
-import SimpleSlider from './SimpleSlider'
-import SlickGoTo from './SlickGoTo'
-import SlideChangeHooks from './SlideChangeHooks'
-import SwipeToSlide from './SwipeToSlide'
-import UnevenSetsFinite from './UnevenSetsFinite'
-import UnevenSetsInfinite from './UnevenSetsInfinite'
-import VariableWidth from './VariableWidth'
-import VerticalMode from './VerticalMode'
-import VerticalModeWhenUnslick from './VerticalModeWhenUnslick'
-import VerticalSwipeToSlide from './VerticalSwipeToSlide'
+import AdaptiveHeight from './AdaptiveHeight.vue'
+import AppendDots from './AppendDots.vue'
+import AsNavFor from './AsNavFor.vue'
+import AutoPlay from './AutoPlay.vue'
+import AutoPlayMethods from './AutoPlayMethods.vue'
+import CenterMode from './CenterMode.vue'
+import ChildElements from './ChildElements.vue'
+import CustomArrows from './CustomArrows.vue'
+import CustomPaging from './CustomPaging.vue'
+import CustomSlides from './CustomSlides.vue'
+import DynamicSlides from './DynamicSlides.vue'
+import Fade from './Fade.vue'
+import FocusOnSelect from './FocusOnSelect.vue'
+import LazyLoad from './LazyLoad.vue'
+import MultipleItems from './MultipleItems.vue'
+import MultipleRows from './MultipleRows.vue'
+import PauseOnHover from './PauseOnHover.vue'
+import PreviousNextMethods from './PreviousNextMethods.vue'
+import Resizable from './Resizable.vue'
+import Responsive from './Responsive.vue'
+import Rtl from './Rtl.vue'
+import SimpleSlider from './SimpleSlider.vue'
+import SlickGoTo from './SlickGoTo.vue'
+import SlideChangeHooks from './SlideChangeHooks.vue'
+import SwipeToSlide from './SwipeToSlide.vue'
+import UnevenSetsFinite from './UnevenSetsFinite.vue'
+import UnevenSetsInfinite from './UnevenSetsInfinite.vue'
+import VariableWidth from './VariableWidth.vue'
+import VerticalMode from './VerticalMode.vue'
+import VerticalModeWhenUnslick from './VerticalModeWhenUnslick.vue'
+import VerticalSwipeToSlide from './VerticalSwipeToSlide.vue'
 
 import './assets/slick.css'
 import './assets/slick-theme.css'
@@ -71,6 +72,16 @@ import './assets/docs.css'
       <div class="content">
         <CenterMode />
       </div>
+    </Variant>
+    <Variant title="ChildElements" vdom-only="用子元素写幻灯片：首尾要多显示几份，vapor 的节点只能在一个地方">
+      <div class="content">
+        <ChildElements />
+      </div>
+      <template #vapor>
+        <div class="content">
+          <CustomSlides />
+        </div>
+      </template>
     </Variant>
     <Variant title="CustomArrows">
       <div class="content">

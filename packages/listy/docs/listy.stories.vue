@@ -1,12 +1,17 @@
 <script setup lang="ts">
-import Basic from './basic'
-import EndlessScrolling from './endless-scrolling'
-import Group from './group'
-import LoadOnDemand from './load-on-demand'
-import NoVirtual from './no-virtual'
-import Rtl from './rtl'
-import ScrollTo from './scroll-to'
-import Semantic from './semantic'
+import Basic from './basic.vue'
+import EndlessScrolling from './endless-scrolling.vue'
+import Endless from './endless.vue'
+import GroupToggle from './group-toggle.vue'
+import Group from './group.vue'
+import Horizontal from './horizontal.vue'
+import LoadOnDemand from './load-on-demand.vue'
+import NoVirtual from './no-virtual.vue'
+import Rtl from './rtl.vue'
+import ScrollToRow from './scroll-to-row.vue'
+import ScrollTo from './scroll-to.vue'
+import SemanticItems from './semantic-items.vue'
+import Semantic from './semantic.vue'
 import './assets/index.less'
 </script>
 
@@ -35,6 +40,21 @@ import './assets/index.less'
     </Variant>
     <Variant title="Semantic">
       <Semantic />
+    </Variant>
+    <Variant title="Scroll to a row">
+      <ScrollToRow />
+    </Variant>
+    <Variant title="groups">
+      <GroupToggle />
+    </Variant>
+    <Variant title="endless">
+      <Endless />
+    </Variant>
+    <Variant title="horizontal">
+      <Horizontal />
+    </Variant>
+    <Variant title="Semantic, changing items">
+      <SemanticItems />
     </Variant>
   </Story>
 </template>

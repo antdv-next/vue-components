@@ -1,7 +1,7 @@
 import { mount } from '@vue/test-utils'
 import { afterEach, describe, expect, it, vi } from 'vitest'
 import { nextTick } from 'vue'
-import VirtualList from '../src/List'
+import VirtualList from '../src'
 
 // ref: react-component/virtual-list#396
 describe('scrollbar touch during a momentum scroll', () => {

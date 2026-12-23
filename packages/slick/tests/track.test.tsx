@@ -3,7 +3,10 @@ import { describe, expect, it, vi } from 'vitest'
 import { compile, createSSRApp, defineComponent, h, nextTick, reactive, ref } from 'vue'
 import { renderToString } from 'vue/server-renderer'
 import Slider from '../src'
-import Track from '../src/Track'
+import Track from '../src/Track.vue'
+
+// Vapor needs `items`, see `items.test.tsx`
+const isVapor = !!(Slider as any).__vapor
 
 const Box = defineComponent({
   props: { text: String },
@@ -23,7 +26,7 @@ function mountTemplate(template: string, state: Record<string, any>) {
   }))
 }
 
-describe('slick track', () => {
+describe.skipIf(isVapor)('slick track', () => {
   // The last slide is cloned before the first one, and the first slide after the last one
   const texts = (text: string) => [3, 1, 2, 3, 1].map(i => `${text}${i}`)
 

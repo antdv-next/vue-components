@@ -31,7 +31,7 @@ function setOpen2(value: boolean) {
     <Drawer
       width="20vw"
       :open="open2"
-      destroy-on-close
+      destroy-on-hidden
       placement="left"
       v-bind="motionProps"
       @close="() => setOpen2(false)"

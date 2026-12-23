@@ -1,11 +1,11 @@
-import { onBeforeUnmount, ref } from 'vue'
+import { onBeforeUnmount } from 'vue'
 
 export default function useDelay() {
-  const delayRef = ref<ReturnType<typeof setTimeout> | null>(null)
+  let delayTimer: ReturnType<typeof setTimeout> | null = null
   const clearDelay = () => {
-    if (delayRef.value) {
-      clearTimeout(delayRef.value)
-      delayRef.value = null
+    if (delayTimer) {
+      clearTimeout(delayTimer)
+      delayTimer = null
     }
   }
 
@@ -16,7 +16,7 @@ export default function useDelay() {
       callback()
     }
     else {
-      delayRef.value = setTimeout(() => {
+      delayTimer = setTimeout(() => {
         callback()
       }, delay * 1000)
     }

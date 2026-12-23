@@ -1,4 +1,4 @@
-import type { SliderProps } from '../Slider'
+import type { SliderProps } from '../interface'
 import { warning } from '@v-c/util/dist/warning'
 
 export default function useRange(

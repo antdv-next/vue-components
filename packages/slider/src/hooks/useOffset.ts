@@ -1,5 +1,5 @@
 import type { Ref } from 'vue'
-import type { InternalMarkObj } from '../Marks'
+import type { InternalMarkObj } from '../interface'
 import type { IsHandleDisabled } from './useDisabled'
 
 /** Format the value in the range of [min, max] */

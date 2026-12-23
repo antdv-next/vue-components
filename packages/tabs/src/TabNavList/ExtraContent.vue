@@ -1,41 +1,22 @@
 <script setup lang="ts">
-import type { VNodeArrayChildren } from 'vue'
 import type { ExtraContentProps, TabBarExtraMap } from '../interface'
-import RenderComponent from '@v-c/util/dist/RenderComponent'
-import { ensureValidVNode } from '@v-c/util/dist/vnode'
-import { computed, isVNode, ref, toRefs } from 'vue'
+import useRenderNode from '@v-c/util/dist/hooks/useRenderNode'
+import { computed, isVNode, shallowRef } from 'vue'
 
 const props = defineProps<ExtraContentProps>()
 
-const { position, prefixCls, extra } = toRefs(props)
+const renderNode = useRenderNode()
+const extraContentRef = shallowRef<HTMLDivElement>()
 
-const extraContentRef = ref<HTMLDivElement>()
-
-const isValidExtra = computed(() => {
-  if (typeof extra.value === 'object' && isVNode(extra.value) && ensureValidVNode(Array.isArray(extra.value) ? extra.value : [extra.value] as unknown as VNodeArrayChildren))
-    return true
-
-  if (['string', 'number', 'boolean', 'object'].includes(typeof extra.value))
-    return true
-
-  return false
-})
-
-const childrenNodes = computed(() => {
-  if (!extra.value)
+const content = computed(() => {
+  const { extra, position } = props
+  if (!extra)
     return null
 
-  let assertExtra: TabBarExtraMap = {}
-  // React.isValidElement replace isVNode
-  if (typeof extra.value === 'object' && !isVNode(extra.value)
-  ) {
-    assertExtra = extra.value as TabBarExtraMap
-  }
-  else {
-    assertExtra.right = extra.value
-  }
-
-  return position.value === 'right' ? assertExtra.right : assertExtra.left
+  // A `Node` is only given in Vapor, which never runs on a server
+  const isMap = typeof extra === 'object' && !isVNode(extra) && !(typeof Node === 'function' && extra instanceof Node)
+  const assertExtra = (isMap ? extra : { right: extra }) as TabBarExtraMap
+  return position === 'right' ? assertExtra.right : assertExtra.left
 })
 
 defineExpose({
@@ -44,7 +25,7 @@ defineExpose({
 </script>
 
 <template>
-  <div v-if="isValidExtra" ref="extraContentRef" :class="[`${prefixCls}-extra-content`]">
-    <RenderComponent :render="childrenNodes" />
+  <div v-if="extra !== undefined" ref="extraContentRef" :class="`${prefixCls}-extra-content`">
+    <component :is="renderNode(content)" />
   </div>
 </template>

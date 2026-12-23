@@ -1,4 +1,4 @@
-const getIsMobile = () => {
+function getIsMobile() {
   if (typeof navigator === 'undefined' || typeof window === 'undefined')
     return false
 

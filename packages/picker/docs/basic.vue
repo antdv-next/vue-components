@@ -11,19 +11,14 @@ import zhCN from '../src/locale/zh_CN'
 const defaultValue = moment('2019-11-28 01:02:03')
 const value = ref<Moment | null>(defaultValue)
 
-function onChange(val: Moment | null, dateString: string) {
+function onChange(val: Moment | null, dateString: string | string[]) {
   console.log('Change:', val, dateString)
   value.value = val
-}
-
-function onSelect(val: Moment) {
-  console.log('Select:', val)
 }
 
 const sharedProps = computed(() => {
   return {
     generateConfig: momentGenerateConfig,
-    onSelect,
     value: value.value,
     onChange,
     presets: [
@@ -187,12 +182,12 @@ function keyDown(e: KeyboardEvent, preventDefault: () => void) {
 
       <div style="margin: 0 8px;">
         <h3>Keyboard event with prevent default behaviors</h3>
-        <Picker v-bind="sharedProps" :locale="enUS" @keydown="keyDown" />
+        <Picker v-bind="sharedProps" :locale="enUS" :on-key-down="keyDown" />
       </div>
 
       <div style="margin: 0 8px;">
         <h3>PreviewValue is false</h3>
-        <Picker v-bind="sharedProps" :locale="enUS" :preview-value="false" @keydown="keyDown" />
+        <Picker v-bind="sharedProps" :locale="enUS" :preview-value="false" :on-key-down="keyDown" />
       </div>
     </div>
   </div>

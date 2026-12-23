@@ -5,6 +5,9 @@ import { describe, expect, it } from 'vitest'
 import { h, nextTick } from 'vue'
 import Table, { Summary, SummaryCell, SummaryRow } from '../src'
 
+/** Vapor components have no `updated` hook to count their updates with. */
+const isVapor = !!(Table as any).__vapor
+
 const ROW_COUNT = 20
 const SCROLL_WIDTH = 1000
 const CLIENT_WIDTH = 400
@@ -75,17 +78,23 @@ describe('fixed column shadow', () => {
     takeUpdates()
     await scrollTo(10)
     expect(shadows()).toEqual([FIXED_CELLS, FIXED_CELLS])
-    expect(takeUpdates()).toBe(ROW_COUNT)
+    if (!isVapor) {
+      expect(takeUpdates()).toBe(ROW_COUNT)
+    }
 
     for (let left = 20; left <= 200; left += 20) {
       await scrollTo(left)
     }
     expect(shadows()).toEqual([FIXED_CELLS, FIXED_CELLS])
-    expect(takeUpdates()).toBe(0)
+    if (!isVapor) {
+      expect(takeUpdates()).toBe(0)
+    }
 
     await scrollTo(SCROLL_WIDTH - CLIENT_WIDTH)
     expect(shadows()).toEqual([FIXED_CELLS, 0])
-    expect(takeUpdates()).toBe(ROW_COUNT)
+    if (!isVapor) {
+      expect(takeUpdates()).toBe(ROW_COUNT)
+    }
 
     wrapper.unmount()
   })

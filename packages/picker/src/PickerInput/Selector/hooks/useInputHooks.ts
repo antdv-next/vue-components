@@ -1,45 +1,12 @@
-import type { VueNode } from '@v-c/util'
 import type { ComputedRef } from 'vue'
 import type { GenerateConfig } from '../../../generate'
 import type { Locale, SelectorProps } from '../../../interface'
+import type { SelectorIdType } from '../../interface'
+import type { InputProps } from '../interface'
 import { warning } from '@v-c/util'
 import { computed } from 'vue'
 
-export interface InputProps {
-  'readOnly'?: boolean
-  'required'?: boolean
-  'aria-required'?: boolean
-  'name'?: string
-  'autoComplete'?: string
-  'size'?: number
-  'id'?: string
-  'placeholder'?: string
-  'disabled'?: boolean
-  'onFocus'?: (e: FocusEvent) => void
-  'onBlur'?: (e: FocusEvent) => void
-  'onKeyDown'?: (e: KeyboardEvent) => void
-  'format'?: string
-  'validateFormat': (value: string) => boolean
-  'active'?: boolean
-  /** Used for single picker only */
-  'showActiveCls'?: boolean
-  'suffix'?: VueNode
-  'value'?: string
-  'onChange': (value: string) => void
-  'onSubmit': VoidFunction
-  /** Meaning current is from the hover cell getting the placeholder text */
-  'helped'?: boolean
-  /**
-   * Trigger when input need additional help.
-   * Like open the popup for interactive.
-   */
-  'onHelp': () => void
-  'preserveInvalidOnBlur'?: boolean
-  'invalid'?: boolean
-
-  'clearIcon'?: VueNode
-  [key: string]: any
-}
+export type { InputProps }
 
 function formatValue<DateType>(
   value: DateType,
@@ -63,22 +30,12 @@ function formatValue<DateType>(
   return generateConfig.locale.format(locale.locale, value, format) || String(value)
 }
 
-/** Keys that are passed to the input as attributes */
-export function getAriaDataKeys(props: Record<string, any>) {
-  return Object.keys(props).filter(key => key.startsWith('aria-') || key === 'role' || key.startsWith('data-'))
-}
-
-function pickAttrs(props: Record<string, any>, { aria, data }: { aria?: boolean, data?: boolean }) {
-  const result: Record<string, any> = {}
-  Object.keys(props).forEach((key) => {
-    if (aria && (key.startsWith('aria-') || key === 'role')) {
-      result[key] = props[key]
-    }
-    if (data && key.startsWith('data-')) {
-      result[key] = props[key]
-    }
-  })
-  return result
+/** A single `id` is the one of the first input */
+function getId(id: SelectorIdType | undefined, index?: number) {
+  if (id && typeof id === 'object') {
+    return index ? id.end : id.start
+  }
+  return index ? undefined : id
 }
 
 export type UseInputProps<DateType extends object = any> = Pick<
@@ -99,61 +56,57 @@ export type UseInputProps<DateType extends object = any> = Pick<
   | 'activeHelp'
   | 'open'
   | 'picker'
+  | 'role'
+  | 'required'
+  | 'name'
+  | 'autoComplete'
 > & {
-  'id'?: string | string[]
-  'value'?: DateType[]
-  'invalid'?: boolean | [boolean, boolean]
-  'placeholder'?: string | [string, string]
-  'disabled'?: boolean | [boolean, boolean]
-  'onChange': (value: DateType | null, index?: number) => void
-
-  // Attributes not in SelectorProps directly or omitted
-  'required'?: boolean
-  'aria-required'?: boolean
-  'name'?: string
-  'autoComplete'?: string
+  id?: SelectorIdType
+  value?: (DateType | undefined)[]
+  invalid?: boolean | [boolean, boolean]
+  placeholder?: string | [string, string]
+  disabled?: boolean | [boolean, boolean]
 
   // RangePicker only
-  'allHelp': boolean
-  'activeIndex'?: number | null
+  allHelp?: boolean
+  activeIndex?: number | null
 }
 
+/**
+ * `props` is read whenever something is needed of it, so pass an object that is always up to date.
+ */
 export default function useInputProps<DateType extends object = any>(
-  props: ComputedRef<UseInputProps<DateType>>,
-  /** Used for SinglePicker */
-  postProps?: (info: { valueTexts: string[] }) => Partial<InputProps>,
+  props: UseInputProps<DateType>,
+  onChange: (value: DateType, index?: number) => void,
 ) {
   // ======================== Parser ========================
   const parseDate = (str: string, formatStr: string) => {
-    const { generateConfig, locale } = props.value
+    const { generateConfig, locale } = props
     const parsed = generateConfig.locale.parse(locale.locale, str, [formatStr])
     return parsed && generateConfig.isValidate(parsed) ? parsed : null
   }
 
   // ========================= Text =========================
-  const firstFormat = computed(() => props.value.format[0])
-
   const getText = (date: DateType) => {
-    const { locale, generateConfig } = props.value
-    return formatValue(date, { locale, format: firstFormat.value, generateConfig })
+    const { locale, generateConfig } = props
+    return formatValue(date, { locale, format: props.format[0], generateConfig })
   }
-
-  const valueTexts = computed(() => (props.value.value || []).map(getText))
 
   // ========================= Size =========================
   const size = computed(() => {
-    const { picker, generateConfig } = props.value
+    const { picker, generateConfig } = props
     const defaultSize = picker === 'time' ? 8 : 10
+    const firstFormat = props.format[0]
     const length
-      = typeof firstFormat.value === 'function'
-        ? firstFormat.value(generateConfig.getNow()).length
-        : firstFormat.value.length
+      = typeof firstFormat === 'function'
+        ? firstFormat(generateConfig.getNow()).length
+        : firstFormat.length
     return Math.max(defaultSize, length) + 2
   })
 
   // ======================= Validate =======================
   const validateFormat = (text: string) => {
-    const { format } = props.value
+    const { format } = props
     for (let i = 0; i < format.length; i += 1) {
       const singleFormat = format[i]
 
@@ -171,107 +124,53 @@ export default function useInputProps<DateType extends object = any>(
   }
 
   // ======================== Input =========================
-  const getInputProps = (index?: number): InputProps => {
+  /** `index` is for RangePicker, whose props are pairs. Call it once for each input. */
+  const createInputProps = (
+    index?: number,
+    getAttrs?: () => Record<string, any>,
+    isActive = () => props.activeIndex === index,
+  ): ComputedRef<InputProps> => {
     function getProp<T>(propValue: T | T[]): T {
-      return index !== undefined ? (propValue as T[])[index] : (propValue as T)
+      return index !== undefined ? (propValue as T[])?.[index] : (propValue as T)
     }
 
-    const pickedAttrs = pickAttrs(props.value, { aria: true, data: true })
-
-    const {
-      maskFormat,
-      preserveInvalidOnBlur,
-      inputReadOnly,
-      required,
-      'aria-required': ariaRequired,
-      name,
-      autoComplete,
-      id,
-      invalid,
-      placeholder,
-      activeHelp,
-      activeIndex,
-      allHelp,
-      disabled,
-      onFocus,
-      onBlur,
-      onSubmit,
-      onInputChange,
-      onInvalid,
-      onChange,
-      onOpenChange,
-      onKeyDown,
-      open,
-    } = props.value
-
-    const inputProps: InputProps = {
-      ...pickedAttrs,
-
-      // ============== Shared ==============
-      'format': maskFormat,
-      'validateFormat': (text: string) => !!validateFormat(text),
-      preserveInvalidOnBlur,
-
-      'readOnly': inputReadOnly,
-
-      required,
-      'aria-required': ariaRequired,
-
-      name,
-
-      autoComplete,
-
-      'size': size.value,
-
-      // ============= By Index =============
-      'id': getProp(id),
-
-      'value': getProp(valueTexts.value) || '',
-
-      'invalid': getProp(invalid),
-
-      'placeholder': getProp(placeholder),
-
-      'active': activeIndex === index,
-
-      'helped': allHelp || (activeHelp && activeIndex === index),
-
-      'disabled': getProp(disabled),
-
-      'onFocus': (event) => {
-        onFocus(event, index)
+    // The same ones for the whole life of the input
+    const handlers = {
+      validateFormat: (text: string) => !!validateFormat(text),
+      onFocus: (event: FocusEvent) => {
+        props.onFocus(event, index)
       },
-      'onBlur': (event) => {
+      onBlur: (event: FocusEvent) => {
         // Blur do not trigger close
         // Since it may focus to the popup panel
-        onBlur(event, index)
+        props.onBlur(event, index)
       },
-
-      onSubmit,
-
+      onSubmit: () => {
+        props.onSubmit()
+      },
       // Get validate text value
-      'onChange': (text: string) => {
-        onInputChange()
+      onChange: (text: string) => {
+        props.onInputChange()
 
         const parsed = validateFormat(text)
 
         if (parsed) {
-          onInvalid(false, index)
+          props.onInvalid(false, index)
           onChange(parsed, index)
           return
         }
 
         // Tell outer that the value typed is invalid.
         // If text is empty, it means valid.
-        onInvalid(!!text, index)
+        props.onInvalid(!!text, index)
       },
-      'onHelp': () => {
-        onOpenChange(true, { index })
+      onHelp: () => {
+        props.onOpenChange(true, { index })
       },
-      'onKeyDown': (event: KeyboardEvent) => {
+      onKeyDown: (event: KeyboardEvent) => {
         let prevented = false
 
-        onKeyDown?.(event, () => {
+        props.onKeyDown?.(event, () => {
           if (process.env.NODE_ENV !== 'production') {
             warning(
               false,
@@ -284,30 +183,44 @@ export default function useInputProps<DateType extends object = any>(
         if (!event.defaultPrevented && !prevented) {
           switch (event.key) {
             case 'Escape':
-              onOpenChange(false, { index })
+              props.onOpenChange(false, { index })
               break
             case 'Enter':
-              if (!open) {
-                onOpenChange(true)
+              if (!props.open) {
+                props.onOpenChange(true)
               }
               break
           }
         }
       },
-
-      // ============ Post Props ============
-      ...postProps?.({ valueTexts: valueTexts.value }),
     }
 
-    // ============== Clean Up ==============
-    Object.keys(inputProps).forEach((key) => {
-      if (inputProps[key] === undefined) {
-        delete inputProps[key]
+    return computed(() => {
+      const { activeHelp, activeIndex, allHelp, id, value } = props
+
+      return {
+        ...handlers,
+        inputAttrs: {
+          role: props.role,
+          ...getAttrs?.(),
+          name: props.name,
+          size: size.value,
+          id: getId(id, index),
+          placeholder: getProp(props.placeholder),
+          readOnly: props.inputReadOnly,
+          required: props.required,
+          disabled: getProp(props.disabled),
+        },
+        autoComplete: props.autoComplete,
+        format: props.maskFormat,
+        preserveInvalidOnBlur: props.preserveInvalidOnBlur,
+        value: getText(value?.[index ?? 0] as DateType),
+        invalid: getProp(props.invalid),
+        active: isActive(),
+        helped: allHelp || (activeHelp && activeIndex === index),
       }
     })
-
-    return inputProps
   }
 
-  return [getInputProps, getText] as const
+  return [createInputProps, getText] as const
 }

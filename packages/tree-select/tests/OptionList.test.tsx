@@ -1,7 +1,7 @@
 import { mount } from '@vue/test-utils'
 import { nextTick, ref, watchEffect } from 'vue'
 import { beforeEach, describe, expect, it, vi } from 'vitest'
-import OptionList from '../src/OptionList'
+import OptionList from '../src/OptionList.vue'
 
 const treeMockState = vi.hoisted(() => ({
   latestProps: null as any,

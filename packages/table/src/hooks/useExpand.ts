@@ -6,9 +6,9 @@ import type {
   GetRowKey,
   Key,
   RenderExpandIcon,
+  TableProps,
   TriggerEventHandler,
 } from '../interface'
-import type { TableProps } from '../Table'
 import { warning } from '@v-c/util'
 import { computed, ref, unref } from 'vue'
 import { INTERNAL_HOOKS } from '../constant'

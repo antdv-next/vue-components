@@ -1,10 +1,13 @@
 import { mount } from '@vue/test-utils'
 import { describe, expect, it } from 'vitest'
-import Dots from '../src/Dots'
+import Dots from '../src/Dots.vue'
+
+// Vapor cannot put dots into vnodes, see `items.test.tsx`
+const isVapor = !!(Dots as any).__vapor
 
 const base = { dotsClass: 'dots', slideCount: 2, slidesToShow: 1, slidesToScroll: 1, currentSlide: 0 }
 
-describe('slick dots', () => {
+describe.skipIf(isVapor)('slick dots', () => {
   it('renders with the new customPaging and appendDots', async () => {
     const wrapper = mount(Dots as any, {
       props: {

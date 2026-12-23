@@ -1,5 +1,6 @@
 import { mount } from '@vue/test-utils'
-import { describe, expect, it } from 'vitest'
+import dayjs from 'dayjs'
+import { describe, expect, it, vi } from 'vitest'
 import { nextTick } from 'vue'
 import Picker from '../src'
 import generateConfig from '../src/generate/dayjs'
@@ -47,6 +48,29 @@ describe('picker re-render keeps draft selection', () => {
     const okBtn = document.querySelector('button.vc-picker-ok') as HTMLButtonElement
     expect(okBtn.disabled).toBe(false)
 
+    wrapper.unmount()
+  })
+
+  it('stays on the month that the user went to while other props change', async () => {
+    const onPickerValueChange = vi.fn()
+    const wrapper = mount(Picker as any, {
+      attachTo: document.body,
+      props: { generateConfig, locale: enUS, defaultPickerValue: dayjs('2026-09-05'), open: true, onPickerValueChange },
+    })
+    await nextTick()
+    const month = () => document.querySelector('.vc-picker-month-btn')!.textContent
+    document.querySelector<HTMLElement>('.vc-picker-header-next-btn')!.click()
+    await nextTick()
+    expect(month()).toBe('Oct')
+
+    await wrapper.setProps({ placeholder: 'other', disabledDate: () => false, minDate: dayjs('2026-01-01') })
+    await nextTick()
+    expect(month()).toBe('Oct')
+    expect(onPickerValueChange).toHaveBeenCalledTimes(1)
+
+    await wrapper.setProps({ defaultPickerValue: dayjs('2026-11-05') })
+    await nextTick()
+    expect(month()).toBe('Nov')
     wrapper.unmount()
   })
 })

@@ -1,3 +1,3 @@
-import { definePackageConfig } from '../../scripts/vite.package.ts'
+import { defineDualPackageConfig } from '../../scripts/vite.package.ts'
 
-export default definePackageConfig({ entries: ['src/index.ts'] })
+export default defineDualPackageConfig({ entries: ['src/index.ts'] })

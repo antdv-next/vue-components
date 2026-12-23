@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import type { InputHTMLAttributes } from 'vue'
 import type {
   Action,
   UploadProps,
@@ -7,7 +8,7 @@ import type {
 } from '../src/interface'
 import axios from 'axios'
 import { ref } from 'vue'
-import Upload from '../src/Upload'
+import Upload from '../src'
 import './assets/index.less'
 
 const asyncActionProps = {
@@ -257,7 +258,7 @@ const pasteDirectoryProps = {
 
 // ================== simple ======================
 
-const simpleUploaderProps: UploadProps = {
+const simpleUploaderProps: UploadProps & Pick<InputHTMLAttributes, 'capture'> = {
   action: '/upload.do',
   data: { a: 1, b: 2 },
   multiple: true,
@@ -365,7 +366,7 @@ const destroy = ref(false)
     </Variant>
 
     <Variant title="simple">
-      <div v-if="destroy" style="margin: 100px">
+      <div v-if="!destroy" style="margin: 100px">
         <h2>固定位置</h2>
 
         <div>

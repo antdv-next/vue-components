@@ -1,7 +1,7 @@
 import { mount } from '@vue/test-utils'
 import { describe, expect, it, vi } from 'vitest'
 import { nextTick } from 'vue'
-import TreeSelect, { SHOW_CHILD } from '../src'
+import TreeSelect, { SHOW_CHILD, SHOW_PARENT } from '../src'
 
 const treeData = [
   { title: 'A', value: 'a', children: [{ title: 'A1', value: 'a1' }, { title: 'A2', value: 'a2' }] },
@@ -66,6 +66,16 @@ describe('treeSelect display values', () => {
       },
     })
     expect(tags(wrapper)).toEqual(['First', 'Number', 'String'])
+    wrapper.unmount()
+  })
+
+  it('gives `treeTitleRender` the parent that is shown for its children', () => {
+    const treeTitleRender = vi.fn((node: any) => `${node.title}!`)
+    const wrapper = mount(TreeSelect as any, {
+      props: { treeData, treeCheckable: true, showCheckedStrategy: SHOW_PARENT, value: ['a1', 'a2'], treeTitleRender },
+    })
+    expect(tags(wrapper)).toEqual(['A!'])
+    expect(treeTitleRender.mock.calls.every(([node]) => !!node)).toBe(true)
     wrapper.unmount()
   })
 

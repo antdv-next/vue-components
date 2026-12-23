@@ -1,12 +1,16 @@
-import type { ImageProps } from './Image'
-import Image from './Image'
-import PreviewGroup from './PreviewGroup'
+import Image from './Image.vue'
+import PreviewGroup from './PreviewGroup.vue'
 
-export * from './Image'
+export type {
+  CoverConfig,
+  ImageProps,
+  ImgInfo,
+  PreviewConfig,
+  PreviewGroupProps,
+  SemanticName,
+} from './interface'
 
-export type { PreviewGroupProps } from './PreviewGroup'
 export { PreviewGroup }
-export type { ImageProps }
 
 type ImageType = typeof Image & {
   PreviewGroup: typeof PreviewGroup

@@ -11,7 +11,7 @@ import { toRaw } from 'vue'
  * to `undefined` rather than `false`, so leaving an unset key out behaves the
  * same as forwarding it as `undefined`.
  *
- * Reads each key exactly once: `obj` is usually a reactive proxy and every read
+ * Reads each kept key exactly once: `obj` is usually a reactive proxy and every read
  * goes through the `get` trap and dependency tracking.
  */
 export default function pickDefined<T extends object, K extends keyof T = never>(
@@ -24,10 +24,12 @@ export default function pickDefined<T extends object, K extends keyof T = never>
   // through `obj` so the caller's effect tracks each prop it forwards.
   const raw = toRaw(obj)
   for (const key in raw) {
+    // Before the read, which would track a key that is dropped anyway
+    if (omitKeys?.includes(key as unknown as K))
+      continue
     const value = obj[key]
-    if (value !== undefined && (!omitKeys || !omitKeys.includes(key as unknown as K))) {
+    if (value !== undefined)
       result[key] = value
-    }
   }
   // Typed like `omit`: dropping an undefined-valued key does not change the
   // declared shape, it only leaves out keys that were already `undefined`.

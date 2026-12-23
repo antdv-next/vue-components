@@ -1,8 +1,4 @@
 {
-  "extends": ["../../tsconfig.base.json"],
-  "compilerOptions": {
-    "strictNullChecks": false,
-    "noImplicitAny": false
-  },
-  "include": ["src/**/*.ts", "src/**/*.tsx", "src/**/*.js", "src/**/*.jsx"]
+  "extends": ["../../tsconfig.json"],
+  "include": ["src/**/*.ts", "src/**/*.tsx", "src/**/*.vue", "src/**/*.js", "src/**/*.jsx"]
 }

@@ -1,5 +1,5 @@
 import type { InjectionKey, Ref } from 'vue'
-import type { BaseSelectProps } from '../BaseSelect'
+import type { BaseSelectProps } from '../BaseSelect/interface'
 import { inject, provide, ref } from 'vue'
 
 export interface BaseSelectContextProps extends BaseSelectProps {

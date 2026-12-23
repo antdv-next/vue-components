@@ -1,5 +1,5 @@
 import type { Ref } from 'vue'
-import type { DefaultOptionType, InternalFieldNames, SingleValueType } from '../Cascader'
+import type { DefaultOptionType, InternalFieldNames, SingleValueType } from '../interface'
 import { toPathOptionsList } from '../utils/treeUtil'
 
 export type GetMissValues = ReturnType<typeof useMissingValues>

@@ -23,6 +23,7 @@ function onTabChange(key: string) {
 <template>
   <div>
     <Tabs
+      v-if="!destroy"
       tab-bar-extra-content="extra"
       :on-tab-click="onTabClick"
       :on-change="onTabChange"

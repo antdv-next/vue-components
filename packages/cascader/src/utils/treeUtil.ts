@@ -1,11 +1,11 @@
+import type { GetEntities } from '../hooks/useEntities'
 import type {
   DefaultOptionType,
   InternalFieldNames,
   LegacyKey,
   ShowCheckedStrategy,
   SingleValueType,
-} from '../Cascader'
-import type { GetEntities } from '../hooks/useEntities'
+} from '../interface'
 import { SHOW_CHILD } from './commonUtil'
 
 export function formatStrategyValues(

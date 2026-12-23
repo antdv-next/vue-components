@@ -17,25 +17,18 @@ export interface ParsedClosableConfig extends ClosableConfig {
 }
 
 /**
- * Normalizes the closable option into a boolean flag, parsed config, and
- * aria props for the close button. Mirrors rc-notification@2.0 useClosable.
+ * Normalizes the closable option into a parsed config and the aria
+ * props for the close button. Mirrors rc-notification@2.0 useClosable.
  */
 export default function useClosable(
-  closable: ComputedRef<ClosableType>,
-): [ComputedRef<boolean>, ComputedRef<ParsedClosableConfig>, ComputedRef<Record<string, unknown>>] {
-  const closableObj = computed<ClosableConfig>(() => {
-    const value = closable.value
-    if (value === false) {
+  getClosable: () => ClosableType,
+): [ComputedRef<ParsedClosableConfig>, ComputedRef<Record<string, unknown>>] {
+  const closableConfig = computed<ParsedClosableConfig>(() => {
+    const closable = getClosable()
+    if (closable === false) {
       return { closeIcon: null, disabled: true }
     }
-    if (typeof value === 'object' && value !== null) {
-      return value
-    }
-    return {}
-  })
-
-  const closableConfig = computed<ParsedClosableConfig>(() => {
-    const obj = closableObj.value
+    const obj: ClosableConfig = typeof closable === 'object' && closable !== null ? closable : {}
     return {
       ...obj,
       closeIcon: 'closeIcon' in obj ? obj.closeIcon : '×',
@@ -47,7 +40,6 @@ export default function useClosable(
   const closableAriaProps = computed(() => pickAttrs(closableConfig.value, { aria: true, data: true }))
 
   return [
-    computed(() => !!closable.value),
     closableConfig,
     closableAriaProps,
   ]

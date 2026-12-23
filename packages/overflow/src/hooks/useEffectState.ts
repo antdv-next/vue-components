@@ -1,6 +1,6 @@
 import type { Ref } from 'vue'
 import useEvent from '@v-c/util/dist/hooks/useEvent'
-import { ref } from 'vue'
+import { shallowRef } from 'vue'
 import channelUpdate from './channelUpdate'
 
 type Updater<T> = T | ((origin: T) => T)
@@ -14,22 +14,22 @@ type NotifyEffectUpdate = (callback: UpdateCallbackFunc) => void
  */
 export function useBatcher(): NotifyEffectUpdate {
   // Updater Trigger
-  const updateFuncRef = ref<UpdateCallbackFunc[] | null>(null)
+  let updateFuncList: UpdateCallbackFunc[] | null = null
 
   // Notify update
   const notifyEffectUpdate: NotifyEffectUpdate = (callback) => {
-    if (!updateFuncRef.value) {
-      updateFuncRef.value = []
+    if (!updateFuncList) {
+      updateFuncList = []
 
       channelUpdate(() => {
-        updateFuncRef.value!.forEach((fn) => {
+        updateFuncList!.forEach((fn) => {
           fn()
         })
-        updateFuncRef.value = null
+        updateFuncList = null
       })
     }
 
-    updateFuncRef.value.push(callback)
+    updateFuncList.push(callback)
   }
 
   return notifyEffectUpdate
@@ -43,7 +43,7 @@ export default function useEffectState<T>(
   defaultValue?: T | null | undefined,
 ): [Ref<T | null | undefined>, (nextValue: Updater<T>) => void] {
   // Value
-  const stateValue = ref(defaultValue) as Ref<T | null | undefined>
+  const stateValue = shallowRef(defaultValue) as Ref<T | null | undefined>
 
   // Set State
   const setEffectVal = useEvent((nextValue: Updater<T>) => {

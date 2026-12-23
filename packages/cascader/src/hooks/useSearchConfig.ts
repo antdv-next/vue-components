@@ -1,5 +1,5 @@
 import type { Ref } from 'vue'
-import type { CascaderProps, SearchConfig } from '../Cascader'
+import type { CascaderProps, SearchConfig } from '../interface'
 import { warning } from '@v-c/util'
 import { computed } from 'vue'
 

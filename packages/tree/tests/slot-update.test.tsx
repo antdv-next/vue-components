@@ -3,7 +3,10 @@ import { describe, expect, it } from 'vitest'
 import { nextTick, ref } from 'vue'
 import Tree, { TreeNode } from '../src'
 
-describe('tree nodes from children', () => {
+// `<TreeNode>` as child elements only works in the Virtual DOM: a slot of Vapor carries no data
+const isVapor = !!(Tree as any).__vapor
+
+describe.skipIf(isVapor)('tree nodes from children', () => {
   it('updates a node that keeps its key, and keeps the expanded keys', async () => {
     const state = ref({ title: 'one', child: 'child', disabled: false })
     const wrapper = mount(() => (

@@ -3,6 +3,6 @@ import { defineVaporProjects } from './vitest.vapor.ts'
 
 export default defineConfig({
   test: {
-    projects: ['packages/*', 'perf', ...defineVaporProjects()],
+    projects: ['packages/*', 'perf', 'scripts', ...defineVaporProjects()],
   },
 })

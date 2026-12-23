@@ -1,11 +1,15 @@
 <script setup lang="ts">
 import type { Moment } from 'moment'
 import type { RangePickerRef } from '../src/interface'
+import createNode from '@v-c/util/dist/createNode'
 import moment from 'moment'
-import { computed, h, ref } from 'vue'
+import { computed, ref } from 'vue'
 import { RangePicker } from '../src'
 import momentGenerateConfig from '../src/generate/moment'
 import zhCN from '../src/locale/zh_CN'
+import ColorCell from './parts/ColorCell.vue'
+import ExtraFooter from './parts/ExtraFooter.vue'
+import IconText from './parts/IconText.vue'
 
 const defaultStartValue = moment('2019-09-03 05:02:03')
 const defaultEndValue = moment('2019-11-28 01:02:03')
@@ -44,7 +48,19 @@ function disabledDate(current: Moment) {
   return current.diff(now, 'days') > 1 || current.diff(now, 'days') < -1
 }
 
-const renderExtraFooter = () => h('div', 'extra footer')
+const renderExtraFooter = () => createNode(ExtraFooter)
+
+function cellRender(current: Moment | number | string, info: any) {
+  return createNode(ColorCell, () => ({
+    title: info.type,
+    background: 'green',
+    text: typeof current === 'number' ? current : (current as Moment).get('date'),
+  }))
+}
+
+const createIcon = (text: string) => () => createNode(IconText, () => ({ text }))
+const clearIcon = createIcon('X')
+const suffixIcon = createIcon('O')
 </script>
 
 <template>
@@ -61,8 +77,8 @@ const renderExtraFooter = () => h('div', 'extra footer')
           :locale="zhCN"
           allow-clear
           :default-value="[moment('1990-09-03'), moment('1989-11-28')]"
-          :clear-icon="h('span', {}, 'X')"
-          :suffix-icon="h('span', {}, 'O')"
+          :clear-icon="clearIcon"
+          :suffix-icon="suffixIcon"
           :presets="[
             {
               label: 'Last week',
@@ -81,11 +97,7 @@ const renderExtraFooter = () => h('div', 'extra footer')
           allow-clear
           show-time
           style="width: 580px"
-          :cell-render="(current, info) => (
-            h('div', { title: info.type, style: { background: 'green' } }, [
-              typeof current === 'number' ? current : current.get('date'),
-            ])
-          )"
+          :cell-render="cellRender"
           :ranges="{
             ranges: [moment(), moment().add(10, 'day')],
           }"

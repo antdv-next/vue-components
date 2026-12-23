@@ -1,12 +1,13 @@
 <script setup lang="ts">
-import { h } from 'vue'
+import createNode from '@v-c/util/dist/createNode'
 import { useNotification } from '../src'
 import motion from './motion'
+import NoticeText from './parts/NoticeText.vue'
 
 const [{ open }, holder] = useNotification({ motion })
 const NOTICE = {
-  description: h('span', ['simple show']),
-  onclose() {
+  description: () => createNode(NoticeText, () => ({ text: 'simple show' })),
+  onClose() {
     console.log('simple close')
   },
 }

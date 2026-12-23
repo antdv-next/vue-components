@@ -1,5 +1,5 @@
 import type { VNode } from 'vue'
-import type { BaseOptionType, DefaultOptionType } from '../Select'
+import type { BaseOptionType, DefaultOptionType } from '../interface'
 import { filterEmpty } from '@v-c/util/dist/props-util'
 import { getNodeChildren, getNodeProps } from '@v-c/util/dist/vnode'
 import { isVNode, Text, toRaw } from 'vue'

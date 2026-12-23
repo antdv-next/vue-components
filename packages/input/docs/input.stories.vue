@@ -1,9 +1,16 @@
 <script setup lang="ts">
-import Addon from './addon'
-import AllowClear from './allow-clear'
-import Basic from './basic'
-import PrefixSuffix from './prefix-suffix'
-import ShowCount from './show-count'
+import Addon from './addon.vue'
+import AllowClear from './allow-clear.vue'
+import BaseInputDemo from './base-input.vue'
+import Basic from './basic.vue'
+import Clear from './clear.vue'
+import Controlled from './controlled.vue'
+import Count from './count.vue'
+import Events from './events.vue'
+import Methods from './methods.vue'
+import PrefixSuffix from './prefix-suffix.vue'
+import ShowCount from './show-count.vue'
+import Wrappers from './wrappers.vue'
 
 import './assets/index.less'
 </script>
@@ -25,12 +32,29 @@ import './assets/index.less'
     <Variant title="show-count">
       <ShowCount />
     </Variant>
+    <Variant title="Controlled">
+      <Controlled />
+    </Variant>
+    <Variant title="Clear">
+      <Clear />
+    </Variant>
+    <Variant title="Wrappers">
+      <Wrappers />
+    </Variant>
+    <Variant title="Count">
+      <Count />
+    </Variant>
+    <Variant title="Methods">
+      <Methods />
+    </Variant>
+    <Variant title="Events and IME">
+      <Events />
+    </Variant>
+    <Variant title="BaseInput">
+      <BaseInputDemo />
+    </Variant>
   </Story>
 </template>
-
-<style scoped>
-
-</style>
 
 <docs lang="md">
 | Property              | Type                                                                               | Default  | Description                                                                                                                                                         |

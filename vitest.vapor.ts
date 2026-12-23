@@ -3,6 +3,7 @@ import { readFileSync, realpathSync } from 'node:fs'
 import { resolve } from 'node:path'
 import { fileURLToPath } from 'node:url'
 import vueJsx from '@vitejs/plugin-vue-jsx'
+import VueJsxAutoProps from 'vite-plugin-tsx-resolve-types'
 import { defineProject } from 'vitest/config'
 import { listVaporPackages, vaporVue, vaporVueEntry } from './scripts/vapor.ts'
 import { genListAlias } from './vite.config.ts'
@@ -44,14 +45,18 @@ function patchTestUtils(): Plugin {
 /**
  * Runs the tests of every package with a `./vapor` entry a second time, with its
  * SFCs compiled for Vapor and on Vue 3.6. The tests themselves stay Virtual DOM.
+ * `@v-c/util` has no such entry; what it offers in both modes is tested in `tests/dual`.
  * `tests/vapor` holds the few that need a plain Vapor app; only this project runs them.
  */
 export function defineVaporProjects() {
-  return listVaporPackages().map(name => defineProject({
+  return ['util', ...listVaporPackages()].map(name => defineProject({
     root: resolve(root, 'packages', name),
     plugins: [
       patchTestUtils(),
       vaporVue(),
+      VueJsxAutoProps({
+        defaultPropsToUndefined: ['Boolean'],
+      }),
       vueJsx(),
     ],
     resolve: {
@@ -64,6 +69,8 @@ export function defineVaporProjects() {
     },
     test: {
       name: `vapor/${name}`,
+      // The others test what only exists in the Virtual DOM
+      ...name === 'util' && { include: ['tests/{dual,vapor}/**/*.test.ts'] },
       environment: 'jsdom',
       server: { deps: { inline: [/@vue\/test-utils/] } },
     },

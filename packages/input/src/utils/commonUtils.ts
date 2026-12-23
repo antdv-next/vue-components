@@ -1,3 +1,4 @@
+import type { Slots } from 'vue'
 import type { BaseInputProps, InputProps } from '../interface'
 import { isVueRenderable } from '@v-c/util'
 import { triggerFocus as rcTriggerFocus } from '@v-c/util/dist/Dom/focus'
@@ -69,14 +70,19 @@ function cloneEventWithTarget<
   return buildSafeEvent(event, target)
 }
 
-export function hasAddon(props: BaseInputProps | InputProps) {
-  return isVueRenderable(props.addonBefore) || isVueRenderable(props.addonAfter)
+/** A slot counts without a look at what it renders, and wins over the prop. */
+export function hasContent(slot: unknown, node: unknown) {
+  return !!slot || isVueRenderable(node)
 }
 
-export function hasPrefixSuffix(props: BaseInputProps | InputProps) {
+export function hasAddon(props: BaseInputProps | InputProps, slots: Slots = {}) {
+  return hasContent(slots.addonBefore, props.addonBefore) || hasContent(slots.addonAfter, props.addonAfter)
+}
+
+export function hasPrefixSuffix(props: BaseInputProps | InputProps, slots: Slots = {}) {
   return (
-    isVueRenderable(props.prefix)
-    || isVueRenderable(props.suffix)
+    hasContent(slots.prefix, props.prefix)
+    || hasContent(slots.suffix, props.suffix)
     || (typeof props.allowClear === 'object'
       ? !!props.allowClear && !props.allowClear.disabled
       : !!props.allowClear)

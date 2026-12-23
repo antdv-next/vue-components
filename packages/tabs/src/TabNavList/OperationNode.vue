@@ -1,119 +1,97 @@
 <script setup lang="ts">
-import type { CSSProperties, VNodeChild } from 'vue'
+import type { CSSProperties } from 'vue'
 import type { MoreProps, OperationNodeProps } from '../interface'
 import DropDown from '@v-c/dropdown'
-import Menu from '@v-c/menu'
-import { clsx, isVueRenderable } from '@v-c/util'
+import { clsx } from '@v-c/util'
+import createNode from '@v-c/util/dist/createNode'
+import useRenderNode from '@v-c/util/dist/hooks/useRenderNode'
+import useStable from '@v-c/util/dist/hooks/useStable'
 import KeyCode from '@v-c/util/dist/KeyCode'
-import RenderComponent from '@v-c/util/dist/RenderComponent'
-import { cloneFreshVNode } from '@v-c/util/dist/vnode'
-import { computed, h, ref, toRefs, useTemplateRef, watch } from 'vue'
-import { getRemovable } from '../utils'
+import omit from '@v-c/util/dist/omit'
+import { computed, shallowRef, watch } from 'vue'
+import useFreshNode from '../hooks/useFreshNode'
 import AddButton from './AddButton.vue'
+import MoreMenu from './MoreMenu.vue'
 
 const props = withDefaults(defineProps<OperationNodeProps>(), {
   more: () => ({}) as MoreProps,
 })
 
-const MenuItem = Menu.Item
+const renderNode = useRenderNode()
+const freshNode = useFreshNode()
 
-const { more: moreProps, tabBarGutter, getPopupContainer, popupStyle, popupClassName, rtl, removeAriaLabel, onTabClick, locale, mobile, id, prefixCls, editable, style, className } = toRefs(props)
+const open = shallowRef(false)
+const selectedKey = shallowRef<string | null>(null)
+const operationNodeRef = shallowRef<HTMLDivElement>()
 
-const open = ref(false)
-const selectedKey = ref<string | null>(null)
-const operationNodeRef = useTemplateRef<HTMLDivElement>('operationNodeRef')
-
-const popupId = computed(() => `${id.value}-more-popup`)
-const dropdownPrefix = computed(() => `${prefixCls.value}-dropdown`)
+const popupId = computed(() => `${props.id}-more-popup`)
+const dropdownPrefix = computed(() => `${props.prefixCls}-dropdown`)
 const selectedItemId = computed(() => selectedKey.value !== null ? `${popupId.value}-${selectedKey.value}` : null)
-const dropdownAriaLabel = computed(() => locale.value?.dropdownAriaLabel)
 
 function onRemoveTab(event: MouseEvent | KeyboardEvent, key: string) {
   event.preventDefault()
   event.stopPropagation()
 
-  editable.value && editable.value.onEdit('remove', { key, event })
+  props.editable?.onEdit('remove', { key, event })
 }
 
-const menuNode = computed(() => {
-  return h(Menu, {
-    'prefixCls': `${dropdownPrefix.value}-menu`,
-    'id': popupId.value,
-    'tabIndex': -1,
-    'role': 'listbox',
-    'aria-activedescendant': selectedItemId.value,
-    'selectedKeys': selectedKey.value ? [selectedKey.value] : undefined,
-    'aria-label': dropdownAriaLabel.value !== undefined ? dropdownAriaLabel.value : 'expanded dropdown',
-    'onClick': ({ key, domEvent }: { key: string, domEvent: MouseEvent | KeyboardEvent }) => {
-      onTabClick.value?.(key, domEvent)
-      open.value = false
-    },
-  }, {
-    default: () => props.tabs.map((tab) => {
-      const { closable, closeIcon, disabled, key, label } = tab
-      const removable = getRemovable(closable, closeIcon, editable.value, disabled)
-      return h(MenuItem, {
-        'key': key,
-        'id': `${popupId.value}-${key}`,
-        'role': 'option',
-        'aria-controls': id.value && `${id.value}-panel-${key}`,
-        'disabled': disabled,
-      }, {
-        default: () => [
-          // The tab bar renders the same label and icon
-          h('span', {}, [cloneFreshVNode(label) as VNodeChild]),
-          removable
-            ? h('button', {
-                'type': 'button',
-                'aria-label': removeAriaLabel.value || 'remove',
-                'tabindex': 0,
-                'class': clsx(`${dropdownPrefix.value}-menu-item-remove`, props.classNames?.remove),
-                'style': props.styles?.remove,
-                'onClick': (e: MouseEvent | KeyboardEvent) => {
-                  e.stopPropagation()
-                  onRemoveTab(e, key)
-                },
-              }, [cloneFreshVNode(
-                isVueRenderable(closeIcon)
-                  ? closeIcon
-                  : isVueRenderable(editable.value?.removeIcon)
-                    ? editable.value!.removeIcon
-                    : '×',
-              ) as VNodeChild])
-            : null,
-        ],
-      })
-    }),
-  })
-})
+function onSelectTab(key: string, event: MouseEvent | KeyboardEvent) {
+  props.onTabClick?.(key, event)
+  open.value = false
+}
 
-const overlayClassName = computed(() => {
-  return clsx({
-    [popupClassName.value!]: popupClassName.value,
-    [`${dropdownPrefix.value}-rtl`]: rtl.value,
-  })
-})
+function onClose() {
+  open.value = false
+}
 
-const moreIconNode = computed(() => moreProps.value?.icon || 'More')
+function getMenuNode() {
+  return createNode(MoreMenu, () => ({
+    prefixCls: dropdownPrefix.value,
+    popupId: popupId.value,
+    tabsId: props.id,
+    tabs: props.tabs,
+    selectedKey: selectedKey.value,
+    selectedItemId: selectedItemId.value,
+    editable: props.editable,
+    locale: props.locale,
+    removeAriaLabel: props.removeAriaLabel,
+    classNames: props.classNames,
+    styles: props.styles,
+    onSelectTab,
+    onRemoveTab,
+  }))
+}
+
+const getIcon = useStable(() => props.more?.icon || 'More')
+
+// On its own, as the result is made again when anything changes that is read for it
+const popupRender = computed(() => props.more?.popupRender)
 
 // `popupRender` lets consumers wrap or replace the generated menu (e.g. to add a
 // header or footer) while still receiving the overflowed tabs and a close handle.
-const overlayNode = computed(() => {
-  const popupRender = moreProps.value?.popupRender
-  if (!popupRender) {
-    return menuNode.value
+function renderOverlay() {
+  if (!popupRender.value) {
+    return getMenuNode()
   }
-  return popupRender(menuNode.value, {
-    restTabs: props.tabs,
-    onClose: () => {
-      open.value = false
+  return popupRender.value(getMenuNode(), {
+    get restTabs() {
+      return props.tabs
     },
+    onClose,
   })
-})
+}
+
+const dropdownProps = computed(() => omit(props.more ?? {}, ['icon', 'popupRender', 'onOpenChange']))
+
+function onOpenChange(nextOpen: boolean) {
+  // Several listeners that were merged are an array
+  ;[props.more?.onOpenChange].flat().forEach(listener => listener?.(nextOpen))
+  open.value = nextOpen
+}
 
 const moreStyle = computed(() => {
   const style: CSSProperties = {
-    marginInlineStart: tabBarGutter.value ? `${tabBarGutter.value}px` : '0px',
+    marginInlineStart: props.tabBarGutter ? `${props.tabBarGutter}px` : '0px',
   }
   if (!props.tabs.length) {
     style.visibility = 'hidden'
@@ -165,19 +143,19 @@ function onKeyDown(e: KeyboardEvent) {
     case KeyCode.SPACE:
     case KeyCode.ENTER:
       if (selectedKey.value !== null) {
-        onTabClick.value?.(selectedKey.value, e)
+        props.onTabClick?.(selectedKey.value, e)
       }
       break
   }
 }
 
-watch(() => open.value, (visible) => {
+watch(open, (visible) => {
   if (!visible) {
     selectedKey.value = null
   }
 })
 
-watch([() => selectedItemId.value, () => selectedKey.value], () => {
+watch([selectedItemId, selectedKey], () => {
   if (selectedItemId.value) {
     const ele = document.getElementById(selectedItemId.value)
     if (ele?.scrollIntoView) {
@@ -196,15 +174,15 @@ defineExpose({
     <DropDown
       v-if="!mobile"
       :prefix-cls="dropdownPrefix"
-      :overlay="overlayNode"
+      :overlay="renderOverlay"
       :open="tabs.length ? open : false"
-      :overlay-class-name="overlayClassName"
+      :overlay-class-name="clsx(popupClassName, rtl && `${dropdownPrefix}-rtl`)"
       :overlay-style="popupStyle"
       :mouse-enter-delay="0.1"
       :mouse-leave-delay="0.1"
       :get-popup-container="getPopupContainer"
-      v-bind="moreProps"
-      @open-change="open = $event"
+      v-bind="dropdownProps"
+      :on-open-change="onOpenChange"
     >
       <button
         :id="`${id}-more`"
@@ -216,9 +194,9 @@ defineExpose({
         :aria-expanded="open"
         @keydown="onKeyDown"
       >
-        <RenderComponent :render="moreIconNode" />
+        <component :is="renderNode(freshNode(getIcon()))" />
       </button>
-    </Dropdown>
+    </DropDown>
     <AddButton :prefix-cls="prefixCls" :locale="locale" :editable="editable" />
   </div>
 </template>

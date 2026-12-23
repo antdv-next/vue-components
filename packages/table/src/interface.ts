@@ -15,7 +15,7 @@ import type { VueNode } from '@v-c/util'
  * - onFilter
  * - onFilterDropdownVisibleChange
  */
-import type { CSSProperties, HTMLAttributes, Ref, TdHTMLAttributes, Component as VueComponent } from 'vue'
+import type { ComponentPublicInstance, CSSProperties, HTMLAttributes, TdHTMLAttributes, Component as VueComponent } from 'vue'
 import type { DeepNamePath } from './namePathType'
 
 export type Key = string | number
@@ -201,7 +201,8 @@ export type CustomizeScrollBody<RecordType = Record<string, any>> = (
   data: readonly RecordType[],
   info: {
     scrollbarSize: number
-    ref: Ref<{ scrollLeft: number, scrollTo?: (scrollConfig: ScrollConfig) => void } | null>
+    /** Call it with the scroll element or an object like it, and with `null` once that is gone. */
+    ref: (target: { scrollLeft: number, scrollTo?: (scrollConfig: ScrollConfig) => void } | Element | ComponentPublicInstance | null) => void
     onScroll: OnCustomizeScroll
   },
 ) => any
@@ -344,4 +345,87 @@ export interface TableSticky {
   offsetSummary?: number
   offsetScroll?: number
   getContainer?: () => Window | HTMLElement
+}
+
+// =================== Table ===================
+export type SemanticName = 'section' | 'title' | 'footer' | 'content'
+export type ComponentsSemantic = 'wrapper' | 'cell' | 'row'
+
+export interface TableProps<RecordType = any>
+  extends Omit<LegacyExpandableProps<RecordType>, 'showExpandColumn'> {
+  'prefixCls'?: string
+  'className'?: string
+  'style'?: CSSProperties
+  'classNames'?: Partial<Record<SemanticName, string>> & {
+    body?: Partial<Record<ComponentsSemantic, string>>
+    header?: Partial<Record<ComponentsSemantic, string>>
+  }
+  'styles'?: Partial<Record<SemanticName, CSSProperties>> & {
+    body?: Partial<Record<ComponentsSemantic, CSSProperties>>
+    header?: Partial<Record<ComponentsSemantic, CSSProperties>>
+  }
+  // children?: any
+  'data'?: readonly RecordType[]
+  'columns'?: ColumnsType<RecordType>
+  'rowKey'?: string | keyof RecordType | GetRowKey<RecordType>
+  'tableLayout'?: TableLayout
+
+  'scroll'?: { x?: number | true | string, y?: number | string }
+
+  'expandable'?: ExpandableConfig<RecordType>
+  'indentSize'?: number
+  'rowClassName'?: string | RowClassName<RecordType>
+
+  'title'?: PanelRender<RecordType>
+  'footer'?: PanelRender<RecordType>
+  'summary'?: (data: readonly RecordType[]) => any
+  'headerCell'?: (ctx: { column: ColumnType<any>, index: number, text: any }) => any
+  'bodyCell'?: (ctx: { column: ColumnType<any>, index: number, text: any, record: RecordType }) => any
+  'caption'?: any
+
+  'id'?: string
+  'showHeader'?: boolean
+  'components'?: TableComponents<RecordType>
+  'onRow'?: GetComponentProps<RecordType>
+  'onHeaderRow'?: GetComponentProps<readonly ColumnType<RecordType>[]>
+  'emptyText'?: any | (() => any)
+
+  'direction'?: Direction
+  'sticky'?: boolean | TableSticky
+  'rowHoverable'?: boolean
+
+  'onScroll'?: (event: Event) => void
+  /**
+   * Fired once per drag on a `resizable` column with the committed width.
+   * `columnKey` is the leaf key the width is tracked by: the column's `key`, or
+   * its position (`key-0`, `key-1-0`, ...) when it has none.
+   */
+  'onResizeColumn'?: (width: number, column: ColumnType<RecordType>, columnKey: Key) => void
+
+  'internalHooks'?: string
+  'transformColumns'?: (columns: ColumnsType<RecordType>) => ColumnsType<RecordType>
+  'tailor'?: boolean
+  'getContainerWidth'?: (ele: HTMLElement, width: number) => number
+  'internalRefs'?: {
+    body: { value?: HTMLDivElement | null }
+  }
+  'measureRowRender'?: (measureRow: any) => any
+  'getPopupContainer'?: (triggerNode?: HTMLElement) => HTMLElement
+
+  'onUpdate:expandedRowKeys'?: (keys: readonly any[]) => void
+}
+
+// ===== Parts of the table =====
+export interface ColGroupProps<RecordType = any> {
+  colWidths: readonly (number | string)[]
+  columns?: readonly ColumnType<RecordType>[]
+  columCount?: number
+}
+
+export interface StickyScrollBarProps {
+  scrollBodyRef: { value?: HTMLDivElement | null }
+  onScroll: (params: { scrollLeft?: number }) => void
+  offsetScroll: number
+  container: HTMLElement | Window | null
+  direction: string
 }

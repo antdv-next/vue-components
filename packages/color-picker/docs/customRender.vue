@@ -1,7 +1,9 @@
 <script setup lang="ts">
 import type { Color } from '../src'
-import { computed, h, ref } from 'vue'
+import createNode from '@v-c/util/dist/createNode'
+import { computed, ref } from 'vue'
 import ColorPicker from '../src'
+import CustomPanel from './parts/CustomPanel.vue'
 
 function toHexFormat(value?: string) {
   return value?.replace(/[^0-9a-fA-F#]/g, '').slice(0, 9) || ''
@@ -13,21 +15,17 @@ const color = computed(() =>
     : colorValue.value.a < 1
       ? colorValue.value.toHexString()
       : colorValue.value.toHexString())
+
 function panelRender(panel: any) {
-  return h(
-    'div',
-    {
-      class: 'custom-panel',
-    },
-    [
-      h(panel),
-      h('input', {
-        value: color.value,
-        onInput: (e) => {
-          colorValue.value = toHexFormat(e.target!.value)
-        },
-      }),
-    ],
+  return createNode(
+    CustomPanel,
+    () => ({
+      value: color.value,
+      onInput: (value: string) => {
+        colorValue.value = toHexFormat(value)
+      },
+    }),
+    { default: () => panel },
   )
 }
 </script>

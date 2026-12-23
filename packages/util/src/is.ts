@@ -19,3 +19,8 @@ export function isVueRenderable<T>(
 ): value is Exclude<NonNullable<T>, false | ''> {
   return isNonNullable(value) && value !== false && value !== ''
 }
+
+/** What renders as nothing in a slot or a template. */
+export function isEmptyNode(node: unknown) {
+  return node == null || typeof node === 'boolean'
+}

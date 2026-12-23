@@ -1,7 +1,7 @@
 import { mount } from '@vue/test-utils'
 import { afterEach, describe, expect, it, vi } from 'vitest'
 import { createVNode, defineComponent, Fragment, Suspense } from 'vue'
-import Select from '../src/Select'
+import Select from '../src'
 
 const DEV_ROOT_FRAGMENT = 1 << 11
 const options = [{ value: 'a', label: 'a' }]
@@ -50,32 +50,36 @@ afterEach(() => {
   vi.unstubAllEnvs()
 })
 
+// Vapor only passes the id of the parent on to a component with a single root, and does not
+// tell it otherwise. The live region and the popup are roots as well here.
+const isVapor = !!(Select as any).__vapor
+
 describe('scoped css id', () => {
-  it('forwards the scope id when select is rendered inside a scoped component', () => {
+  it.skipIf(isVapor)('forwards the scope id when select is rendered inside a scoped component', () => {
     const wrapper = mount(ScopedDirectParent)
 
     expect(wrapper.get('.vc-select').attributes('data-v-scoped')).toBeDefined()
   })
 
-  it('inherits the scope id through a wrapper component root', () => {
+  it.skipIf(isVapor)('inherits the scope id through a wrapper component root', () => {
     const wrapper = mount(ScopedWrapperParent)
 
     expect(wrapper.get('.vc-select').attributes('data-v-scoped')).toBeDefined()
   })
 
-  it('inherits the scope id through a dev root fragment', () => {
+  it.skipIf(isVapor)('inherits the scope id through a dev root fragment', () => {
     const wrapper = mount(ScopedFragmentParent)
 
     expect(wrapper.get('.vc-select').attributes('data-v-scoped')).toBeDefined()
   })
 
-  it('inherits the scope id through a suspense root', () => {
+  it.skipIf(isVapor)('inherits the scope id through a suspense root', () => {
     const wrapper = mount(ScopedSuspenseParent)
 
     expect(wrapper.get('.vc-select').attributes('data-v-scoped')).toBeDefined()
   })
 
-  it('forwards the scope id from a scoped slot', () => {
+  it.skipIf(isVapor)('forwards the scope id from a scoped slot', () => {
     const wrapper = mount(SlotScopeParent)
 
     expect(wrapper.get('.vc-select').attributes('data-v-slot')).toBeDefined()

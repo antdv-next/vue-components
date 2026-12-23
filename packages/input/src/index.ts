@@ -1,11 +1,12 @@
-import BaseInput from './BaseInput'
+import BaseInput from './BaseInput.vue'
 import useCount from './hooks/useCount'
-import Input from './input'
+import Input from './input.vue'
 
 export type {
   BaseInputProps,
   CommonInputProps,
   CountConfig,
+  HolderRef,
   InputProps,
   InputRef,
   ShowCountFormatter,

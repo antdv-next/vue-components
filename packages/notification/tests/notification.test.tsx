@@ -1,8 +1,8 @@
 import { mount } from '@vue/test-utils'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { nextTick } from 'vue'
-import Notification from '../src/Notification'
-import Notifications from '../src/Notifications'
+import Notification from '../src/Notification.vue'
+import Notifications from '../src/Notifications.vue'
 
 describe('notification', () => {
   afterEach(() => {

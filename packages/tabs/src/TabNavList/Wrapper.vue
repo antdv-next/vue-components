@@ -1,9 +1,10 @@
 <script setup lang="ts">
 import type { TabNavListWrapperProps } from '../interface'
-import RenderComponent from '@v-c/util/dist/RenderComponent'
-import { computed, h, isVNode } from 'vue'
+import useRenderNode from '@v-c/util/dist/hooks/useRenderNode'
+import getTabBarProps from './getTabBarProps'
 import TabNavList from './index.vue'
 
+/** The tab bar of `renderTabBar`. Without it, `Tabs` renders the default one by itself. */
 defineOptions({
   name: 'TabNavListWrapper',
   inheritAttrs: false,
@@ -11,20 +12,11 @@ defineOptions({
 
 const props = defineProps<TabNavListWrapperProps>()
 
-const renderNode = computed(() => {
-  const restProps = { ...props }
-  delete (restProps as any).renderTabBar
+const renderNode = useRenderNode()
 
-  if (props.renderTabBar) {
-    return props.renderTabBar(restProps, TabNavList)
-  }
-
-  return h(TabNavList, restProps)
-})
+const renderCustomTabBar = () => props.renderTabBar!(getTabBarProps(props), TabNavList)
 </script>
 
 <template>
-  <!-- Without `key`, the one generated for `v-if` replaces the key of the node -->
-  <component :is="renderNode" v-if="isVNode(renderNode)" :key="renderNode.key ?? undefined" />
-  <RenderComponent v-else :render="renderNode" />
+  <component :is="renderNode(renderCustomTabBar)" />
 </template>

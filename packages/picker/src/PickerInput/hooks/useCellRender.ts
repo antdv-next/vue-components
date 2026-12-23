@@ -1,6 +1,15 @@
 import type { Ref } from 'vue'
-import type { CellRender, CellRenderInfo, SharedPickerProps } from '../../interface'
+import type { CellRender, CellRenderInfo, PanelMode, SharedPickerProps } from '../../interface'
 import { warning } from '@v-c/util'
+
+/** The `cellRender` that a panel gets is always there. This tells whether it does anything. */
+export interface InternalCellRender<DateType> extends CellRender<DateType> {
+  customizes?: (type: PanelMode) => boolean
+}
+
+export function isCustomCellRender(cellRender: InternalCellRender<any> | undefined, type: PanelMode) {
+  return !!cellRender && (cellRender.customizes?.(type) ?? true)
+}
 
 export default function useCellRender<DateType extends object = any>(
   cellRender: Ref<SharedPickerProps<DateType>['cellRender'] | undefined>,
@@ -36,8 +45,16 @@ export default function useCellRender<DateType extends object = any>(
   }
 
   // Cell render
-  const onInternalCellRender: CellRender<DateType> = (date, info) =>
-    mergedCellRender(date, { ...info, range: range?.value })
+  const onInternalCellRender: InternalCellRender<DateType> = (date, info) => {
+    // Not a copy: it would read `originNode`, which Vapor creates on demand
+    info.range = range?.value
+    return mergedCellRender(date, info)
+  }
+
+  onInternalCellRender.customizes = type =>
+    cellRender.value
+      ? isCustomCellRender(cellRender.value, type)
+      : !!(type === 'date' && dateRender?.value) || !!(type === 'month' && monthCellRender?.value)
 
   return onInternalCellRender
 }

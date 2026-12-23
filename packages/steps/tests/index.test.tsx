@@ -1,17 +1,18 @@
 import type { VNode } from 'vue'
 import type { StepsProps } from '../src'
-import type { RenderInfo } from '../src/Steps'
+import type { RenderInfo } from '../src/interface'
 import { mount } from '@vue/test-utils'
 import { describe, expect, it, vitest } from 'vitest'
 import { cloneVNode, defineComponent, ref } from 'vue'
 import Steps from '../src'
+import { getMarkup } from './snapshot'
 
 describe('steps', () => {
   describe('render', () => {
     let description = 'hello'
 
     const renderSteps = (props: Partial<StepsProps>) => {
-      return mount(
+      return mount(() => (
         <Steps
           items={[
             {
@@ -28,13 +29,13 @@ describe('steps', () => {
             },
           ]}
           {...props}
-        />,
-      )
+        />
+      ))
     }
 
     it('render corrently', () => {
       const wrapper = renderSteps({})
-      expect(wrapper.element).toMatchSnapshot()
+      expect(getMarkup(wrapper.element)).toMatchSnapshot()
     })
 
     it('renders without items', () => {
@@ -45,31 +46,31 @@ describe('steps', () => {
 
     it('renders current correctly', () => {
       const wrapper = renderSteps({ current: 2 })
-      expect(wrapper.element).toMatchSnapshot()
+      expect(getMarkup(wrapper.element)).toMatchSnapshot()
     })
 
     it('renders status correctly', () => {
       const wrapper = renderSteps({ current: 2, status: 'error' })
-      expect(wrapper.element).toMatchSnapshot()
+      expect(getMarkup(wrapper.element)).toMatchSnapshot()
     })
 
     it('renders vertical correctly', () => {
       const wrapper = renderSteps({ orientation: 'vertical' })
-      expect(wrapper.element).toMatchSnapshot()
+      expect(getMarkup(wrapper.element)).toMatchSnapshot()
     })
 
     it('renders titlePlacement correctly', () => {
       const wrapper = renderSteps({ titlePlacement: 'vertical' })
-      expect(wrapper.element).toMatchSnapshot()
+      expect(getMarkup(wrapper.element)).toMatchSnapshot()
     })
 
     it('renders iconRender correctly', () => {
       const wrapper = renderSteps({ iconRender: () => <span>a</span> })
-      expect(wrapper.element).toMatchSnapshot()
+      expect(getMarkup(wrapper.element)).toMatchSnapshot()
     })
 
     it('renders step with description', () => {
-      const wrapper = mount(
+      const wrapper = mount(() => (
         <Steps
           items={[
             {
@@ -89,13 +90,13 @@ describe('steps', () => {
               description,
             },
           ]}
-        />,
-      )
-      expect(wrapper.element).toMatchSnapshot()
+        />
+      ))
+      expect(getMarkup(wrapper.element)).toMatchSnapshot()
     })
 
     it('renders step with description and status', () => {
-      const wrapper = mount(
+      const wrapper = mount(() => (
         <Steps
           items={[
             {
@@ -119,13 +120,13 @@ describe('steps', () => {
               status: 'finish',
             },
           ]}
-        />,
-      )
-      expect(wrapper.element).toMatchSnapshot()
+        />
+      ))
+      expect(getMarkup(wrapper.element)).toMatchSnapshot()
     })
 
     it('renders with falsy children', () => {
-      const wrapper = mount(
+      const wrapper = mount(() => (
         <Steps
           items={[
             {
@@ -154,13 +155,13 @@ describe('steps', () => {
             },
             null,
           ]}
-        />,
-      )
-      expect(wrapper.element).toMatchSnapshot()
+        />
+      ))
+      expect(getMarkup(wrapper.element)).toMatchSnapshot()
     })
 
     it('renders a rail for every item but the last', () => {
-      const wrapper = mount(
+      const wrapper = mount(() => (
         <Steps
           current={1}
           items={[
@@ -181,8 +182,8 @@ describe('steps', () => {
               description,
             },
           ]}
-        />,
-      )
+        />
+      ))
 
       const rails = wrapper.findAll('.vc-steps-item-rail')
       expect(rails).toHaveLength(3)
@@ -193,7 +194,7 @@ describe('steps', () => {
 
     it('renders step with subTitle and disabled item', () => {
       description = 'This is a description.'
-      const wrapper = mount(
+      const wrapper = mount(() => (
         <Steps
           current={1}
           onChange={() => {}}
@@ -213,14 +214,15 @@ describe('steps', () => {
               disabled: true,
             },
           ]}
-        />,
-      )
-      expect(wrapper.element).toMatchSnapshot()
+        />
+      ))
+      expect(getMarkup(wrapper.element)).toMatchSnapshot()
     })
 
-    it('renders step with itemRender', () => {
+    // It clones the node, which is no vnode in Vapor. `behavior.test.tsx` covers `itemRender` there.
+    it.skipIf((Steps as any).__vapor)('renders step with itemRender', () => {
       description = 'This is a description.'
-      const wrapper = mount(
+      const wrapper = mount(() => (
         <Steps
           current={1}
           onChange={() => {}}
@@ -240,9 +242,9 @@ describe('steps', () => {
             },
           ]}
           itemRender={(originNode: VNode, info: RenderInfo) => cloneVNode(originNode, { title: info.item.content })}
-        />,
-      )
-      expect(wrapper.element).toMatchSnapshot()
+        />
+      ))
+      expect(getMarkup(wrapper.element)).toMatchSnapshot()
     })
 
     function getFinishIcon() {
@@ -305,7 +307,7 @@ describe('steps', () => {
         finish: getFinishIcon(),
         error: getErrorIcon(),
       }
-      const wrapper = mount(
+      const wrapper = mount(() => (
         <Steps
           current={1}
           status="error"
@@ -326,9 +328,9 @@ describe('steps', () => {
               description: 'This is a description',
             },
           ]}
-        />,
-      )
-      expect(wrapper.element).toMatchSnapshot()
+        />
+      ))
+      expect(getMarkup(wrapper.element)).toMatchSnapshot()
     })
   })
 
@@ -345,7 +347,7 @@ describe('steps', () => {
       },
     })
 
-    const wrapper = mount(
+    const wrapper = mount(() => (
       <Steps
         current={0}
 
@@ -363,15 +365,15 @@ describe('steps', () => {
             icon: 'github',
           },
         ]}
-      />,
-    )
+      />
+    ))
 
-    expect(wrapper.element).toMatchSnapshot()
+    expect(getMarkup(wrapper.element)).toMatchSnapshot()
   })
 
   it('onChange', async () => {
     const onChange = vitest.fn()
-    const wrapper = mount(
+    const wrapper = mount(() => (
       <Steps
         onChange={onChange}
         items={[
@@ -388,8 +390,8 @@ describe('steps', () => {
             title: '待运行',
           },
         ]}
-      />,
-    )
+      />
+    ))
 
     const el = wrapper.findAll('.vc-steps-item')
     await el?.[1].trigger('click')
@@ -410,9 +412,9 @@ describe('steps', () => {
     const onChange = (val: number) => {
       current.value = val
     }
-    const wrapper = mount(
-      <Steps current={current.value} onChange={onChange} items={items} key={current.value} />,
-    )
+    const wrapper = mount(Steps, {
+      props: { current: current.value, onChange, items, key: current.value },
+    })
 
     await wrapper.findAll('.vc-steps-item')?.[1].trigger('click')
     await wrapper.setProps({ current: current.value })
@@ -425,7 +427,7 @@ describe('steps', () => {
   it('onClick', async () => {
     const onClick = vitest.fn()
     const onChange = vitest.fn()
-    const wrapper = mount(
+    const wrapper = mount(() => (
       <Steps
         onChange={onChange}
         items={[
@@ -443,8 +445,8 @@ describe('steps', () => {
             title: '待运行',
           },
         ]}
-      />,
-    )
+      />
+    ))
 
     await wrapper.find('.vc-steps-item').trigger('click')
     expect(onClick).toHaveBeenCalled()
@@ -452,7 +454,7 @@ describe('steps', () => {
 
   it('disabled', async () => {
     const onChange = vitest.fn()
-    const wrapper = mount(
+    const wrapper = mount(() => (
       <Steps
         onChange={onChange}
         items={[
@@ -462,8 +464,8 @@ describe('steps', () => {
             disabled: true,
           },
         ]}
-      />,
-    )
+      />
+    ))
 
     await wrapper.findAll('.vc-steps-item')?.[2].trigger('click')
     expect(onChange).not.toBeCalled()
@@ -472,7 +474,7 @@ describe('steps', () => {
   it('key board support', async () => {
     const onChange = vitest.fn()
     const onClick = vitest.fn()
-    const wrapper = mount(
+    const wrapper = mount(() => (
       <Steps
         current={0}
         onChange={onChange}
@@ -487,8 +489,8 @@ describe('steps', () => {
             onClick,
           },
         ]}
-      />,
-    )
+      />
+    ))
 
     const button = wrapper.findAll('[role="button"]')?.[1].element
     const enterEvent = new KeyboardEvent('keydown', { key: 'Enter', cancelable: true })

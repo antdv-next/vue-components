@@ -1,5 +1,5 @@
-import { createCommentVNode, createTextVNode, createVNode, Fragment, h } from 'vue'
 import { describe, expect, it } from 'vitest'
+import { createCommentVNode, createTextVNode, createVNode, Fragment, h } from 'vue'
 import { filterEmpty, isEmptyElement } from '../src/props-util'
 
 describe('isEmptyElement', () => {
