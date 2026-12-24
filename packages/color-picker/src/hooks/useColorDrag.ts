@@ -169,7 +169,14 @@ function useColorDrag(
       doc.removeEventListener('touchend', onDragStop)
       doc.removeEventListener('touchcancel', onDragStop)
     }
-    updateOffset(e)
+    try {
+      updateOffset(e)
+    }
+    catch (error) {
+      removeEventListener()
+      onDragCancel?.()
+      throw error
+    }
   }
 
   return [offsetValue, onDragStart]
