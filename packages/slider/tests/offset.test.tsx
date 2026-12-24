@@ -29,3 +29,14 @@ describe('slider offset', () => {
     expect(track().style.width).toBe('50%')
   })
 })
+
+// react-component/slider#1116
+describe('slider steps out of range', () => {
+  it.each([
+    ['max', undefined, '1'],
+    ['a zero mark', { 0: 'Neutral' }, '0'],
+  ])('ignores them when aligning with %s', (_, marks, expected) => {
+    const wrapper = mount(Slider, { props: { min: -10, max: 1, step: 6, value: 0, marks } as any })
+    expect(wrapper.get('[role="slider"]').attributes('aria-valuenow')).toBe(expected)
+  })
+})
