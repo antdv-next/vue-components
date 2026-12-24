@@ -84,11 +84,11 @@
           "description": "@rc-component/color-picker -> @v-c/color-picker"
         }
       ],
-      "last_synced_commit": "4a364ac68bad03168999e83214b08f4bb143c912",
-      "last_synced_commit_short": "4a364ac68b",
-      "last_synced_at": "2026-12-17T13:01:53Z",
+      "last_synced_commit": "fa6b2827a9838862213a2d9f505710918705f620",
+      "last_synced_commit_short": "fa6b2827a9",
+      "last_synced_at": "2026-12-24T12:59:55Z",
       "last_synced_tag": "@rc-component/color-picker@3.2.2",
-      "sync_count": 14
+      "sync_count": 15
     },
     {
       "name": "@rc-component/dialog",
@@ -135,11 +135,11 @@
           "description": "@rc-component/dropdown -> @v-c/dropdown"
         }
       ],
-      "last_synced_commit": "b6ac5cb14ad78777af7465b4ff7e7f668c40b2c9",
-      "last_synced_commit_short": "b6ac5cb14a",
-      "last_synced_at": "2026-12-15T13:10:05Z",
+      "last_synced_commit": "fa33086c6d155ac199eb0ccbc175efa82d893339",
+      "last_synced_commit_short": "fa33086c6d",
+      "last_synced_at": "2026-12-24T12:59:55Z",
       "last_synced_tag": "@rc-component/dropdown@2.0.2",
-      "sync_count": 9
+      "sync_count": 10
     },
     {
       "name": "@ant-design/fast-color",
@@ -237,11 +237,11 @@
           "description": "@rc-component/mentions -> @v-c/mentions"
         }
       ],
-      "last_synced_commit": "3f2425a5555ebb3e93dc2912f6282f4a3a29e217",
-      "last_synced_commit_short": "3f2425a555",
-      "last_synced_at": "2026-12-14T13:02:27Z",
+      "last_synced_commit": "d961e6c393876533f1763249992616e9818eaf8e",
+      "last_synced_commit_short": "d961e6c393",
+      "last_synced_at": "2026-12-24T12:59:55Z",
       "last_synced_tag": "@rc-component/mentions@1.14.1",
-      "sync_count": 7
+      "sync_count": 8
     },
     {
       "name": "@rc-component/menu",
@@ -390,11 +390,11 @@
           "description": "@rc-component/progress -> @v-c/progress"
         }
       ],
-      "last_synced_commit": "ae84f89d1dcedec473c8e2db6723e577b8c9d8f3",
-      "last_synced_commit_short": "ae84f89d1d",
-      "last_synced_at": "2026-12-17T13:01:53Z",
+      "last_synced_commit": "8b982b8e5bbbf2090179ed45f602fcfb89f173a1",
+      "last_synced_commit_short": "8b982b8e5b",
+      "last_synced_at": "2026-12-24T12:59:55Z",
       "last_synced_tag": "@rc-component/progress@1.1.0",
-      "sync_count": 8
+      "sync_count": 9
     },
     {
       "name": "@rc-component/qrcode",
@@ -509,11 +509,11 @@
           "description": "@rc-component/slider -> @v-c/slider"
         }
       ],
-      "last_synced_commit": "f5c54330f1d95749dccf4f6039591cffc719ff50",
-      "last_synced_commit_short": "f5c54330f1",
-      "last_synced_at": "2026-12-18T13:00:56Z",
+      "last_synced_commit": "35c245175d9c9f4f802a10732d04d5a46bda3ec7",
+      "last_synced_commit_short": "35c245175d",
+      "last_synced_at": "2026-12-24T12:59:55Z",
       "last_synced_tag": "@rc-component/slider@1.3.0",
-      "sync_count": 14
+      "sync_count": 15
     },
     {
       "name": "@rc-component/steps",
