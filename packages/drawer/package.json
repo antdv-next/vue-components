@@ -1,7 +1,7 @@
 {
   "name": "@v-c/drawer",
   "type": "module",
-  "version": "1.0.12",
+  "version": "1.0.13",
   "description": "drawer component for vue",
   "author": "",
   "license": "MIT",
