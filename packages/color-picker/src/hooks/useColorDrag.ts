@@ -24,14 +24,16 @@ interface useColorDragProps {
   disabledDrag?: () => boolean
 }
 
-function getPosition(e: EventType) {
+function getPosition(e: EventType, doc: Document) {
   const obj = 'touches' in e ? e.touches[0] : e
-  const scrollXOffset = document.documentElement.scrollLeft
-    || document.body.scrollLeft
-    || window.pageXOffset
-  const scrollYOffset = document.documentElement.scrollTop
-    || document.body.scrollTop
-    || window.pageYOffset
+  const scrollXOffset = doc.documentElement.scrollLeft
+    || doc.body.scrollLeft
+    || doc.defaultView?.pageXOffset
+    || 0
+  const scrollYOffset = doc.documentElement.scrollTop
+    || doc.body.scrollTop
+    || doc.defaultView?.pageYOffset
+    || 0
   return { pageX: obj.pageX - scrollXOffset, pageY: obj.pageY - scrollYOffset }
 }
 
@@ -50,20 +52,14 @@ function useColorDrag(
   } = props
 
   const offsetValue = ref({ x: 0, y: 0 })
-  // Plain variables (React's `useRef`): `removeEventListener` runs from a
+  // Plain variable (React's `useRef`): `removeEventListener` runs from a
   // scope disposal, which on unmount executes inside the parent's render
   // effect, where reading and writing a ref would re-trigger that parent.
-  let mouseMoveHandler: EventHandle = () => {}
-  let mouseUpHandler: EventHandle = () => {}
+  let cleanup: (() => void) | null = null
 
   const removeEventListener = () => {
-    document.removeEventListener('mousemove', mouseMoveHandler)
-    document.removeEventListener('mouseup', mouseUpHandler)
-    document.removeEventListener('touchmove', mouseMoveHandler)
-    document.removeEventListener('touchend', mouseUpHandler)
-    document.removeEventListener('touchcancel', mouseUpHandler)
-    mouseMoveHandler = () => {}
-    mouseUpHandler = () => {}
+    cleanup?.()
+    cleanup = null
   }
   // Always get position from `color`, including controlled and keyboard changes.
   watch(props.color, () => {
@@ -86,7 +82,7 @@ function useColorDrag(
     if (!containerRef.value || !targetRef.value) {
       return false
     }
-    const { pageX, pageY } = getPosition(e)
+    const { pageX, pageY } = getPosition(e, containerRef.value.ownerDocument)
     const {
       x: rectX,
       y: rectY,
@@ -154,18 +150,26 @@ function useColorDrag(
     if (disabledDrag?.()) {
       return
     }
-    updateOffset(e)
-    document.addEventListener('mousemove', onDragMove)
-    document.addEventListener('mouseup', onDragStop)
+    // The picker may be rendered into another document, e.g. an iframe
+    const doc = containerRef.value?.ownerDocument ?? document
+    doc.addEventListener('mousemove', onDragMove)
+    doc.addEventListener('mouseup', onDragStop)
     // Browsers treat document-level touch listeners as passive by default,
     // which makes preventDefault() a no-op and lets the page scroll during a
     // drag. The listener only exists while a drag is in progress, so opting
     // out of passive costs nothing for normal scrolling.
-    document.addEventListener('touchmove', onDragMove, { passive: false })
-    document.addEventListener('touchend', onDragStop)
-    document.addEventListener('touchcancel', onDragStop)
-    mouseMoveHandler = onDragMove
-    mouseUpHandler = onDragStop
+    doc.addEventListener('touchmove', onDragMove, { passive: false })
+    doc.addEventListener('touchend', onDragStop)
+    doc.addEventListener('touchcancel', onDragStop)
+    // Keep the document which started this drag, even after unmount
+    cleanup = () => {
+      doc.removeEventListener('mousemove', onDragMove)
+      doc.removeEventListener('mouseup', onDragStop)
+      doc.removeEventListener('touchmove', onDragMove)
+      doc.removeEventListener('touchend', onDragStop)
+      doc.removeEventListener('touchcancel', onDragStop)
+    }
+    updateOffset(e)
   }
 
   return [offsetValue, onDragStart]
