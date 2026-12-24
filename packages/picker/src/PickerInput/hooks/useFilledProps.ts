@@ -85,6 +85,29 @@ type FilledProps<
   }
 
 /**
+ * The single values behind `filledProps`. `filledProps` changes with every prop: whatever needs
+ * one value only should read it here (or from `props`), so it does not run again for the others.
+ */
+export interface FilledSources<InProps extends PickedProps, DateType extends object> {
+  prefixCls: Ref<string>
+  previewValue: Ref<InProps['previewValue']>
+  styles: Ref<NonNullable<InProps['styles']>>
+  classNames: Ref<NonNullable<InProps['classNames']>>
+  order: Ref<boolean>
+  components: Ref<NonNullable<InProps['components']>>
+  picker: Ref<PickerMode>
+  locale: Ref<InProps['locale']>
+  showTime: Ref<any>
+  suffix: Ref<any>
+  needConfirm: Ref<boolean>
+  inputReadOnly: Ref<boolean | undefined>
+  value: Ref<ToArrayType<InProps['value'], DateType> | undefined>
+  defaultValue: Ref<ToArrayType<InProps['value'], DateType> | undefined>
+  pickerValue: Ref<ToArrayType<InProps['value'], DateType> | undefined>
+  defaultPickerValue: Ref<ToArrayType<InProps['value'], DateType> | undefined>
+}
+
+/**
  * Align the outer props with unique typed and fill undefined props.
  * This is shared with both RangePicker and Picker. This will do:
  * - Convert `value` & `defaultValue` to array
@@ -108,6 +131,7 @@ export default function useFilledProps<
   formatList: ComputedRef<FormatType<DateType>[]>,
   maskFormat: ComputedRef<string | undefined>,
   isInvalidateDate: ReturnType<UseInvalidate<DateType>>,
+  sources: FilledSources<InProps, DateType>,
 ] {
   // Default Values
   const mergedPicker = toRef(() => props.value.picker || 'date')
@@ -228,6 +252,14 @@ export default function useFilledProps<
   })
 
   const clearConfig = useAllowClear(() => props.value.allowClear ?? true)
+  const mergedClearConfig = computed((): AllowClearConfig => ({
+    ...clearConfig.value,
+    clearIcon: fillClearIcon(
+      mergedPrefixCls.value,
+      clearConfig.value,
+      props.value.clearIcon,
+    ),
+  }))
 
   // ======================== Props =========================
   const filledProps = computed(() => ({
@@ -245,14 +277,7 @@ export default function useFilledProps<
     suffix: mergedSuffix.value,
     // Legacy `clearIcon` is merged into `clearConfig`; do not leak it to the selector.
     clearIcon: undefined,
-    clearConfig: {
-      ...clearConfig.value,
-      clearIcon: fillClearIcon(
-        mergedPrefixCls.value,
-        clearConfig.value,
-        props.value.clearIcon,
-      ),
-    } as AllowClearConfig,
+    clearConfig: mergedClearConfig.value,
     showTime: mergedShowTime.value,
     value: values.value,
     defaultValue: defaultValues.value,
@@ -313,5 +338,23 @@ export default function useFilledProps<
     formatList,
     maskFormat,
     isInvalidateDate,
+    {
+      prefixCls: mergedPrefixCls,
+      previewValue: mergedPreviewValue,
+      styles: mergedStyles,
+      classNames: mergedClassNames,
+      order: mergedOrder,
+      components: mergedComponents,
+      picker: mergedPicker,
+      locale: mergedLocale,
+      showTime: mergedShowTime,
+      suffix: mergedSuffix,
+      needConfirm: mergedNeedConfirm,
+      inputReadOnly: mergedInputReadOnly,
+      value: values,
+      defaultValue: defaultValues,
+      pickerValue: pickerValues,
+      defaultPickerValue: defaultPickerValues,
+    } as unknown as FilledSources<InProps, DateType>,
   ] as const
 }

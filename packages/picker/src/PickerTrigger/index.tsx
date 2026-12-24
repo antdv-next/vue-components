@@ -41,6 +41,9 @@ const BUILT_IN_PLACEMENTS = {
   },
 }
 
+const SHOW_ACTION: any[] = []
+const HIDE_ACTION: any[] = ['click']
+
 export interface PickerTriggerProps {
   popupElement?: any
   popupStyle?: CSSProperties
@@ -63,15 +66,24 @@ const PickerTrigger = defineComponent<PickerTriggerProps>(
 
     const realPlacement = computed(() => getRealPlacement(props.placement, props.direction === 'rtl'))
 
+    const popupMotion = computed<any>(() =>
+      props.transitionName ? { motionName: props.transitionName } : undefined)
+
+    const onPopupVisibleChange = (nextVisible: boolean) => {
+      if (!nextVisible) {
+        props.onClose?.()
+      }
+    }
+
     return () => {
       return (
         <Trigger
-          showAction={[]}
-          hideAction={['click']}
+          showAction={SHOW_ACTION}
+          hideAction={HIDE_ACTION}
           popupPlacement={realPlacement.value}
           builtinPlacements={props.builtinPlacements || BUILT_IN_PLACEMENTS}
           prefixCls={dropdownPrefixCls.value}
-          popupMotion={props.transitionName ? ({ motionName: props.transitionName } as any) : undefined}
+          popupMotion={popupMotion.value}
           popup={props.popupElement}
           popupAlign={props.popupAlign}
           popupVisible={props.visible}
@@ -82,11 +94,7 @@ const PickerTrigger = defineComponent<PickerTriggerProps>(
           popupStyle={props.popupStyle}
           stretch="minWidth"
           getPopupContainer={props.getPopupContainer}
-          onPopupVisibleChange={(nextVisible: boolean) => {
-            if (!nextVisible) {
-              props.onClose?.()
-            }
-          }}
+          onPopupVisibleChange={onPopupVisibleChange}
         >
           {slots.default?.()}
         </Trigger>

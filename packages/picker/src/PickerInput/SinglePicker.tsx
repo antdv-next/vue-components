@@ -30,6 +30,7 @@ import useRangeValue, { useInnerValue } from './hooks/useRangeValue'
 import useRangeValueChange from './hooks/useRangeValueChange'
 import useShowNow from './hooks/useShowNow'
 import Popup from './Popup'
+import { getSelectorProps } from './Selector/selectorProps'
 import SingleSelector from './Selector/SingleSelector'
 
 // TODO: isInvalidateDate with showTime.disabledTime should not provide `range` prop
@@ -119,8 +120,8 @@ export interface PickerProps<DateType extends object = any> extends
 
 function noop() {}
 
-/** Set for the selector one by one, or only read by the panel and the trigger */
-const SELECTOR_OMIT_PROPS = new Set<string>([
+/** Set for the selector one by one */
+const SINGLE_SELECTOR_OMIT_PROPS = [
   'autoFocus',
   'autofocus',
   'tabIndex',
@@ -128,60 +129,7 @@ const SELECTOR_OMIT_PROPS = new Set<string>([
   'onClick',
   'onMouseDown',
   'onMousedown',
-  // Semantic styles come from the picker context
-  'classNames',
-  'styles',
-  'rootClassName',
-  // Panel
-  'cellRender',
-  'components',
-  'dateRender',
-  'defaultOpen',
-  'defaultOpenValue',
-  'defaultPickerValue',
-  'defaultValue',
-  'disabledDate',
-  'maxDate',
-  'minDate',
-  'mode',
-  'monthCellRender',
-  'needConfirm',
-  'nextIcon',
-  'onCalendarChange',
-  'onOk',
-  'onPanelChange',
-  'onPickerValueChange',
-  'order',
-  'panelRender',
-  'pickerValue',
-  'presets',
-  'previewValue',
-  'prevIcon',
-  'renderExtraFooter',
-  'showNow',
-  'showTime',
-  'showToday',
-  'showWeek',
-  'superNextIcon',
-  'superPrevIcon',
-  'valueFormat',
-  // Trigger
-  'builtinPlacements',
-  'getPopupContainer',
-  'placement',
-  'popupAlign',
-  'transitionName',
-])
-
-function getSelectorProps(props: Record<string, any>) {
-  const selectorProps: Record<string, any> = {}
-  for (const key in props) {
-    if (props[key] !== undefined && !SELECTOR_OMIT_PROPS.has(key)) {
-      selectorProps[key] = props[key]
-    }
-  }
-  return selectorProps
-}
+]
 
 const SinglePicker = defineComponent<PickerProps>(
   (
@@ -196,62 +144,63 @@ const SinglePicker = defineComponent<PickerProps>(
       formatList,
       maskFormat,
       isInvalidateDate,
+      sources,
     ] = useFilledProps<PickerProps, any, object>(
       toRef(() => props) as any,
     )
 
-    // Destructure filledProps using toRefs to keep reactivity?
-    // filledProps is a ComputedRef. We can access .value.
-    // But we need individual refs for hooks.
-    // We can create computed refs for each property.
     // `filledProps` is already a computed; alias it instead of wrapping it again.
     const fp = filledProps
 
-    const prefixCls = toRef(() => fp.value.prefixCls)
-    const rootClassName = toRef(() => fp.value.rootClassName)
-    const styles = toRef(() => fp.value.styles)
-    const classNames = toRef(() => fp.value.classNames)
-    const previewValue = toRef(() => fp.value.previewValue)
-    const order = toRef(() => fp.value.order)
-    const defaultValue = toRef(() => fp.value.defaultValue)
-    const value = toRef(() => fp.value.value)
-    const needConfirm = toRef(() => fp.value.needConfirm)
+    // `fp` changes with every prop: read single values from their source
+    const {
+      prefixCls,
+      styles,
+      classNames,
+      previewValue,
+      order,
+      defaultValue,
+      value,
+      needConfirm,
+      locale,
+      picker,
+      showTime,
+      defaultPickerValue,
+      pickerValue,
+      inputReadOnly,
+      suffix,
+      components,
+    } = sources
+
+    const rootClassName = toRef(() => props.rootClassName)
     // const onChange = toRef(() => fp.value.onChange)
-    const onKeyDown = toRef(() => fp.value.onKeyDown)
-    const disabled = toRef(() => fp.value.disabled)
+    const onKeyDown = toRef(() => props.onKeyDown)
+    const disabled = toRef(() => props.disabled)
     const disabledDate = toRef(() => fp.value.disabledDate)
-    const minDate = toRef(() => fp.value.minDate)
-    const maxDate = toRef(() => fp.value.maxDate)
-    const defaultOpen = toRef(() => fp.value.defaultOpen)
-    const open = toRef(() => fp.value.open)
-    const onOpenChange = toRef(() => fp.value.onOpenChange)
-    const locale = toRef(() => fp.value.locale)
-    const generateConfig = toRef(() => fp.value.generateConfig)
-    const picker = toRef(() => fp.value.picker)
-    const showNow = toRef(() => fp.value.showNow)
-    const showToday = toRef(() => fp.value.showToday)
-    const showTime = toRef(() => fp.value.showTime)
-    const mode = toRef(() => fp.value.mode)
-    const onPanelChange = toRef(() => fp.value.onPanelChange)
-    const onCalendarChange = toRef(() => fp.value.onCalendarChange)
-    const onOk = toRef(() => fp.value.onOk)
-    const valueFormat = toRef(() => fp.value.valueFormat)
-    const multiple = toRef(() => fp.value.multiple)
-    const defaultPickerValue = toRef(() => fp.value.defaultPickerValue)
-    const pickerValue = toRef(() => fp.value.pickerValue)
-    const onPickerValueChange = toRef(() => fp.value.onPickerValueChange)
-    const inputReadOnly = toRef(() => fp.value.inputReadOnly)
-    const suffix = toRef(() => fp.value.suffix)
-    const removeIcon = toRef(() => fp.value.removeIcon)
-    const onFocus = toRef(() => fp.value.onFocus)
-    const onBlur = toRef(() => fp.value.onBlur)
-    const presets = toRef(() => fp.value.presets)
-    const components = toRef(() => fp.value.components)
-    const cellRender = toRef(() => fp.value.cellRender)
-    const dateRender = toRef(() => fp.value.dateRender)
-    const monthCellRender = toRef(() => fp.value.monthCellRender)
+    const minDate = toRef(() => props.minDate)
+    const maxDate = toRef(() => props.maxDate)
+    const defaultOpen = toRef(() => props.defaultOpen)
+    const open = toRef(() => props.open)
+    const onOpenChange = toRef(() => props.onOpenChange)
+    const generateConfig = toRef(() => props.generateConfig)
+    const showNow = toRef(() => props.showNow)
+    const showToday = toRef(() => props.showToday)
+    const mode = toRef(() => props.mode)
+    const onPanelChange = toRef(() => props.onPanelChange)
+    const onCalendarChange = toRef(() => props.onCalendarChange)
+    const onOk = toRef(() => props.onOk)
+    const valueFormat = toRef(() => props.valueFormat)
+    const multiple = toRef(() => props.multiple)
+    const onPickerValueChange = toRef(() => props.onPickerValueChange)
+    const removeIcon = toRef(() => props.removeIcon)
+    const onFocus = toRef(() => props.onFocus)
+    const onBlur = toRef(() => props.onBlur)
+    const presets = toRef(() => props.presets)
+    const cellRender = toRef(() => props.cellRender)
+    const dateRender = toRef(() => props.dateRender)
+    const monthCellRender = toRef(() => props.monthCellRender)
     const onClick = computed(() => {
-      const handler = fp.value.onClick as any
+      const handler = props.onClick as any
       if (Array.isArray(handler)) {
         return (event: MouseEvent) => {
           handler.forEach((fn: any) => fn?.(event))
@@ -259,10 +208,10 @@ const SinglePicker = defineComponent<PickerProps>(
       }
       return handler
     })
-    const autoFocus = toRef(() => (fp.value as any).autoFocus ?? (fp.value as any).autofocus)
-    const tabIndex = toRef(() => (fp.value as any).tabIndex ?? (fp.value as any).tabindex)
+    const autoFocus = toRef(() => (props as any).autoFocus ?? (props as any).autofocus)
+    const tabIndex = toRef(() => (props as any).tabIndex ?? (props as any).tabindex)
     const onMouseDown = toRef(
-      () => (fp.value as any).onMouseDown ?? (fp.value as any).onMousedown ?? noop,
+      () => (props as any).onMouseDown ?? (props as any).onMousedown ?? noop,
     )
 
     // ========================= Refs =========================
@@ -412,7 +361,10 @@ const SinglePicker = defineComponent<PickerProps>(
 
     const rangeValueInfo = computed(() => {
       return {
-        ...fp.value,
+        generateConfig: generateConfig.value,
+        locale: locale.value,
+        picker: picker.value,
+        order: order.value,
         onChange: onInternalChange,
       }
     })
@@ -817,17 +769,27 @@ const SinglePicker = defineComponent<PickerProps>(
       />
     )
 
+    // Created once, the selector would render again for new ones
+    const selectorStyle = computed(() => ({ ...semanticCtx.value[1].root, ...props.style }))
+    const onSelectorSubmit = () => triggerConfirm('keyboard-submit')
+    const onSelectorClearBlur = (event: FocusEvent) => onClearBlur(0, event)
+    const onSelectorInputInvalid = (invalid: boolean) => {
+      // Only `single` mode support type date.
+      // `multiple` mode can not typing.
+      onSelectorInvalid(invalid, 0)
+    }
+
     return () => {
       const [mergedClassNames, mergedStyles] = semanticCtx.value
       // >>> Render
       const singleSelectorProps: Record<string, any> = {
-        ...getSelectorProps(fp.value),
+        ...getSelectorProps(fp.value, SINGLE_SELECTOR_OMIT_PROPS),
         class: clsx(
           fp.value.className,
           rootClassName.value,
           mergedClassNames.root,
         ),
-        style: { ...mergedStyles.root, ...fp.value.style },
+        style: selectorStyle.value,
         suffix: suffix.value,
         removeIcon: removeIcon.value,
         activeHelp: !!internalHoverValue.value,
@@ -837,7 +799,7 @@ const SinglePicker = defineComponent<PickerProps>(
         onFocus: onSelectorFocus,
         onBlur: onSelectorBlur,
         onKeyDown: onSelectorKeyDown,
-        onSubmit: () => triggerConfirm('keyboard-submit'),
+        onSubmit: onSelectorSubmit,
         value: selectorValues.value,
         maskFormat: maskFormat.value,
         onChange: onSelectorChange,
@@ -855,14 +817,12 @@ const SinglePicker = defineComponent<PickerProps>(
         // Click
         onClick: onSelectorClick,
         onClear: onSelectorClear,
-        onClearBlur: (event: FocusEvent) => onClearBlur(0, event),
+        onClearBlur: onSelectorClearBlur,
         // Invalid
         invalid: submitInvalidate.value,
-        onInvalid: (invalid: boolean) => {
-          // Only `single` mode support type date.
-          // `multiple` mode can not typing.
-          onSelectorInvalid(invalid, 0)
-        },
+        onInvalid: onSelectorInputInvalid,
+        // Selector ref is handled via expose in usePickerRef
+        ref: selectorRef,
       }
       if (autoFocus.value !== undefined) {
         singleSelectorProps.autoFocus = autoFocus.value
@@ -888,12 +848,7 @@ const SinglePicker = defineComponent<PickerProps>(
           visible={mergedOpen.value}
           onClose={onPopupClose}
         >
-          <SingleSelector
-            // Shared
-            {...singleSelectorProps as any}
-            // Ref
-            ref={selectorRef} // Selector ref is handled via expose in usePickerRef
-          />
+          <SingleSelector {...singleSelectorProps as any} />
         </PickerTrigger>
       )
     }

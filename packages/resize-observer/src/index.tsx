@@ -1,8 +1,8 @@
 import { warning } from '@v-c/util'
 import { filterEmpty } from '@v-c/util/dist/props-util'
-import { defineComponent } from 'vue'
+import { createVNode, defineComponent, isVNode } from 'vue'
 import { Collection } from './Collection.tsx'
-import SingleObserver from './SingleObserver'
+import SingleObserver, { useSingleObserver } from './SingleObserver'
 import { _rs } from './utils/observerUtil'
 
 export { default as useResizeObserver } from './useResizeObserver'
@@ -30,7 +30,11 @@ export interface ResizeObserverProps {
 }
 
 const ResizeObserver = defineComponent<ResizeObserverProps>({
+  // As before, when `SingleObserver` was always the root: nothing falls through to the child
+  inheritAttrs: false,
   setup(props, { slots }) {
+    // One child is by far the most common case. It is observed here, without a component for it.
+    const { setRef } = useSingleObserver(props)
     return () => {
       const childNodes = filterEmpty(slots.default?.() ?? []).filter(Boolean)
       if (process.env.NODE_ENV !== 'production') {
@@ -43,6 +47,9 @@ const ResizeObserver = defineComponent<ResizeObserverProps>({
         else if (childNodes.length === 0) {
           warning(false, '`children` of ResizeObserver is empty. Nothing is in observe.')
         }
+      }
+      if (childNodes.length === 1 && isVNode(childNodes[0])) {
+        return createVNode(childNodes[0], { ref: setRef })
       }
       const children = childNodes.map((child, index) => {
         const key = child?.key || `${INTERNAL_PREFIX_KEY}-${index}`
