@@ -17,6 +17,8 @@ const Overlay = defineComponent<OverlayProps>(
     // Stand in for the overlay node's ref (rc-dropdown forwards its ref to the
     // overlay): prefer the node's own `focus` (e.g. Menu), otherwise use its DOM.
     expose({
+      /** Whether the overlay node handles `focus` by itself */
+      isFocusForwarded: () => typeof overlayRef.value?.focus === 'function',
       focus: (options?: FocusOptions) => {
         const node = overlayRef.value
         if (typeof node?.focus === 'function') {

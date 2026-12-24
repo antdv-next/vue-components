@@ -12,6 +12,8 @@ interface UseAccessibilityProps {
   onOpenChange?: (open: boolean) => void
   autoFocus?: Ref<boolean>
   overlayRef?: Ref<any>
+  /** The Trigger, which exposes the `popupElement` */
+  popupRef?: Ref<any>
 }
 
 const MENU_SELECTOR = '[role="menu"]'
@@ -38,6 +40,7 @@ export default function useAccessibility({
   onOpenChange,
   autoFocus,
   overlayRef,
+  popupRef,
 }: UseAccessibilityProps) {
   const focusMenuRef = shallowRef(false)
   const handleCloseMenuAndReturnFocus = () => {
@@ -47,6 +50,18 @@ export default function useAccessibility({
     }
   }
 
+  /**
+   * An overlay component which does not expose `focus` can still render a menu, maybe next to
+   * other nodes. Its own element is not reliable then, so look for the menu in the popup.
+   */
+  const getFallbackPopup = (): Element | null => {
+    if (overlayRef?.value?.isFocusForwarded?.() !== false) {
+      return null
+    }
+    const popupElement = popupRef?.value?.popupElement
+    return popupElement?.querySelector(MENU_SELECTOR) ? popupElement : null
+  }
+
   const focusMenu = (options?: FocusOptions) => {
     const overlay = overlayRef?.value
     if (!overlay?.focus) {
@@ -54,7 +69,8 @@ export default function useAccessibility({
     }
 
     const activeElement = document.activeElement
-    overlay.focus(options)
+    const fallbackMenu = getFallbackPopup()?.querySelector<HTMLElement>(MENU_SELECTOR)
+    ;(fallbackMenu ?? overlay).focus(options)
     // The overlay may wrap the real menu (e.g. `<div><Menu /></div>`), so
     // fall back to its focusable descendants when focus did not move.
     if (document.activeElement === activeElement) {
@@ -79,6 +95,10 @@ export default function useAccessibility({
     }
     if (overlay instanceof Element) {
       return overlay
+    }
+    const fallbackPopup = getFallbackPopup()
+    if (fallbackPopup) {
+      return fallbackPopup
     }
     const list = unref(overlay.list)
     if (list instanceof Element) {
