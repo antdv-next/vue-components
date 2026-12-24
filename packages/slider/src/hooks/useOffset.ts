@@ -105,6 +105,13 @@ export function getClosestEnabledHandleIndex(
   return closestIndex
 }
 
+/** Count the decimal places, including numbers in exponent notation like `1e-7` */
+export function getDecimal(num: number) {
+  const [base, exponent = '0'] = String(num).split('e')
+  const decimal = (base.split('.')[1] || '').length - Number(exponent)
+  return Math.min(Math.max(decimal, 0), 100)
+}
+
 export default function useOffset(
   min: Ref<number>,
   max: Ref<number>,
@@ -122,7 +129,6 @@ export default function useOffset(
         + Math.round((formatRangeValue(val) - min.value) / step.value!) * step.value!
 
       // Cut number in case to be like 0.30000000000000004
-      const getDecimal = (num: number) => (String(num).split('.')[1] || '').length
       const maxDecimal = Math.max(
         getDecimal(step.value!),
         getDecimal(max.value),

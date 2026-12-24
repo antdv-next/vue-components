@@ -13,13 +13,21 @@ const Block = defineComponent<BlockProps>(
   },
 )
 
-function getPtgColors(color: Record<string, string | boolean>, scale: number) {
-  return Object.keys(color).map((key) => {
-    const parsedKey = parseFloat(key)
-    const ptgKey = `${Math.floor(parsedKey * scale)}%`
+interface ColorStop {
+  offset: number
+  value: string
+}
 
-    return `${color[key]} ${ptgKey}`
-  })
+/** Collect the color stops in order, without options such as `conic` */
+function getColorStops(color: StrokeColorObject): ColorStop[] {
+  return Object.entries(color)
+    .map(([key, value]) => ({ offset: Number.parseFloat(key), value }))
+    .filter((stop): stop is ColorStop => Number.isFinite(stop.offset) && typeof stop.value === 'string')
+    .sort((a, b) => a.offset - b.offset)
+}
+
+function getPtgColors(stops: ColorStop[], scale: number) {
+  return stops.map(({ offset, value }) => `${value} ${Math.floor(offset * scale)}%`)
 }
 
 export interface ColorGradientProps {
@@ -84,8 +92,9 @@ const PtgCircle = defineComponent<ColorGradientProps>(
 
       const fromDeg = gapDegree ? `${180 + gapDegree / 2}deg` : '0deg'
 
-      const conicColors = getPtgColors(color as any, (360 - gapDegree) / 360)
-      const linearColors = getPtgColors(color as any, 1)
+      const stops = getColorStops(color as StrokeColorObject)
+      const conicColors = getPtgColors(stops, (360 - gapDegree) / 360)
+      const linearColors = getPtgColors(stops, 1)
 
       const conicColorBg = `conic-gradient(from ${fromDeg}, ${conicColors.join(', ')})`
       const linearColorBg = `linear-gradient(to ${gapDegree ? 'bottom' : 'top'}, ${linearColors.join(

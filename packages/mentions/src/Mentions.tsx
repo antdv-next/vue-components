@@ -411,7 +411,7 @@ const InternalMentions = defineComponent<InternalMentionsProps>(
       const { key, which } = event
       const target = event.target as HTMLTextAreaElement
       const selectionStartText = getBeforeSelectionText(target)
-      const { location: measureIndex, prefix: nextMeasurePrefix } = getLastMeasureIndex(selectionStartText, mergedPrefix.value as string[])
+      const { location: lastIndex, prefix: nextMeasurePrefix } = getLastMeasureIndex(selectionStartText, mergedPrefix.value as string[])
 
       // If the client implements an onKeyUp handler, call it
       props?.onKeyup?.(event)
@@ -421,7 +421,29 @@ const InternalMentions = defineComponent<InternalMentionsProps>(
       ) {
         return
       }
-      if (measureIndex !== -1) {
+      if (lastIndex !== -1) {
+        // The second @ in an active email mention belongs to the search text.
+        let measureIndex = lastIndex
+        const activeLocation = mergedMeasureLocation.value
+        if (
+          mergedMeasuring.value
+          && mergedMeasurePrefix.value === '@'
+          && nextMeasurePrefix === '@'
+          && selectionStartText[activeLocation] === '@'
+          && lastIndex > activeLocation + 1
+        ) {
+          const query = selectionStartText.slice(activeLocation + 1)
+          // Pasting can skip the keyup that would switch to another prefix.
+          const localPart = selectionStartText.slice(activeLocation + 1, lastIndex)
+          if (
+            !/\s/.test(query)
+            && !(mergedPrefix.value as string[]).some(prefix => localPart.includes(prefix))
+            && defaultValidateSearch(query, props.split!)
+          ) {
+            measureIndex = activeLocation
+          }
+        }
+
         const nextMeasureText = selectionStartText.slice(
           measureIndex + nextMeasurePrefix.length,
         )

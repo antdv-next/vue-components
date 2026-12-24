@@ -5,6 +5,7 @@ import type { OffsetValues } from './useOffset'
 import isEqual from '@v-c/util/dist/isEqual'
 import { computed, inject, onUnmounted, ref, watch } from 'vue'
 import { defaultUnstableContextValue, UnstableContextKey } from '../context'
+import { getDecimal } from './useOffset'
 
 /** Drag to delete offset. It's a user experience number for dragging out */
 const REMOVE_DIST = 130
@@ -117,7 +118,11 @@ function useDrag(
       // Use first value to revert back of valid offset (like steps marks)
       const formatStartValue = formatValue.value(startValue + offset)
       offset = formatStartValue - startValue
-      const cloneCacheValues = originValues.value.map<number>(val => val + offset)
+      // Cut number in case to be like 0.30000000000000004
+      const maxDecimal = Math.max(...[...originValues.value, formatStartValue].map(getDecimal))
+      const cloneCacheValues = originValues.value.map<number>(val =>
+        Number((val + offset).toFixed(maxDecimal)),
+      )
       flushValues(cloneCacheValues)
     }
     else {

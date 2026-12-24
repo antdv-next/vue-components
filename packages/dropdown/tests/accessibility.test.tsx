@@ -217,4 +217,84 @@ describe('dropdown accessibility', () => {
 
     wrapper.unmount()
   })
+
+  // react-component/dropdown#277
+  describe('overlay component which does not expose `focus`', () => {
+    const FragmentOverlay = defineComponent({
+      setup() {
+        return () => (
+          <>
+            <span tabindex={-1} class="heading">Heading</span>
+            <Menu>
+              <SubMenu key="sub" title="Sub">
+                <MenuItem key="child">
+                  <span class="popup-child">Child</span>
+                </MenuItem>
+              </SubMenu>
+            </Menu>
+          </>
+        )
+      },
+    })
+
+    it.each([false, true])('focuses its menu (autoFocus: %s)', async (autoFocus) => {
+      const onOpenChange = vi.fn()
+      const wrapper = mountDropdown({ autoFocus, onOpenChange, overlay: <FragmentOverlay /> })
+
+      await wrapper.find('.my-button').trigger('click')
+      await settle()
+      onOpenChange.mockClear()
+
+      if (!autoFocus) {
+        expect(pressTab().defaultPrevented).toBe(true)
+      }
+      expect(document.activeElement?.getAttribute('role')).toBe('menu')
+      expect(onOpenChange).not.toHaveBeenCalled()
+
+      wrapper.unmount()
+    })
+
+    it('leaves Escape in a popup submenu to the menu', async () => {
+      const onOpenChange = vi.fn()
+      const wrapper = mountDropdown({ onOpenChange, overlay: <FragmentOverlay /> })
+
+      await wrapper.find('.my-button').trigger('click')
+      await settle()
+      onOpenChange.mockClear()
+
+      const rootMenu = document.querySelector('.vc-dropdown [role="menu"]')!
+      const subMenu = document.body.appendChild(document.createElement('ul'))
+      subMenu.setAttribute('role', 'menu')
+      subMenu.className = 'vc-menu vc-menu-sub vc-menu-vertical'
+      const escape = () => new KeyboardEvent('keydown', { keyCode: 27, bubbles: true } as any)
+
+      subMenu.dispatchEvent(escape())
+      expect(onOpenChange).not.toHaveBeenCalled()
+
+      rootMenu.dispatchEvent(escape())
+      expect(onOpenChange).toHaveBeenLastCalledWith(false)
+
+      wrapper.unmount()
+    })
+
+    it('prefers the `focus` exposed by the overlay', async () => {
+      const focus = vi.fn(() => document.querySelector<HTMLElement>('.heading')!.focus())
+      const Exposed = defineComponent({
+        setup(_, { expose }) {
+          expose({ focus })
+          return () => <FragmentOverlay />
+        },
+      })
+      const wrapper = mountDropdown({ overlay: <Exposed /> })
+
+      await wrapper.find('.my-button').trigger('click')
+      await settle()
+
+      expect(pressTab().defaultPrevented).toBe(true)
+      expect(focus).toHaveBeenCalledTimes(1)
+      expect(document.activeElement?.className).toBe('heading')
+
+      wrapper.unmount()
+    })
+  })
 })

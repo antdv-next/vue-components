@@ -90,6 +90,7 @@ const Dropdown = defineComponent<DropdownProps>(
       onOpenChange: handleOpenChange,
       autoFocus: autoFocus as any,
       overlayRef,
+      popupRef: triggerRef,
     })
 
     const onClick = (e: any) => {

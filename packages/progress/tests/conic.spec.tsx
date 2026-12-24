@@ -27,4 +27,32 @@ describe('circle conic gradient', () => {
       expect(track.getAttribute('mask')).toBe(`url(#${masks[index]!.id})`)
     })
   })
+
+  // react-component/progress#336
+  function getBackgrounds(props: Record<string, any>) {
+    // jsdom drops gradients from `style`, so read them from the owner component
+    const blocks = mount(Circle, { props }).element.querySelectorAll('foreignObject div')
+    return Array.from(blocks, (block: any) => block.__vueParentComponent.props.bg)
+  }
+
+  it.each([true, false])('only renders color stops when conic is %s', (conic) => {
+    expect(getBackgrounds({
+      percent: 75,
+      strokeColor: { conic, '0%': 'green', '100%': 'blue' },
+    })).toEqual([
+      'linear-gradient(to top, green 0%, blue 100%)',
+      'conic-gradient(from 0deg, green 0%, blue 100%)',
+    ])
+  })
+
+  it('sorts percentage stops numerically before applying the gap', () => {
+    expect(getBackgrounds({
+      percent: 100,
+      gapDegree: 90,
+      strokeColor: { '100%': 'blue', '20%': 'red', '0%': 'green' },
+    })).toEqual([
+      'linear-gradient(to bottom, green 0%, red 20%, blue 100%)',
+      'conic-gradient(from 225deg, green 0%, red 15%, blue 75%)',
+    ])
+  })
 })
