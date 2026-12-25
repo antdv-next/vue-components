@@ -2,7 +2,7 @@
 
 import type { VueWrapper } from '@vue/test-utils'
 import { mount } from '@vue/test-utils'
-import { afterEach, describe, expect, it, vi } from 'vitest'
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import Slider from '../src'
 
 const HANDLE_SELECTOR = '[role="slider"]'
@@ -269,5 +269,90 @@ describe('slider track drag', () => {
       defaultValue: [1e-7, 2e-7],
     }, 25, 50)
     expect(wrapper.emitted('change')?.at(-1)).toEqual([[2e-7, 3e-7]])
+  })
+})
+
+// ref: react-component/slider#1118
+describe('slider in another document', () => {
+  let frame: HTMLIFrameElement
+  let doc: Document
+
+  beforeEach(() => {
+    frame = document.body.appendChild(document.createElement('iframe'))
+    doc = frame.contentDocument!
+  })
+
+  function mountInFrame(props: Record<string, any> = {}) {
+    const container = doc.body.appendChild(doc.createElement('div'))
+    wrapper = mount(Slider, { props, attachTo: container })
+    stubRect(wrapper.element)
+    return wrapper
+  }
+
+  it('tracks mouse drags in the document of the slider', async () => {
+    const w = mountInFrame({ defaultValue: 50 })
+    const handle = w.get(HANDLE_SELECTOR).element
+
+    handle.dispatchEvent(createMouseEvent('mousedown', 50))
+    await w.vm.$nextTick()
+
+    document.dispatchEvent(createMouseEvent('mousemove', 90))
+    expect(w.emitted('change')).toBeUndefined()
+
+    doc.dispatchEvent(createMouseEvent('mousemove', 70))
+    doc.dispatchEvent(createMouseEvent('mouseup', 70))
+    await w.vm.$nextTick()
+    expect(w.emitted('change')?.at(-1)).toEqual([70])
+    expect(w.emitted('changeComplete')).toEqual([[70]])
+
+    // The drag is over, so later moves are ignored
+    doc.dispatchEvent(createMouseEvent('mousemove', 80))
+    expect(w.emitted('change')).toHaveLength(1)
+  })
+
+  it('removes the listeners from that document when unmounted during a drag', async () => {
+    const w = mountInFrame({ defaultValue: 50 })
+    const addListener = vi.spyOn(doc, 'addEventListener')
+    const removeListener = vi.spyOn(doc, 'removeEventListener')
+
+    w.get(HANDLE_SELECTOR).element.dispatchEvent(createMouseEvent('mousedown', 50))
+    await w.vm.$nextTick()
+
+    const onMouseMove = addListener.mock.calls.find(([type]) => type === 'mousemove')?.[1]
+    const onMouseUp = addListener.mock.calls.find(([type]) => type === 'mouseup')?.[1]
+    expect(onMouseMove).toBeTruthy()
+    expect(onMouseUp).toBeTruthy()
+
+    // Vue 在组件卸载后会忽略 emit，所以直接断言监听器已被移除
+    w.unmount()
+    expect(removeListener).toHaveBeenCalledWith('mousemove', onMouseMove)
+    expect(removeListener).toHaveBeenCalledWith('mouseup', onMouseUp, true)
+  })
+
+  it('blurs only its own handle', () => {
+    const w = mountInFrame()
+    const other = doc.body.appendChild(doc.createElement('button'))
+    const handle = w.get(HANDLE_SELECTOR).element
+
+    ;(w.vm as any).focus()
+    expect(doc.activeElement).toBe(handle)
+    ;(w.vm as any).blur()
+    expect(doc.activeElement).not.toBe(handle)
+
+    other.focus()
+    ;(w.vm as any).blur()
+    expect(doc.activeElement).toBe(other)
+  })
+
+  it('blurs the focused element of that document when pressing the rail', () => {
+    const w = mountInFrame({ defaultValue: 50 })
+    const other = doc.body.appendChild(doc.createElement('button'))
+    const onBlur = vi.fn()
+    other.addEventListener('blur', onBlur)
+    other.focus()
+
+    w.element.dispatchEvent(createMouseEvent('mousedown', 20))
+    expect(onBlur).toHaveBeenCalledTimes(1)
+    expect(doc.activeElement).toBe(w.get(HANDLE_SELECTOR).element)
   })
 })

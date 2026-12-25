@@ -44,7 +44,7 @@ function useDrag(
 
   const mouseMoveEventRef = ref<((event: MouseEvent | TouchEvent) => void) | null>(null)
   const mouseUpEventRef = ref<((event: MouseEvent | TouchEvent) => void) | null>(null)
-  const touchEventTargetRef = ref<EventTarget | null>(null)
+  const touchEventTargetRef = ref<Element | null>(null)
 
   const unstableContext = inject(UnstableContextKey, defaultUnstableContextValue)
   const { onDragStart, onDragChange } = unstableContext
@@ -62,9 +62,10 @@ function useDrag(
 
   // Clean up event
   onUnmounted(() => {
-    document.removeEventListener('mousemove', mouseMoveEventRef.value!)
-    document.removeEventListener('mouseup', mouseUpEventRef.value!, true)
     if (touchEventTargetRef.value) {
+      const doc = touchEventTargetRef.value.ownerDocument
+      doc.removeEventListener('mousemove', mouseMoveEventRef.value!)
+      doc.removeEventListener('mouseup', mouseUpEventRef.value!, true)
       touchEventTargetRef.value.removeEventListener('touchmove', mouseMoveEventRef.value as any)
       touchEventTargetRef.value.removeEventListener('touchend', mouseUpEventRef.value as any)
       touchEventTargetRef.value.removeEventListener('touchcancel', mouseUpEventRef.value as any)
@@ -157,6 +158,9 @@ function useDrag(
     draggingDelete.value = false
 
     const { pageX: startX, pageY: startY } = getPosition(e)
+    const currentTarget = e.currentTarget as Element
+    // The slider may be rendered into another document, such as an iframe
+    const doc = currentTarget.ownerDocument
 
     // We declare it here since closure can't get outer latest value
     let deleteMark = false
@@ -221,8 +225,8 @@ function useDrag(
         event.preventDefault()
       }
 
-      document.removeEventListener('mouseup', onMouseUp, true)
-      document.removeEventListener('mousemove', onMouseMove)
+      doc.removeEventListener('mouseup', onMouseUp, true)
+      doc.removeEventListener('mousemove', onMouseMove)
       if (touchEventTargetRef.value) {
         touchEventTargetRef.value.removeEventListener('touchmove', mouseMoveEventRef.value as any)
         touchEventTargetRef.value.removeEventListener('touchend', mouseUpEventRef.value as any)
@@ -238,14 +242,14 @@ function useDrag(
       draggingDelete.value = false
     }
 
-    document.addEventListener('mouseup', onMouseUp, true)
-    document.addEventListener('mousemove', onMouseMove)
-    ;(e as any).currentTarget.addEventListener('touchend', onMouseUp)
-    ;(e as any).currentTarget.addEventListener('touchcancel', onMouseUp)
-    ;(e as any).currentTarget.addEventListener('touchmove', onMouseMove)
+    doc.addEventListener('mouseup', onMouseUp, true)
+    doc.addEventListener('mousemove', onMouseMove)
+    currentTarget.addEventListener('touchend', onMouseUp as any)
+    currentTarget.addEventListener('touchcancel', onMouseUp as any)
+    currentTarget.addEventListener('touchmove', onMouseMove as any)
     mouseMoveEventRef.value = onMouseMove
     mouseUpEventRef.value = onMouseUp
-    touchEventTargetRef.value = e.currentTarget
+    touchEventTargetRef.value = currentTarget
   }
 
   // Only return cache value when it mapping with rawValues

@@ -472,7 +472,8 @@ const Slider = defineComponent<SliderProps>((props = sliderDefaults, {
       triggerChange(cloneNextValues)
 
       if (e) {
-        (document.activeElement as HTMLElement)?.blur?.()
+        const { activeElement } = (e.currentTarget as Element).ownerDocument
+        ;(activeElement as HTMLElement)?.blur?.()
         handlesRef.value?.focus(focusIndex)
         onStartDrag(e, focusIndex, cloneNextValues)
       }
@@ -603,9 +604,10 @@ const Slider = defineComponent<SliderProps>((props = sliderDefaults, {
       handlesRef.value?.focus(0)
     },
     blur: () => {
-      const { activeElement } = document
-      if (containerRef.value?.contains(activeElement)) {
-        (activeElement as HTMLElement)?.blur()
+      const container = containerRef.value
+      const activeElement = container?.ownerDocument.activeElement
+      if (activeElement && container?.contains(activeElement)) {
+        (activeElement as HTMLElement).blur()
       }
     },
   })
