@@ -35,8 +35,8 @@ function stubRect(el: Element, width = 100, height = 10) {
 }
 
 /** jsdom 的 MouseEvent 不实现 pageX / pageY，需要手动定义 */
-function createMouseEvent(type: string, pageX: number, pageY = 0) {
-  const event = new MouseEvent(type, { bubbles: true, cancelable: true })
+function createMouseEvent(type: string, pageX: number, pageY = 0, init: MouseEventInit = {}) {
+  const event = new MouseEvent(type, { bubbles: true, cancelable: true, ...init })
   Object.defineProperty(event, 'pageX', { value: pageX })
   Object.defineProperty(event, 'pageY', { value: pageY })
   return event
@@ -354,5 +354,31 @@ describe('slider in another document', () => {
     w.element.dispatchEvent(createMouseEvent('mousedown', 20))
     expect(onBlur).toHaveBeenCalledTimes(1)
     expect(doc.activeElement).toBe(w.get(HANDLE_SELECTOR).element)
+  })
+})
+
+// ref: react-component/slider#1120
+describe('slider non-primary mouse buttons', () => {
+  it.each([1, 2])('ignores mouse button %i on the rail, handle and track', async (button) => {
+    wrapper = mount(Slider, {
+      props: { range: { draggableTrack: true }, defaultValue: [20, 60] } as any,
+      attachTo: document.body,
+    })
+    stubRect(wrapper.element)
+
+    for (const selector of ['.vc-slider-rail', HANDLE_SELECTOR, '.vc-slider-track']) {
+      const mouseDown = createMouseEvent('mousedown', 40, 0, { button, clientX: 40 })
+      wrapper.get(selector).element.dispatchEvent(mouseDown)
+      expect(mouseDown.defaultPrevented).toBe(false)
+      await wrapper.vm.$nextTick()
+
+      document.dispatchEvent(createMouseEvent('mousemove', 50))
+      document.dispatchEvent(createMouseEvent('mouseup', 50, 0, { button }))
+      await wrapper.vm.$nextTick()
+    }
+
+    expect(wrapper.emitted('beforeChange')).toBeUndefined()
+    expect(wrapper.emitted('change')).toBeUndefined()
+    expect(wrapper.emitted('changeComplete')).toBeUndefined()
   })
 })

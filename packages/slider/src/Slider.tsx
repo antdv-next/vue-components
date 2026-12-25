@@ -490,6 +490,9 @@ const Slider = defineComponent<SliderProps>((props = sliderDefaults, {
 
   // ============================ Click =============================
   const onSliderMouseDown = (e: MouseEvent) => {
+    if (e.button !== 0) {
+      return
+    }
     e.preventDefault()
 
     const rect = containerRef.value?.getBoundingClientRect()
@@ -565,6 +568,9 @@ const Slider = defineComponent<SliderProps>((props = sliderDefaults, {
   })
 
   const onStartMove: OnStartMove = (e, valueIndex) => {
+    if ('button' in e && e.button !== 0) {
+      return
+    }
     onStartDrag(e, valueIndex)
     const triggerValue = getTriggerValue(rawValues.value)
     emit('beforeChange', triggerValue)
