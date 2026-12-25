@@ -1,5 +1,6 @@
 import type { VueNode } from '@v-c/util'
 import type { InjectionKey, Ref } from 'vue'
+import type { RenderExpandAll } from '../hooks/useExpand'
 import type { OnHover } from '../hooks/useHover'
 import type { StartColumnResize } from '../hooks/useResizableColumns'
 import type {
@@ -58,6 +59,8 @@ export interface TableContextProps<RecordType = any> {
   expandIcon: RenderExpandIcon<RecordType>
   onTriggerExpand: TriggerEventHandler<RecordType>
   expandIconColumnIndex: number
+  /** Set only for nested data; otherwise the control is in the title of the expand column. */
+  renderExpandAll?: RenderExpandAll
   allColumnsFixedLeft: boolean
 
   // Column

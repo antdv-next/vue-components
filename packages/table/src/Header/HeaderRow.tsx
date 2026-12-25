@@ -69,6 +69,10 @@ const HeaderRow = defineComponent<RowProps<any>>({
       const { startColumnResize } = context
       const flattenColumnsKey = startColumnResize ? getColumnsKey(flattenColumns) : undefined
 
+      const { renderExpandAll } = context
+      const expandColumnIndex = context.expandIconColumnIndex || 0
+      let colOffset = 0
+
       const mergedRowClass = clsx(classNames?.row, rowProps?.className, rowProps?.class)
       const mergedRowStyle = {
         ...(styles?.row || {}),
@@ -78,9 +82,25 @@ const HeaderRow = defineComponent<RowProps<any>>({
       return (
         <RowComponent {...omitClassName(rowProps)} class={mergedRowClass} style={mergedRowStyle}>
           {cells.map((cell: any, cellIndex: number) => {
-            const { column, colStart, colEnd, colSpan } = cell
+            const { column, colStart, colEnd, colSpan = 1 } = cell
             const fixedInfo = getCellFixedInfo(colStart, colEnd, flattenColumns, stickyOffsets)
             const additionalProps = column?.onHeaderCell?.(column) || {}
+            const mergedColSpan = additionalProps.colSpan ?? colSpan
+
+            let expandAllNode: any
+            if (renderExpandAll) {
+              // `onHeaderCell` can change the span and shift the following cells of this row
+              const mergedColStart = colStart + colOffset
+              colOffset += mergedColSpan - colSpan
+
+              if (
+                !cell.hasSubColumns
+                && mergedColStart <= expandColumnIndex
+                && expandColumnIndex < mergedColStart + mergedColSpan
+              ) {
+                expandAllNode = renderExpandAll(prefixCls)
+              }
+            }
 
             // Only a leaf cell spanning exactly one column maps to a single `col`;
             // group headers and merged headers (`colSpan` from the column or
@@ -88,7 +108,7 @@ const HeaderRow = defineComponent<RowProps<any>>({
             const resizable = !!startColumnResize
               && !!column?.resizable
               && !cell.hasSubColumns
-              && (additionalProps.colSpan ?? colSpan ?? 1) === 1
+              && mergedColSpan === 1
             const resizeHandle = resizable
               ? (
                   <span
@@ -115,7 +135,7 @@ const HeaderRow = defineComponent<RowProps<any>>({
                 key={columnsKey[cellIndex]}
                 {...fixedInfo}
                 additionalProps={additionalProps}
-                appendNode={resizeHandle}
+                appendNode={expandAllNode && resizeHandle ? [expandAllNode, resizeHandle] : expandAllNode || resizeHandle}
                 rowType="header"
               >
                 { cell.children }

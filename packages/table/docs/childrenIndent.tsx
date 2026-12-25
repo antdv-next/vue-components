@@ -125,9 +125,9 @@ export default defineComponent(() => {
 
   return () => (
     <Table<RecordType>
-      defaultExpandAllRows
       columns={columns}
       data={data}
+      expandable={{ showExpandAll: true }}
       indentSize={30}
       onExpand={onExpand}
       onExpandedRowsChange={keys => console.log('Expanded Keys:', keys)}

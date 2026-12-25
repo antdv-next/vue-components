@@ -48,9 +48,7 @@ function parseHeaderRows<RecordType>(
         cell.hasSubColumns = true
       }
 
-      if ('colSpan' in column) {
-        colSpan = (column as any).colSpan
-      }
+      colSpan = (column as any).colSpan ?? colSpan
 
       if ('rowSpan' in column) {
         cell.rowSpan = (column as any).rowSpan
