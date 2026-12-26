@@ -8,6 +8,8 @@ import type { MobileConfig } from './Popup'
 import Portal from '@v-c/portal'
 import { useResizeObserver } from '@v-c/resize-observer'
 import { classNames } from '@v-c/util'
+import { isDOM } from '@v-c/util/dist/Dom/findDOMNode'
+import isVisible from '@v-c/util/dist/Dom/isVisible'
 import { getShadowRoot } from '@v-c/util/dist/Dom/shadow'
 import { filterEmpty } from '@v-c/util/dist/props-util'
 import { createElementRef } from '@v-c/util/dist/vnode'
@@ -502,8 +504,13 @@ export function generateTrigger(PortalComponent: any = Portal) {
       const targetHeight = shallowRef(0)
 
       const syncTargetSize = () => {
-        if (props.stretch && targetEle.value) {
-          const rect = targetEle.value.getBoundingClientRect()
+        const target = targetEle.value
+        if (props.stretch && target) {
+          // A hidden target (e.g. `display: none`) measures 0x0, keep the last known size
+          if (isDOM(target) && !isVisible(target)) {
+            return
+          }
+          const rect = target.getBoundingClientRect()
           targetWidth.value = rect.width
           targetHeight.value = rect.height
         }
