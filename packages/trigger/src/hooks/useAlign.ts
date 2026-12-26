@@ -295,6 +295,11 @@ export default function useAlign(
       return
     }
     if (popupEle.value && target.value && open.value && !mobile?.value) {
+      // No need to align since target is not visible in view (e.g. `display: none`)
+      if (isDOM(target.value) && !isVisible(target.value)) {
+        return
+      }
+
       const popupElement = popupEle.value
       const doc = popupElement.ownerDocument
       const win = getWin(popupElement)
@@ -509,12 +514,8 @@ export default function useAlign(
         }
       }
 
-      // No need to align since it's not visible in view
-      if (
-        scaleX === 0
-        || scaleY === 0
-        || (isDOM(target) && !isVisible(target))
-      ) {
+      // No need to align since popup is not visible in view
+      if (scaleX === 0 || scaleY === 0) {
         releaseTransition(popupElement)
         return
       }

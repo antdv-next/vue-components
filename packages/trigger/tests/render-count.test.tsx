@@ -1,5 +1,5 @@
 import { mount } from '@vue/test-utils'
-import { afterEach, describe, expect, it, vi } from 'vitest'
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { defineComponent, h, nextTick, shallowRef } from 'vue'
 import Trigger from '../src'
 
@@ -30,10 +30,16 @@ describe('open popup render count', () => {
   const flush = () => new Promise(resolve => setTimeout(resolve, 50))
   let wrapper: ReturnType<typeof mount> | undefined
 
+  beforeEach(() => {
+    // jsdom has no layout engine, so mock offsetParent to keep targets visible in `isVisible`
+    vi.spyOn(HTMLElement.prototype, 'offsetParent', 'get').mockReturnValue(document.body)
+  })
+
   afterEach(() => {
     wrapper?.unmount()
     wrapper = undefined
     document.body.innerHTML = ''
+    vi.restoreAllMocks()
   })
 
   it('does not render again when a scroll leaves the alignment unchanged', async () => {

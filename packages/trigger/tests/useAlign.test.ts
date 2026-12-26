@@ -859,4 +859,163 @@ describe('useAlign', () => {
     expect(popup.style.left).toBe('-1000vw')
     expect(popup.style.right).toBe('')
   })
+
+  it('skips alignment and preserves popup offsets when target becomes hidden', async () => {
+    // Regression test: `useAlign` receives `target` as a Vue `Ref`. Checking
+    // `isDOM(target) && !isVisible(target)` without unwrapping `.value` always
+    // evaluated to `false`, so hiding a trigger (e.g. hover-only button
+    // switching to `display: none`) caused re-align to read a 0x0 rect at
+    // (0, 0) and jump the open popup to the top-left corner of the viewport.
+    const placements: BuildInPlacements = {
+      bottomLeft: {
+        points: ['tl', 'bl'],
+        offset: [0, 4],
+        targetOffset: [0, 0],
+        overflow: {},
+      },
+    }
+
+    let targetRect = new DOMRect(120, 80, 22, 22)
+    let visible = true
+    const target = document.createElement('div')
+    Object.defineProperty(target, 'offsetParent', {
+      configurable: true,
+      get: () => (visible ? document.body : null),
+    })
+    Object.defineProperty(target, 'getBoundingClientRect', {
+      configurable: true,
+      value: () => targetRect,
+    })
+
+    const { element: popup } = createRectElement({ x: 0, y: 0, width: 80, height: 30 })
+    document.body.appendChild(target)
+    document.body.appendChild(popup)
+
+    const onPopupAlign = vi.fn()
+    scope = effectScope()
+    let result!: ReturnType<typeof useAlign>
+
+    scope.run(() => {
+      result = useAlign(
+        ref(true),
+        shallowRef(popup),
+        shallowRef(target),
+        ref('bottomLeft'),
+        ref(placements),
+        ref(),
+        onPopupAlign,
+        ref(false),
+      )
+    })
+
+    await nextTick()
+    await runAlign(result[10])
+
+    const [ready, offsetX, offsetY, , , , , , , , triggerAlign] = result
+    expect(ready.value).toBe(true)
+    expect(offsetX.value).toBe(120)
+    expect(offsetY.value).toBe(106)
+    expect(onPopupAlign).toHaveBeenCalledTimes(1)
+
+    // Hide the trigger (`display: none`): offsetParent is null and rect collapses to 0x0 at (0, 0)
+    visible = false
+    targetRect = new DOMRect(0, 0, 0, 0)
+    await runAlign(triggerAlign)
+
+    // Popup stays anchored at its previous coordinates instead of jumping to (0, 0)
+    expect(offsetX.value).toBe(120)
+    expect(offsetY.value).toBe(106)
+    expect(onPopupAlign).toHaveBeenCalledTimes(1)
+
+    // Showing the trigger again resumes alignment cleanly
+    visible = true
+    targetRect = new DOMRect(140, 90, 22, 22)
+    await runAlign(triggerAlign)
+
+    expect(offsetX.value).toBe(140)
+    expect(offsetY.value).toBe(116)
+    expect(onPopupAlign).toHaveBeenCalledTimes(2)
+  })
+
+  it('does not align when target is initially hidden', async () => {
+    const placements: BuildInPlacements = {
+      bottomLeft: {
+        points: ['tl', 'bl'],
+        offset: [0, 4],
+        overflow: {},
+      },
+    }
+
+    const target = document.createElement('div')
+    Object.defineProperty(target, 'offsetParent', {
+      configurable: true,
+      get: () => null,
+    })
+    Object.defineProperty(target, 'getBoundingClientRect', {
+      configurable: true,
+      value: () => new DOMRect(0, 0, 0, 0),
+    })
+    const { element: popup } = createRectElement({ x: 0, y: 0, width: 80, height: 30 })
+    document.body.appendChild(target)
+    document.body.appendChild(popup)
+
+    const onPopupAlign = vi.fn()
+    scope = effectScope()
+    let result!: ReturnType<typeof useAlign>
+
+    scope.run(() => {
+      result = useAlign(
+        ref(true),
+        shallowRef(popup),
+        shallowRef(target),
+        ref('bottomLeft'),
+        ref(placements),
+        ref(),
+        onPopupAlign,
+        ref(false),
+      )
+    })
+
+    await nextTick()
+    await runAlign(result[10])
+
+    expect(result[0].value).toBe(false)
+    expect(onPopupAlign).not.toHaveBeenCalled()
+  })
+
+  it('still aligns array point targets', async () => {
+    const placements: BuildInPlacements = {
+      bottomLeft: {
+        points: ['tl', 'bl'],
+        offset: [0, 4],
+        overflow: {},
+      },
+    }
+
+    const { element: popup } = createRectElement({ x: 0, y: 0, width: 80, height: 30 })
+    document.body.appendChild(popup)
+
+    scope = effectScope()
+    let result!: ReturnType<typeof useAlign>
+
+    scope.run(() => {
+      result = useAlign(
+        ref(true),
+        shallowRef(popup),
+        shallowRef([120, 80]),
+        ref('bottomLeft'),
+        ref(placements),
+        ref(),
+        undefined,
+        ref(false),
+      )
+    })
+
+    await nextTick()
+    await runAlign(result[10])
+
+    expect(result[0].value).toBe(true)
+    expect(result[1].value).toBe(120)
+    expect(result[2].value).toBe(84)
+  })
 })
