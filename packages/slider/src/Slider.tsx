@@ -472,7 +472,8 @@ const Slider = defineComponent<SliderProps>((props = sliderDefaults, {
       triggerChange(cloneNextValues)
 
       if (e) {
-        (document.activeElement as HTMLElement)?.blur?.()
+        const { activeElement } = (e.currentTarget as Element).ownerDocument
+        ;(activeElement as HTMLElement)?.blur?.()
         handlesRef.value?.focus(focusIndex)
         onStartDrag(e, focusIndex, cloneNextValues)
       }
@@ -489,6 +490,9 @@ const Slider = defineComponent<SliderProps>((props = sliderDefaults, {
 
   // ============================ Click =============================
   const onSliderMouseDown = (e: MouseEvent) => {
+    if (e.button !== 0) {
+      return
+    }
     e.preventDefault()
 
     const rect = containerRef.value?.getBoundingClientRect()
@@ -564,6 +568,9 @@ const Slider = defineComponent<SliderProps>((props = sliderDefaults, {
   })
 
   const onStartMove: OnStartMove = (e, valueIndex) => {
+    if ('button' in e && e.button !== 0) {
+      return
+    }
     onStartDrag(e, valueIndex)
     const triggerValue = getTriggerValue(rawValues.value)
     emit('beforeChange', triggerValue)
@@ -603,9 +610,10 @@ const Slider = defineComponent<SliderProps>((props = sliderDefaults, {
       handlesRef.value?.focus(0)
     },
     blur: () => {
-      const { activeElement } = document
-      if (containerRef.value?.contains(activeElement)) {
-        (activeElement as HTMLElement)?.blur()
+      const container = containerRef.value
+      const activeElement = container?.ownerDocument.activeElement
+      if (activeElement && container?.contains(activeElement)) {
+        (activeElement as HTMLElement).blur()
       }
     },
   })

@@ -1,8 +1,8 @@
+import type { VueNode } from '@v-c/util'
 import type { Ref } from 'vue'
 import type {
   ExpandableConfig,
   ExpandableType,
-  ExpandIconProps,
   GetRowKey,
   Key,
   RenderExpandIcon,
@@ -10,15 +10,17 @@ import type {
 } from '../interface'
 import type { TableProps } from '../Table'
 import { warning } from '@v-c/util'
-import { computed, ref, unref } from 'vue'
+import { computed, h, ref, unref } from 'vue'
 import { INTERNAL_HOOKS } from '../constant'
-import { findAllChildrenKeys, renderExpandIcon, renderRowExpandIcon } from '../utils/expandUtil'
+import {
+  DefaultExpandIcon,
+  findAllChildrenKeys,
+  renderExpandIcon,
+  renderRowExpandIcon,
+} from '../utils/expandUtil'
 import { getExpandableProps } from '../utils/legacyUtil'
 
-type ExpandAllInfo<RecordType> = Pick<
-  ExpandIconProps<RecordType>,
-  'expanded' | 'expandable' | 'onClick'
->
+export type RenderExpandAll = (prefixCls: string) => VueNode
 
 export default function useExpand<RecordType>(
   props: TableProps<RecordType>,
@@ -31,7 +33,7 @@ export default function useExpand<RecordType>(
   expandIcon: Ref<RenderExpandIcon<RecordType>>,
   childrenColumnName: Ref<string>,
   onTriggerExpand: TriggerEventHandler<RecordType>,
-  expandAllInfo: Ref<ExpandAllInfo<RecordType> | undefined>,
+  renderExpandAll: Ref<RenderExpandAll | undefined>,
 ] {
   const expandableConfig = computed(() => getExpandableProps(props))
 
@@ -141,37 +143,47 @@ export default function useExpand<RecordType>(
     event?.stopPropagation?.()
   }
 
-  const expandableRows = computed(() => {
-    if (!expandableConfig.value.showExpandAll || expandableType.value !== 'row') {
+  const expandableKeys = computed<Key[]>(() => {
+    if (!expandableConfig.value.showExpandAll || !expandableType.value) {
       return []
     }
 
+    const data = unref(mergedData) || []
+    const mergedGetRowKey = unref(getRowKey)
+
+    // Nested rows are expandable at every level, like `defaultExpandAllRows`
+    if (expandableType.value === 'nest') {
+      return findAllChildrenKeys<RecordType>(
+        data,
+        mergedGetRowKey,
+        mergedChildrenColumnName.value,
+        true,
+      )
+    }
+
     const rowExpandable = expandableConfig.value.rowExpandable
-    return (unref(mergedData) || []).reduce<{ key: Key, record: RecordType }[]>(
-      (rows, record, index) => {
-        if (!rowExpandable || rowExpandable(record)) {
-          rows.push({ key: unref(getRowKey)(record, index), record })
-        }
-        return rows
-      },
-      [],
-    )
+    return data.reduce<Key[]>((keys, record, index) => {
+      if (!rowExpandable || rowExpandable(record)) {
+        keys.push(mergedGetRowKey(record, index))
+      }
+      return keys
+    }, [])
   })
 
   const allExpanded = computed(() =>
-    expandableRows.value.length > 0
-    && expandableRows.value.every(({ key }) => mergedExpandedKeys.value.has(key)),
+    expandableKeys.value.length > 0
+    && expandableKeys.value.every(key => mergedExpandedKeys.value.has(key)),
   )
 
   const onTriggerExpandAll = (event: MouseEvent) => {
     event.stopPropagation()
-    if (!expandableRows.value.length) {
+    if (!expandableKeys.value.length) {
       return
     }
 
     const nextExpanded = !allExpanded.value
     const nextExpandedKeys = new Set(getExpandedKeyList())
-    expandableRows.value.forEach(({ key }) => {
+    expandableKeys.value.forEach((key) => {
       if (nextExpanded) {
         nextExpandedKeys.add(key)
       }
@@ -187,14 +199,19 @@ export default function useExpand<RecordType>(
     props['onUpdate:expandedRowKeys']?.(keys)
   }
 
-  const expandAllInfo = computed<ExpandAllInfo<RecordType> | undefined>(() =>
-    expandableConfig.value.showExpandAll && expandableType.value === 'row'
-      ? {
-          expanded: allExpanded.value,
-          expandable: expandableRows.value.length > 0,
-          onClick: onTriggerExpandAll,
-        }
-      : undefined,
+  // The function itself never changes: whoever calls it tracks what it reads. It creates a new
+  // vnode each time, since the same one can't be mounted in two places.
+  const renderExpandAllIcon: RenderExpandAll = prefixCls =>
+    h((props.components?.ExpandIcon || DefaultExpandIcon) as any, {
+      type: 'all',
+      prefixCls,
+      expanded: allExpanded.value,
+      expandable: expandableKeys.value.length > 0,
+      onClick: onTriggerExpandAll,
+    })
+
+  const renderExpandAll = computed(() =>
+    expandableConfig.value.showExpandAll && expandableType.value ? renderExpandAllIcon : undefined,
   )
 
   if (
@@ -214,6 +231,6 @@ export default function useExpand<RecordType>(
     mergedExpandIcon as Ref<RenderExpandIcon<RecordType>>,
     mergedChildrenColumnName as Ref<string>,
     onTriggerExpand,
-    expandAllInfo,
+    renderExpandAll,
   ]
 }

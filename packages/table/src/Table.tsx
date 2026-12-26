@@ -216,7 +216,7 @@ const Table = defineComponent<TableProps<DefaultRecordType>>((props = defaults, 
     mergedExpandIcon,
     mergedChildrenColumnName,
     onTriggerExpand,
-    expandAllInfo,
+    renderExpandAll,
   ] = useExpand(props, mergedData, getRowKey)
 
   const componentWidth = ref(0)
@@ -246,8 +246,7 @@ const Table = defineComponent<TableProps<DefaultRecordType>>((props = defaults, 
       getRowKey,
       onTriggerExpand,
       expandIcon: mergedExpandIcon,
-      ExpandIcon: computed(() => props.components?.ExpandIcon),
-      expandAllInfo,
+      renderExpandAll,
       rowExpandable: computed(() => expandableConfig.value.rowExpandable),
       data: mergedData,
       expandIconColumnIndex: computed(() => expandableConfig.value.expandIconColumnIndex),
@@ -687,6 +686,7 @@ const Table = defineComponent<TableProps<DefaultRecordType>>((props = defaults, 
     tableContext.expandedRowOffset = expandableConfig.value.expandedRowOffset
     tableContext.onTriggerExpand = onTriggerExpand
     tableContext.expandIconColumnIndex = expandableConfig.value.expandIconColumnIndex
+    tableContext.renderExpandAll = expandableType.value === 'nest' ? renderExpandAll.value : undefined
     tableContext.indentSize = expandableConfig.value.indentSize ?? 15
     tableContext.allColumnsFixedLeft = flattenColumns.value.every(col => col.fixed === 'start')
     tableContext.emptyNode = emptyNode.value

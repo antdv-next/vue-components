@@ -5,20 +5,19 @@ import type {
   ColumnType,
   Direction,
   ExpandColumnTitle,
-  ExpandIconComponent,
-  ExpandIconProps,
   FixedType,
   GetRowKey,
   Key,
   RenderExpandIcon,
   TriggerEventHandler,
 } from '../../interface'
+import type { RenderExpandAll } from '../useExpand'
 import type { ResizedWidth } from '../useResizableColumns'
 import { warning } from '@v-c/util'
 import { flattenChildren } from '@v-c/util/dist/props-util'
-import { computed, h, isReactive, isVNode, shallowReactive, toRaw, unref, watch, withCtx } from 'vue'
+import { computed, isReactive, isVNode, shallowReactive, toRaw, unref, watch, withCtx } from 'vue'
 import { EXPAND_COLUMN } from '../../constant'
-import { DefaultExpandIcon, renderExpandIcon } from '../../utils/expandUtil'
+import { renderExpandIcon } from '../../utils/expandUtil'
 import { INTERNAL_COL_DEFINE } from '../../utils/legacyUtil'
 import { getColumnsKey } from '../../utils/valueUtil'
 import useWidthColumns from './useWidthColumns'
@@ -136,8 +135,7 @@ export default function useColumns<RecordType>(
     getRowKey: Ref<GetRowKey<RecordType>> | GetRowKey<RecordType>
     onTriggerExpand: TriggerEventHandler<RecordType>
     expandIcon?: Ref<RenderExpandIcon<RecordType> | undefined> | RenderExpandIcon<RecordType>
-    ExpandIcon?: Ref<ExpandIconComponent<RecordType> | undefined> | ExpandIconComponent<RecordType>
-    expandAllInfo?: Ref<Pick<ExpandIconProps<RecordType>, 'expanded' | 'expandable' | 'onClick'> | undefined>
+    renderExpandAll?: Ref<RenderExpandAll | undefined>
     rowExpandable?: Ref<((record: RecordType) => boolean) | undefined> | ((record: RecordType) => boolean) | undefined
     /** The table data. Its replacement makes the expand column run `rowExpandable` again. */
     data?: Ref<readonly RecordType[]> | readonly RecordType[]
@@ -230,11 +228,7 @@ export default function useColumns<RecordType>(
       }
 
       const prefixCls = unref(options.prefixCls) || ''
-      const MergedExpandIcon = unref(options.ExpandIcon) || DefaultExpandIcon
-      const expandAllInfo = unref(options.expandAllInfo)
-      const expandAllNode = expandAllInfo
-        ? h(MergedExpandIcon, { type: 'all', prefixCls, ...expandAllInfo } as any)
-        : undefined
+      const expandAllNode = unref(options.renderExpandAll)?.(prefixCls)
       const columnTitle = unref(options.columnTitle)
       const mergedColumnTitle = typeof columnTitle === 'function'
         ? (columnTitle as (props: { expandIcon: any }) => any)({ expandIcon: expandAllNode })

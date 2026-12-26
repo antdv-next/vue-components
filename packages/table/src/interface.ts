@@ -320,6 +320,10 @@ export interface ExpandableConfig<RecordType> {
   /** @deprecated Please use `EXPAND_COLUMN` in `columns` directly */
   expandIconColumnIndex?: number
   showExpandColumn?: boolean
+  /**
+   * Show an expand all icon in the header. With `expandedRowRender` it is in the expand column;
+   * with nested data it is in the column of the row expand icons and covers every level.
+   */
   showExpandAll?: boolean
   expandedRowClassName?: string | RowClassName<RecordType>
   childrenColumnName?: string
