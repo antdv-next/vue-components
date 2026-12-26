@@ -1,7 +1,7 @@
 {
   "name": "@v-c/trigger",
   "type": "module",
-  "version": "1.1.15",
+  "version": "1.1.16",
   "description": "",
   "publishConfig": {
     "access": "public"
