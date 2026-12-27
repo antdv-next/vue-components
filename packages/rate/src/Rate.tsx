@@ -133,7 +133,7 @@ export default defineComponent<RateProps>(
 
     const onClick = (event: MouseEvent | KeyboardEvent, index: number) => {
       const { allowClear } = props
-      const newValue = getStarValue(index, (event as MouseEvent).pageX)
+      const newValue = 'key' in event ? index + 1 : getStarValue(index, event.pageX)
       let isReset = false
       if (allowClear) {
         isReset = newValue === state.value
