@@ -382,3 +382,80 @@ describe('slider non-primary mouse buttons', () => {
     expect(wrapper.emitted('changeComplete')).toBeUndefined()
   })
 })
+
+// ref: react-component/slider#1114
+describe('slider inside a native draggable parent', () => {
+  function mountInDraggable(props: Record<string, any>) {
+    const parent = document.body.appendChild(document.createElement('div'))
+    parent.draggable = true
+    wrapper = mount(Slider, { props, attachTo: parent.appendChild(document.createElement('div')) })
+    stubRect(wrapper.element)
+    return parent
+  }
+
+  /** jsdom 不实现 DragEvent；原生拖拽接管后浏览器只派发 dragend，不再派发 mouseup */
+  function nativeDrag(parent: Element) {
+    parent.dispatchEvent(new Event('dragstart', { bubbles: true, cancelable: true }))
+    parent.dispatchEvent(new Event('dragend', { bubbles: true }))
+  }
+
+  it('stops tracking the mouse when a native drag ends without mouseup', async () => {
+    const parent = mountInDraggable({ range: { draggableTrack: true }, defaultValue: [0, 30] })
+    const track = wrapper.get('.vc-slider-track').element
+
+    track.dispatchEvent(createMouseEvent('mousedown', 10))
+    await wrapper.vm.$nextTick()
+    nativeDrag(parent)
+    await wrapper.vm.$nextTick()
+
+    document.dispatchEvent(createMouseEvent('mousemove', 40))
+    document.dispatchEvent(createMouseEvent('mouseup', 40))
+    await wrapper.vm.$nextTick()
+    expect(wrapper.emitted('change')).toBeUndefined()
+    expect(wrapper.emitted('changeComplete')).toBeUndefined()
+
+    track.dispatchEvent(createMouseEvent('mousedown', 10))
+    await wrapper.vm.$nextTick()
+    document.dispatchEvent(createMouseEvent('mousemove', 30))
+    document.dispatchEvent(createMouseEvent('mouseup', 30))
+    await wrapper.vm.$nextTick()
+    // The dragend listener is gone once the drag is over
+    nativeDrag(parent)
+    expect(wrapper.emitted('changeComplete')).toEqual([[[20, 50]]])
+  })
+
+  it('hides the active handle when a native drag interrupts removal', async () => {
+    const parent = mountInDraggable({
+      range: { editable: true },
+      defaultValue: [20, 60],
+      activeHandleRender: ({ node }: any) => node,
+    })
+    const handle = wrapper.findAll<HTMLElement>(HANDLE_SELECTOR)[1].element
+
+    handle.focus()
+    handle.dispatchEvent(createMouseEvent('mousedown', 60))
+    await wrapper.vm.$nextTick()
+    document.dispatchEvent(createMouseEvent('mousemove', 60, 220))
+    await wrapper.vm.$nextTick()
+    expect(wrapper.findAll('.vc-slider-handle')).toHaveLength(3)
+
+    nativeDrag(parent)
+    await wrapper.vm.$nextTick()
+    expect(wrapper.findAll('.vc-slider-handle')).toHaveLength(1)
+    expect(wrapper.emitted('changeComplete')).toBeUndefined()
+  })
+
+  it('removes the dragend listener when unmounted during a drag', async () => {
+    mountInDraggable({ defaultValue: 50 })
+    const addListener = vi.spyOn(document, 'addEventListener')
+    const removeListener = vi.spyOn(document, 'removeEventListener')
+
+    wrapper.get(HANDLE_SELECTOR).element.dispatchEvent(createMouseEvent('mousedown', 50))
+    await wrapper.vm.$nextTick()
+    const onDragEnd = addListener.mock.calls.find(([type]) => type === 'dragend')?.[1]
+    expect(onDragEnd).toBeTruthy()
+
+    wrapper.unmount()
+    expect(removeListener).toHaveBeenCalledWith('dragend', onDragEnd, true)
+  })
+})

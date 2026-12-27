@@ -333,9 +333,13 @@ const Slider = defineComponent<SliderProps>((props = sliderDefaults, {
     mergedValue.value = cloneNextValues as ValueType
   }
 
-  const finishChange = (draggingDelete?: boolean) => {
+  const finishChange = (draggingDelete?: boolean, interrupted?: boolean) => {
     if (draggingDelete) {
       handlesRef.value?.hideHelp()
+    }
+
+    if (interrupted) {
+      return
     }
 
     const finishValue = getTriggerValue(rawValues.value)
