@@ -109,7 +109,7 @@ export default defineComponent({
 
           case KeyCode.BACKSPACE:
           case KeyCode.DELETE:
-            emit('delete', e, props.valueIndex)
+            emit('delete', props.valueIndex)
             break
         }
 
