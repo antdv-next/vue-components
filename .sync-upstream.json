@@ -339,11 +339,11 @@
           "description": "@rc-component/pagination -> @v-c/pagination"
         }
       ],
-      "last_synced_commit": "e458f592d6d3119074f6e85f3f14aed19848e1b0",
-      "last_synced_commit_short": "e458f592d6",
-      "last_synced_at": "2026-12-14T13:02:27Z",
+      "last_synced_commit": "d4c3ac1a2dbb7f1cb8e7fef945bc679a8a077087",
+      "last_synced_commit_short": "d4c3ac1a2d",
+      "last_synced_at": "2026-12-27T12:55:40Z",
       "last_synced_tag": "@rc-component/pagination@1.8.0",
-      "sync_count": 12
+      "sync_count": 13
     },
     {
       "name": "@rc-component/picker",
@@ -509,11 +509,11 @@
           "description": "@rc-component/slider -> @v-c/slider"
         }
       ],
-      "last_synced_commit": "888b6b0200efe500cca655e363d16f5d4b3f938a",
-      "last_synced_commit_short": "888b6b0200",
-      "last_synced_at": "2026-12-25T14:14:26Z",
+      "last_synced_commit": "9a3b6766327752683008d5278ec8d43476fedfca",
+      "last_synced_commit_short": "9a3b676632",
+      "last_synced_at": "2026-12-27T12:55:40Z",
       "last_synced_tag": "@rc-component/slider@1.3.0",
-      "sync_count": 16
+      "sync_count": 17
     },
     {
       "name": "@rc-component/steps",
@@ -543,11 +543,11 @@
           "description": "@rc-component/switch -> @v-c/switch"
         }
       ],
-      "last_synced_commit": "78a5dba30ab2d9f3e6a341e7592ed60887f813b6",
-      "last_synced_commit_short": "78a5dba30a",
-      "last_synced_at": "2026-12-03T12:45:38Z",
+      "last_synced_commit": "b8d109043ecbc18fa5d7cf1db4e10c039b799b32",
+      "last_synced_commit_short": "b8d109043e",
+      "last_synced_at": "2026-12-27T12:55:40Z",
       "last_synced_tag": "@rc-component/switch@1.0.4",
-      "sync_count": 6
+      "sync_count": 7
     },
     {
       "name": "@rc-component/table",
@@ -713,11 +713,11 @@
           "description": "@rc-component/util -> @v-c/util"
         }
       ],
-      "last_synced_commit": "149b6c258586f1c6448d60dbb33489bc1017e7a1",
-      "last_synced_commit_short": "149b6c2585",
-      "last_synced_at": "2026-11-11T00:00:00Z",
+      "last_synced_commit": "37e8b87e6588fa49898a879473b57420a4dadc05",
+      "last_synced_commit_short": "37e8b87e65",
+      "last_synced_at": "2026-12-27T12:55:40Z",
       "last_synced_tag": "@rc-component/util@1.14.1",
-      "sync_count": 10
+      "sync_count": 11
     },
     {
       "name": "@rc-component/virtual-list",
