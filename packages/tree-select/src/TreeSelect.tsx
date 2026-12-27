@@ -238,13 +238,15 @@ const TreeSelect = defineComponent<TreeSelectProps>({
     const mergedTreeNodeFilterProp = computed(() => searchConfig.value.treeNodeFilterProp || 'value')
     const mergedAutoClearSearchValue = computed(() => searchConfig.value.autoClearSearchValue !== false)
 
-    const internalValue = shallowRef(props?.value ?? props?.defaultValue)
+    // A bound value always wins, the internal one is only shown without it
+    const internalValue = shallowRef(props.value !== undefined ? props.value : props.defaultValue)
     watch(() => props.value, () => {
       internalValue.value = props?.value
     })
     const setInternalValue = (val: any) => {
       internalValue.value = val
     }
+    const mergedValue = computed(() => props.value !== undefined ? props.value : internalValue.value)
     const mergedShowCheckedStrategy = computed(() => {
       if (!props.treeCheckable) {
         return SHOW_ALL
@@ -395,7 +397,7 @@ const TreeSelect = defineComponent<TreeSelectProps>({
         }
         else if (rawLabel === undefined) {
           // We try to find in current `labelInValue` value
-          currentValueMap ||= toValueMap(toLabeledValues(internalValue.value) as LabeledValueType[])
+          currentValueMap ||= toValueMap(toLabeledValues(mergedValue.value) as LabeledValueType[])
           rawLabel = currentValueMap.get(rawValue)?.label
         }
 
@@ -410,7 +412,7 @@ const TreeSelect = defineComponent<TreeSelectProps>({
 
     // =========================== Values ===========================
     const rawMixedLabeledValues = computed<LabeledValueType[]>(() =>
-      toLabeledValues(internalValue.value === null ? [] as any : internalValue.value),
+      toLabeledValues(mergedValue.value === null ? [] as any : mergedValue.value),
     )
 
     const rawLabeledValues = computed<LabeledValueType[]>(() =>
