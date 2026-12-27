@@ -53,8 +53,8 @@ function useDrag(
     [rawValues, draggingIndex],
     ([val]) => {
       if (draggingIndex.value === -1) {
+        // A track drag also uses -1. Only onStartMove should set the drag origin.
         cacheValues.value = [...val]
-        originValues.value = [...val]
       }
     },
     { immediate: true },
