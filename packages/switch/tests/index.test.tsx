@@ -53,6 +53,21 @@ describe('switch event handlers', () => {
     expect(btn.getAttribute('onKeyDown')).toBeNull()
   })
 
+  // ref: react-component/switch#185
+  it('handles arrow keys when the event only provides key', async () => {
+    const wrapper = mount(() => <Switch />)
+    const button = wrapper.find('button')
+    const keyDown = async (key: string) => {
+      button.element.dispatchEvent(new KeyboardEvent('keydown', { key, bubbles: true }))
+      await nextTick()
+    }
+
+    await keyDown('ArrowRight')
+    expect(button.attributes('aria-checked')).toBe('true')
+    await keyDown('ArrowLeft')
+    expect(button.attributes('aria-checked')).toBe('false')
+  })
+
   it.each([false, true])('does not emit a change for an arrow that retains %s', async (checked) => {
     const onChange = vi.fn()
     const onKeyDown = vi.fn()
