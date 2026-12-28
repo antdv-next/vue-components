@@ -38,6 +38,26 @@ describe('slider with a bound value', () => {
     wrapper.unmount()
   })
 
+  it.each([
+    ['single', 10, false, 9],
+    ['range', [10, 20], true, [9, 20]],
+  ])('works with v-model:value: %s', async (_, initial, range, next) => {
+    const value = ref<any>(initial)
+    const onChange = vi.fn()
+    const onChangeComplete = vi.fn()
+    const wrapper = mount(() => (
+      <Slider v-model:value={value.value} range={range} onChange={onChange} onChangeComplete={onChangeComplete} />
+    ))
+    const handle = wrapper.find(HANDLE_SELECTOR)
+    await handle.trigger('keydown', { keyCode: 37 })
+    await handle.trigger('keyup', { keyCode: 37 })
+    expect(value.value).toEqual(next)
+    expect(getValues(wrapper)).toEqual([next].flat())
+    expect(onChange.mock.calls).toEqual([[next]])
+    expect(onChangeComplete.mock.calls).toEqual([[next]])
+    wrapper.unmount()
+  })
+
   it('keeps the last bound value, not an unhandled change, when the value is removed', async () => {
     const value = ref<number | undefined>(10)
     const wrapper = mount(() => <Slider value={value.value} />)

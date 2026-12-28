@@ -317,6 +317,7 @@ const Slider = defineComponent<SliderProps>((props = sliderDefaults, {
 
     if (!isEqual(cloneNextValues, rawValues.value, true)) {
       const triggerValue = getTriggerValue(cloneNextValues)
+      emit('update:value', triggerValue)
       emit('change', triggerValue)
     }
     // Dragging inside one step: a new array would only update every child for nothing.
@@ -745,6 +746,9 @@ const Slider = defineComponent<SliderProps>((props = sliderDefaults, {
       </div>
     )
   }
+}, {
+  name: 'Slider',
+  emits: ['update:value'],
 })
 
 export default Slider
