@@ -530,7 +530,12 @@ export default defineComponent({
       () => props.scrollWidth,
       (val) => {
         contentScrollWidth.value = val ?? size.value.width
-        offsetLeft.value = keepInHorizontalRange(offsetLeft.value)
+        // Also runs when `scrollWidth` is removed, which resets the offset
+        if (val || offsetLeft.value) {
+          const aligned = keepInHorizontalRange(offsetLeft.value)
+          offsetLeft.value = aligned
+          triggerScroll({ x: isRTL.value ? -aligned : aligned })
+        }
       },
       { immediate: true },
     )
