@@ -125,7 +125,7 @@ export default defineComponent({
           })}
 
           {/* Used for render tooltip, this is not a real handle */}
-          {activeHandleRender && activeVisible.value && (
+          {activeHandleRender && activeVisible.value && values[activeIndex.value] !== undefined && (
             <Handle
               key="a11y"
               {...handleProps}

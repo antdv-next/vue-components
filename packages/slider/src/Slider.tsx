@@ -350,8 +350,11 @@ const Slider = defineComponent<SliderProps>((props = sliderDefaults, {
       handlesRef.value?.hideHelp()
     }
 
-    if (!interrupted) {
-      triggerChangeComplete(getTriggerValue(rawValues.value))
+    const finishValue = getTriggerValue(rawValues.value)
+
+    // A single slider that is still bound to `null` has no value to report
+    if (!interrupted && finishValue !== undefined) {
+      triggerChangeComplete(finishValue)
     }
   }
 
