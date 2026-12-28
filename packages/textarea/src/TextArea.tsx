@@ -14,15 +14,23 @@ const TextArea = defineComponent<TextAreaProps>(
   (props = defaults, { expose, attrs }) => {
     const { count, showCount } = toPropsRefs(props, 'count', 'showCount')
     const value = shallowRef(props?.value ?? props?.defaultValue ?? '')
+    // An empty string is a valid starting value for an IME composition.
+    const compositionStart = shallowRef<string>()
+    const hasDraft = () => compositionStart.value !== undefined && !props.changeOnComposing
     watch(
-      () => props.value,
-      () => {
-        value.value = props.value
+      [() => props.value, () => !!(props.disabled || props.readOnly)],
+      ([next, locked], [previous]) => {
+        if (next !== previous) {
+          value.value = next
+        }
+        // The parent may accept the previous edit after a new composition starts.
+        if (hasDraft() && (locked || String(next ?? '') !== compositionStart.value)) {
+          compositionStart.value = undefined
+        }
       },
     )
     const formatValue = computed(() => value.value === undefined || value.value === null ? '' : String(value.value))
     const focused = shallowRef(false)
-    const compositionRef = shallowRef(false)
     const valueModifiers = computed(() => (
       props.valueModifiers
       ?? (attrs as Record<string, any>).valueModifiers
@@ -88,7 +96,7 @@ const TextArea = defineComponent<TextAreaProps>(
     const resolveChangeValue = (currentValue: string) => {
       let cutValue = currentValue
       if (
-        !compositionRef.value
+        compositionStart.value === undefined
         && countConfig.value.exceedFormatter
         && countConfig.value.max
         && countConfig.value.strategy(currentValue) > countConfig.value.max
@@ -127,6 +135,10 @@ const TextArea = defineComponent<TextAreaProps>(
       }
       nextTick(() => {
         value.value = props.value
+        // Another composition may have started since the previous commit.
+        if (hasDraft()) {
+          return
+        }
         const nextValue = props.value === null ? '' : String(props.value)
         const textarea = getTextArea()
         if (textarea && textarea.value !== nextValue) {
@@ -137,7 +149,7 @@ const TextArea = defineComponent<TextAreaProps>(
 
     const triggerChange = (e: any, currentValue: string) => {
       // Skip during IME composition to avoid emitting intermediate values
-      if (compositionRef.value && !props.changeOnComposing) {
+      if (hasDraft()) {
         return
       }
 
@@ -164,13 +176,13 @@ const TextArea = defineComponent<TextAreaProps>(
 
     // =========================== Value Update ===========================
     const onInternalCompositionStart = () => {
-      compositionRef.value = true
+      compositionStart.value = getTextArea()?.value ?? ''
       // Clear stale dedup marker from previous composition cycle
       compositionEndValueRef.value = null
     }
 
     const onInternalCompositionEnd = (e: any) => {
-      compositionRef.value = false
+      compositionStart.value = undefined
       const currentValue = e.currentTarget.value
       // When changeOnComposing is true, the input event before compositionend
       // already fired onChange with the final value — skip to avoid duplicate.
@@ -222,6 +234,7 @@ const TextArea = defineComponent<TextAreaProps>(
 
     // ============================== Reset ===============================
     const handleReset = (e: MouseEvent) => {
+      compositionStart.value = undefined
       compositionEndValueRef.value = null
       value.value = ''
       focus()
@@ -235,6 +248,10 @@ const TextArea = defineComponent<TextAreaProps>(
       }
     }
     return () => {
+      // Keep the IME draft when an unrelated prop causes a re-render.
+      const displayValue = hasDraft()
+        ? getTextArea()?.value ?? formatValue.value
+        : formatValue.value
       const {
         suffix,
         classNames,
@@ -313,7 +330,7 @@ const TextArea = defineComponent<TextAreaProps>(
       return (
         <BaseInput
           ref={holderRef}
-          value={formatValue.value}
+          value={displayValue}
           allowClear={allowClear}
           handleReset={handleReset}
           suffix={suffixNode}
@@ -355,7 +372,7 @@ const TextArea = defineComponent<TextAreaProps>(
             class={clsx(classNames?.textarea)}
             style={{ resize: style?.resize, ...styles?.textarea }}
             disabled={disabled}
-            value={value.value}
+            value={displayValue}
             prefixCls={prefixCls}
             onResize={handleResize}
             ref={resizableTextAreaRef}
