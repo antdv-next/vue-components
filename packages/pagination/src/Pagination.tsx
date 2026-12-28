@@ -381,6 +381,11 @@ const Pagination = defineComponent<PaginationProps>(
         aria: true,
         data: true,
       })
+      // `role` is declared as a runtime prop, so it never reaches `attrs`;
+      // rc-pagination picks it from props instead.
+      if (props.role != null) {
+        dataOrAriaAttributeProps.role = props.role
+      }
 
       // ================== Render ==================
       // When hideOnSinglePage is true and there is only 1 page, hide the pager

@@ -79,6 +79,16 @@ describe('accessible pagination controls', () => {
     wrapper.unmount()
   })
 
+  it('passes the role prop through to the root list alongside aria attributes', () => {
+    const wrapper = mount(Pagination, {
+      props: { total: 30, role: 'navigation', onChange: () => {} },
+      attrs: { 'aria-label': 'Pagination' },
+    })
+    expect(wrapper.find('ul').attributes('role')).toBe('navigation')
+    expect(wrapper.find('ul').attributes('aria-label')).toBe('Pagination')
+    wrapper.unmount()
+  })
+
   it('prevents navigation from a disabled custom link', () => {
     const onChange = vi.fn()
     const wrapper = mount(Pagination, {
