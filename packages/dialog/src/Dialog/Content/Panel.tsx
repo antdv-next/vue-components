@@ -108,18 +108,14 @@ const Panel = defineComponent<PanelProps>(
           )
         : null
 
-      const closableFun = () => {
-        if (typeof closable === 'object' && closable !== null) {
-          return closable
-        }
-        if (closable) {
-          return {
-            closeIcon: closeIcon ?? <span class={`${prefixCls}-close-x`} />,
-          }
-        }
-        return {}
+      const closableOptions = typeof closable === 'object' && closable !== null ? closable : {}
+      const closableObj = {
+        ...closableOptions,
+        // `closable` may only carry button attributes, so fall back unless it sets an icon itself
+        closeIcon: closableOptions.closeIcon === undefined
+          ? closeIcon ?? <span class={`${prefixCls}-close-x`} />
+          : closableOptions.closeIcon,
       }
-      const closableObj = closableFun()
 
       const ariaProps = pickAttrs(closableObj, { aria: true, data: true })
 
