@@ -1,8 +1,8 @@
 import type { Key, VueNode } from '@v-c/util/dist/type'
 import type {
   CSSProperties,
-  Ref,
   TransitionProps,
+  VNodeRef,
 } from 'vue'
 
 export type SemanticName = 'header' | 'title' | 'body' | 'icon'
@@ -46,7 +46,7 @@ export interface ItemType
   > {
   key?: CollapsePanelProps['panelKey']
   label?: CollapsePanelProps['header']
-  ref?: Ref<HTMLDivElement>
+  ref?: Exclude<VNodeRef, string>
 }
 
 export interface CollapseProps {

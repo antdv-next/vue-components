@@ -779,6 +779,21 @@ describe('collapse', () => {
     expect(panelRef.value.ref).toBe(wrapper.find('.vc-collapse-item').element)
   })
 
+  // react-component/collapse#464
+  it('item ref accepts a callback', async () => {
+    const callbackRef = vi.fn()
+    const items: CollapseProps['items'] = [
+      { label: 'collapse 1', key: '1', children: 'first', ref: callbackRef },
+    ]
+    const wrapper = mount(<Collapse items={items} />)
+    await wrapper.vm.$nextTick()
+
+    expect(callbackRef.mock.lastCall![0].ref).toBe(wrapper.find('.vc-collapse-item').element)
+
+    wrapper.unmount()
+    expect(callbackRef.mock.lastCall![0]).toBeNull()
+  })
+
   // https://github.com/react-component/collapse/issues/235
   it('onItemClick should work', async () => {
     const onItemClick = vi.fn()
