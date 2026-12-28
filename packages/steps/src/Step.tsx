@@ -117,8 +117,11 @@ const Step = defineComponent<StepProps>(
           }
           if (e.key === 'Enter' || e.key === ' ') {
             e.preventDefault()
-            const target = e.currentTarget as HTMLElement
-            target.click()
+            // Holding the key fires repeated events, only the first one activates the step
+            if (!e.repeat) {
+              const target = e.currentTarget as HTMLElement
+              target.click()
+            }
           }
         }
       }
