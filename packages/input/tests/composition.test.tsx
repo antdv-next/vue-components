@@ -4,6 +4,61 @@ import { nextTick } from 'vue'
 import Input from '../src/input'
 
 describe('input IME composition guard', () => {
+  it('preserves the draft across a render until the parent replaces the value', async () => {
+    const onChange = vi.fn()
+    const wrapper = mount(Input, { props: { value: '班', onChange } })
+    const field = wrapper.find('input')
+
+    await field.trigger('compositionstart')
+    field.element.value = '班ci'
+    await field.trigger('input')
+    await wrapper.setProps({ placeholder: 'updated' })
+    expect(field.element.value).toBe('班ci')
+
+    await wrapper.setProps({ value: '新' })
+    await field.trigger('compositionend')
+    expect(field.element.value).toBe('新')
+    expect(onChange).not.toHaveBeenCalled()
+  })
+
+  it('accepts input after clearing a draft without a compositionend event', async () => {
+    const onChange = vi.fn()
+    const wrapper = mount(Input, { props: { defaultValue: '班', allowClear: true, onChange } })
+    const field = wrapper.find('input')
+    await field.trigger('compositionstart')
+    field.element.value = '班ci'
+    await field.trigger('input')
+    await wrapper.find('button').trigger('click')
+    expect(field.element.value).toBe('')
+
+    field.element.value = 'z'
+    await field.trigger('input')
+    expect(onChange.mock.calls.map(([event]) => event.target.value)).toEqual(['', 'z'])
+  })
+
+  it.each([true, false])('keeps the next draft while the previous edit settles (accepted: %s)', async (accept) => {
+    const wrapper = mount(Input, { props: { value: '' } })
+    const el = wrapper.find('input').element
+
+    el.dispatchEvent(new CompositionEvent('compositionstart'))
+    el.value = '班'
+    el.dispatchEvent(new CompositionEvent('compositionend'))
+    if (accept) {
+      void wrapper.setProps({ value: '班' })
+    }
+    el.dispatchEvent(new CompositionEvent('compositionstart'))
+    el.value = '班ci'
+    el.dispatchEvent(new Event('input'))
+    await nextTick()
+    expect(el.value).toBe('班ci')
+
+    // Cancel the second composition.
+    el.value = '班'
+    el.dispatchEvent(new CompositionEvent('compositionend'))
+    await nextTick()
+    expect(el.value).toBe(accept ? '班' : '')
+  })
+
   it('should NOT trigger onChange during composition by default', async () => {
     const onChange = vi.fn()
     const wrapper = mount(Input, {

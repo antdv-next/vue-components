@@ -20,7 +20,6 @@ const Input = defineComponent<
 >(
   (props = defaults, { slots, expose, attrs }) => {
     const focused = shallowRef(false)
-    const compositionRef = shallowRef(false)
     const keyLockRef = shallowRef(false)
     // Track the value emitted by compositionEnd to dedup Firefox's subsequent input event
     const compositionEndValueRef = shallowRef<string | null>(null)
@@ -45,10 +44,19 @@ const Input = defineComponent<
 
     // ====================== Value =======================
     const value = shallowRef(props?.value ?? props?.defaultValue)
+    // An empty string is a valid starting value for an IME composition.
+    const compositionStart = shallowRef<string>()
+    const hasDraft = () => compositionStart.value !== undefined && !props.changeOnComposing
     watch(
-      () => props.value,
-      (newValue) => {
-        value.value = newValue
+      [() => props.value, () => !!(props.disabled || props.readOnly)],
+      ([next, locked], [previous]) => {
+        if (next !== previous) {
+          value.value = next
+        }
+        // The parent may accept the previous edit after a new composition starts.
+        if (hasDraft() && (locked || String(next ?? '') !== compositionStart.value)) {
+          compositionStart.value = undefined
+        }
       },
     )
     const formatValue = computed(() => value.value === undefined || value.value === null ? '' : String(value.value))
@@ -109,7 +117,7 @@ const Input = defineComponent<
       const config = countConfig.value
 
       if (
-        !compositionRef.value
+        compositionStart.value === undefined
         && config?.exceedFormatter
         && config.max
         && config.strategy(currentValue) > config.max
@@ -143,6 +151,10 @@ const Input = defineComponent<
       }
       nextTick(() => {
         value.value = props.value
+        // Another composition may have started since the previous commit.
+        if (hasDraft()) {
+          return
+        }
         const nextValue = props.value === null ? '' : String(props.value)
         if (inputRef.value && inputRef.value.value !== nextValue) {
           inputRef.value.value = nextValue
@@ -155,7 +167,7 @@ const Input = defineComponent<
       currentValue: string,
     ) => {
       // Skip during IME composition to avoid emitting intermediate values
-      if (compositionRef.value && !props.changeOnComposing) {
+      if (hasDraft()) {
         return
       }
 
@@ -193,14 +205,14 @@ const Input = defineComponent<
     }
 
     const onInternalCompositionStart = (e: CompositionEvent) => {
-      compositionRef.value = true
+      compositionStart.value = (e.target as HTMLInputElement).value
       // Clear stale dedup marker from previous composition cycle
       compositionEndValueRef.value = null
       props?.onCompositionStart?.(e as any)
     }
 
     const onInternalCompositionEnd = (e: CompositionEvent) => {
-      compositionRef.value = false
+      compositionStart.value = undefined
       const currentValue = (e.target as HTMLInputElement).value
       // When changeOnComposing is true, the input event before compositionend
       // already fired onChange with the final value — skip to avoid duplicate.
@@ -255,6 +267,7 @@ const Input = defineComponent<
     }
 
     const handleReset = (e: MouseEvent) => {
+      compositionStart.value = undefined
       compositionEndValueRef.value = null
       if (props.value === undefined) {
         value.value = ''
@@ -284,6 +297,10 @@ const Input = defineComponent<
     }
 
     return () => {
+      // Keep the IME draft when an unrelated prop causes a re-render.
+      const displayValue = hasDraft()
+        ? inputRef.value?.value ?? formatValue.value
+        : formatValue.value
       const {
         autoComplete,
         prefixCls = defaults.prefixCls,
@@ -391,7 +408,7 @@ const Input = defineComponent<
           {...otherProps}
           autocomplete={autoComplete}
           ref={inputRef}
-          value={formatValue.value}
+          value={displayValue}
           onInput={onInternalInput}
           onChange={isLazy.value ? onInternalChange : undefined}
           onFocus={handleFocus}
@@ -419,7 +436,7 @@ const Input = defineComponent<
       return (
         <BaseInput
           ref={holderRef as any}
-          value={formatValue.value}
+          value={displayValue}
           prefixCls={prefixCls}
           class={clsx(mergedClassName as any, isOutOfRange.value && `${prefixCls}-out-of-range`)}
           style={mergedStyle as any}
