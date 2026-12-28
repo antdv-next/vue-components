@@ -250,18 +250,20 @@ const Slider = defineComponent<SliderProps>((props = sliderDefaults, {
   const offsetValuesRef = computed(() => offsetValues)
 
   // ============================ Values ============================
-  const mergedValue = shallowRef<ValueType | null | undefined>(
+  // A bound value always wins, the inner one is only shown without it
+  const innerValue = shallowRef<ValueType | null | undefined>(
     props.value !== undefined ? props.value : props.defaultValue,
   )
 
   watch(
     () => props.value,
-    (val) => {
-      if (val !== undefined) {
-        mergedValue.value = val
-      }
+    (val, prevVal) => {
+      // Without a bound value the last one stays, not a change the parent did not take over
+      innerValue.value = val !== undefined ? val : prevVal
     },
   )
+
+  const mergedValue = computed(() => props.value !== undefined ? props.value : innerValue.value)
 
   const rawValues = computed<number[]>(() => {
     const valueList
@@ -315,22 +317,23 @@ const Slider = defineComponent<SliderProps>((props = sliderDefaults, {
 
     if (!isEqual(cloneNextValues, rawValues.value, true)) {
       const triggerValue = getTriggerValue(cloneNextValues)
+      emit('update:value', triggerValue)
       emit('change', triggerValue)
     }
     // Dragging inside one step: a new array would only update every child for nothing.
     // An array from the props is always replaced.
     else if (
-      Array.isArray(mergedValue.value)
-        ? mergedValue.value === ownValues
-        && mergedValue.value !== props.value
-        && isEqual(cloneNextValues, mergedValue.value, true)
-        : cloneNextValues.length === 1 && cloneNextValues[0] === mergedValue.value
+      Array.isArray(innerValue.value)
+        ? innerValue.value === ownValues
+        && innerValue.value !== props.value
+        && isEqual(cloneNextValues, innerValue.value, true)
+        : cloneNextValues.length === 1 && cloneNextValues[0] === innerValue.value
     ) {
       return
     }
 
     ownValues = cloneNextValues
-    mergedValue.value = cloneNextValues as ValueType
+    innerValue.value = cloneNextValues as ValueType
   }
 
   const triggerChangeComplete = (finishValue: ValueType) => {
@@ -744,6 +747,9 @@ const Slider = defineComponent<SliderProps>((props = sliderDefaults, {
       </div>
     )
   }
+}, {
+  name: 'Slider',
+  emits: ['update:value'],
 })
 
 export default Slider

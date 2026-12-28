@@ -64,7 +64,8 @@ const Panel = defineComponent<PanelProps<DefaultOptionType, keyof DefaultOptionT
   )
 
   // ========================= Values =========================
-  const internalRawValues = shallowRef(props?.value ?? props?.defaultValue)
+  // A bound value always wins, the internal one is only shown without it
+  const internalRawValues = shallowRef(props.value !== undefined ? props.value : props.defaultValue)
   watch(() => props.value, () => {
     internalRawValues.value = props?.value
   })
@@ -72,7 +73,9 @@ const Panel = defineComponent<PanelProps<DefaultOptionType, keyof DefaultOptionT
     internalRawValues.value = values as any
   }
 
-  const rawValues = computed(() => toRawValues(internalRawValues.value as any))
+  const rawValues = computed(() =>
+    toRawValues((props.value !== undefined ? props.value : internalRawValues.value) as any),
+  )
 
   // ========================= FieldNames =========================
   const mergedFieldNames = computed(() => fillFieldNames(props.fieldNames))

@@ -273,7 +273,8 @@ const Cascader = defineComponent<CascaderProps<DefaultOptionType, keyof DefaultO
     const multiple = computed(() => !!props.checkable)
 
     // =========================== Values ===========================
-    const internalRawValues = shallowRef(props?.value ?? props?.defaultValue)
+    // A bound value always wins, the internal one is only shown without it
+    const internalRawValues = shallowRef(props.value !== undefined ? props.value : props.defaultValue)
     watch(() => props.value, () => {
       internalRawValues.value = props?.value
     })
@@ -281,7 +282,9 @@ const Cascader = defineComponent<CascaderProps<DefaultOptionType, keyof DefaultO
       internalRawValues.value = values as any
     }
 
-    const rawValues = computed(() => toRawValues(internalRawValues.value as any))
+    const rawValues = computed(() =>
+      toRawValues((props.value !== undefined ? props.value : internalRawValues.value) as any),
+    )
 
     // ========================= FieldNames =========================
     const mergedFieldNames = computed(() => fillFieldNames(props.fieldNames))
