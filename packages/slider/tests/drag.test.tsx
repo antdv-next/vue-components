@@ -234,7 +234,7 @@ describe('slider non-cancelable touch events', () => {
 
 // ref: react-component/slider#1117
 describe('slider track drag', () => {
-  async function dragTrack(props: Record<string, any>, from: number, to: number) {
+  async function dragTrack(props: Record<string, any>, from: number, ...moves: number[]) {
     wrapper = mount(Slider, {
       props: { range: { draggableTrack: true }, ...props } as any,
       attachTo: document.body,
@@ -243,11 +243,19 @@ describe('slider track drag', () => {
 
     wrapper.get('.vc-slider-track').element.dispatchEvent(createMouseEvent('mousedown', from))
     await wrapper.vm.$nextTick()
-    document.dispatchEvent(createMouseEvent('mousemove', to))
-    await wrapper.vm.$nextTick()
-    document.dispatchEvent(createMouseEvent('mouseup', to))
+    for (const x of moves) {
+      document.dispatchEvent(createMouseEvent('mousemove', x))
+      await wrapper.vm.$nextTick()
+    }
+    document.dispatchEvent(createMouseEvent('mouseup', moves[moves.length - 1]))
     await wrapper.vm.$nextTick()
   }
+
+  it('measures each track move from the start of the drag', async () => {
+    await dragTrack({ defaultValue: [20, 50] }, 35, 45, 55, 35)
+    expect(wrapper.emitted('change')).toEqual([[[30, 60]], [[40, 70]], [[20, 50]]])
+    expect(wrapper.emitted('changeComplete')).toEqual([[[20, 50]]])
+  })
 
   it('keeps decimal values aligned with step', async () => {
     await dragTrack({ min: 0, max: 1, step: 0.1, defaultValue: [0.1, 0.2] }, 10, 20)
