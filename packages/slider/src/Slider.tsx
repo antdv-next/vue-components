@@ -333,18 +333,23 @@ const Slider = defineComponent<SliderProps>((props = sliderDefaults, {
     mergedValue.value = cloneNextValues as ValueType
   }
 
-  const finishChange = (draggingDelete?: boolean) => {
-    if (draggingDelete) {
-      handlesRef.value?.hideHelp()
-    }
-
-    const finishValue = getTriggerValue(rawValues.value)
+  const triggerChangeComplete = (finishValue: ValueType) => {
     emit('afterChange', finishValue)
     warning(
       !props.onAfterChange,
       '[vc-slider] `onAfterChange` is deprecated. Please use `onChangeComplete` instead.',
     )
     emit('changeComplete', finishValue)
+  }
+
+  const finishChange = (draggingDelete?: boolean, interrupted?: boolean) => {
+    if (draggingDelete) {
+      handlesRef.value?.hideHelp()
+    }
+
+    if (!interrupted) {
+      triggerChangeComplete(getTriggerValue(rawValues.value))
+    }
   }
 
   // rc-slider#1069: derive whole-slider `disabled` and `hasDisabledHandle` from
@@ -373,6 +378,7 @@ const Slider = defineComponent<SliderProps>((props = sliderDefaults, {
     const nextFocusIndex = Math.max(0, index - 1)
     handlesRef.value?.hideHelp()
     handlesRef.value?.focus(nextFocusIndex)
+    triggerChangeComplete(triggerValue)
   }
 
   const [
@@ -478,12 +484,7 @@ const Slider = defineComponent<SliderProps>((props = sliderDefaults, {
         onStartDrag(e, focusIndex, cloneNextValues)
       }
       else {
-        emit('afterChange', nextValue)
-        warning(
-          !props.onAfterChange,
-          '[vc-slider] `onAfterChange` is deprecated. Please use `onChangeComplete` instead.',
-        )
-        emit('changeComplete', nextValue)
+        triggerChangeComplete(nextValue)
       }
     }
   }

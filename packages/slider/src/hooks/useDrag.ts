@@ -24,7 +24,7 @@ function useDrag(
   max: ShallowRef<number> | ComputedRef<number>,
   formatValue: Ref<(value: number) => number> | ComputedRef<(value: number) => number>,
   triggerChange: (values: number[]) => void,
-  finishChange: (draggingDelete: boolean) => void,
+  finishChange: (draggingDelete: boolean, interrupted: boolean) => void,
   offsetValues: Ref<OffsetValues> | ComputedRef<OffsetValues>,
   editable: ShallowRef<boolean> | ComputedRef<boolean>,
   minCount: ShallowRef<number> | ComputedRef<number>,
@@ -66,6 +66,7 @@ function useDrag(
       const doc = touchEventTargetRef.value.ownerDocument
       doc.removeEventListener('mousemove', mouseMoveEventRef.value!)
       doc.removeEventListener('mouseup', mouseUpEventRef.value!, true)
+      doc.removeEventListener('dragend', mouseUpEventRef.value!, true)
       touchEventTargetRef.value.removeEventListener('touchmove', mouseMoveEventRef.value as any)
       touchEventTargetRef.value.removeEventListener('touchend', mouseUpEventRef.value as any)
       touchEventTargetRef.value.removeEventListener('touchcancel', mouseUpEventRef.value as any)
@@ -226,6 +227,7 @@ function useDrag(
       }
 
       doc.removeEventListener('mouseup', onMouseUp, true)
+      doc.removeEventListener('dragend', onMouseUp, true)
       doc.removeEventListener('mousemove', onMouseMove)
       if (touchEventTargetRef.value) {
         touchEventTargetRef.value.removeEventListener('touchmove', mouseMoveEventRef.value as any)
@@ -236,13 +238,17 @@ function useDrag(
       mouseUpEventRef.value = null
       touchEventTargetRef.value = null
 
-      finishChange(deleteMark)
+      finishChange(deleteMark, event.type === 'dragend')
 
       draggingIndex.value = -1
       draggingDelete.value = false
     }
 
     doc.addEventListener('mouseup', onMouseUp, true)
+    // A native drag can take over the mouse gesture and suppress mouseup
+    if (e.type === 'mousedown') {
+      doc.addEventListener('dragend', onMouseUp, true)
+    }
     doc.addEventListener('mousemove', onMouseMove)
     currentTarget.addEventListener('touchend', onMouseUp as any)
     currentTarget.addEventListener('touchcancel', onMouseUp as any)

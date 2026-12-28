@@ -59,10 +59,10 @@ const Switch = defineComponent<SwitchProps>(
     }
 
     function onInternalKeyDown(e: KeyboardEvent) {
-      if (e.which === KeyCode.LEFT) {
+      if (e.key === 'ArrowLeft' || e.which === KeyCode.LEFT) {
         triggerChange(false, e)
       }
-      else if (e.which === KeyCode.RIGHT) {
+      else if (e.key === 'ArrowRight' || e.which === KeyCode.RIGHT) {
         triggerChange(true, e)
       }
       props?.onKeyDown?.(e)
