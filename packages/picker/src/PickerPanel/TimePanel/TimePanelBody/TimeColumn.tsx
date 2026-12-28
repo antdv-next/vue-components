@@ -1,6 +1,6 @@
 import type { Locale } from '../../../interface'
 import { clsx } from '@v-c/util'
-import { computed, defineComponent, onBeforeUnmount, onMounted, ref, shallowRef, toRaw, watch } from 'vue'
+import { computed, defineComponent, onActivated, onBeforeUnmount, onDeactivated, onMounted, ref, shallowRef, toRaw, watch } from 'vue'
 import { getEnteredSibling } from '../../../utils/uiUtil'
 import { usePanelContext } from '../../context'
 import useScrollTo from './useScrollTo'
@@ -105,6 +105,22 @@ const TimeColumn = defineComponent<TimeColumnProps>(
       syncScroll()
     })
 
+    // `KeepAlive` detaches the column without unmounting it. All offsets are 0 then,
+    // so a pending check would pick the first unit.
+    let deactivated = false
+    onActivated(() => {
+      if (deactivated) {
+        deactivated = false
+        syncScroll()
+      }
+    })
+
+    onDeactivated(() => {
+      deactivated = true
+      stopScroll()
+      clearDelayCheck()
+    })
+
     onBeforeUnmount(() => {
       stopScroll()
       clearDelayCheck()
@@ -114,7 +130,8 @@ const TimeColumn = defineComponent<TimeColumnProps>(
       clearDelayCheck()
       const target = event.target as HTMLUListElement
 
-      if (!isScrolling() && props.changeOnScroll) {
+      // A queued native scroll may still arrive after the column is hidden or unmounted
+      if (ulRef.value && !deactivated && !isScrolling() && props.changeOnScroll) {
         checkDelayRef.value = setTimeout(() => {
           const ul = ulRef.value!
           const firstLi = ul.querySelector(`li`) as HTMLLIElement

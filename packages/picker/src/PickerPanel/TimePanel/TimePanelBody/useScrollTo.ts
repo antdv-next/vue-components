@@ -49,6 +49,10 @@ export default function useScrollTo(
           if (scrollRafTimesRef.value <= 5) {
             scrollRafRef.value = raf(doScroll)
           }
+          else {
+            // Giving up on a hidden column must not leave user scrolling locked
+            stopScroll()
+          }
           return
         }
 
