@@ -504,7 +504,7 @@ const InputNumber = defineComponent<InputNumberProps>(
 
     watchEffect((onCleanup) => {
       const input = inputRef.value
-      if (props.changeOnWheel && focus.value && input) {
+      if (props.changeOnWheel && focus.value && !props.readOnly && input) {
         const onWheel = (event: WheelEvent) => {
           onInternalWheel(event)
           event.preventDefault()
