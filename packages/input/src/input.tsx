@@ -121,6 +121,15 @@ const Input = defineComponent<
       },
     )
 
+    // Chrome skips compositionend when a reset interrupts composition. The next
+    // input then reports isComposing: false, so drop the leftover draft.
+    const clearSkippedComposition = (e: Event) => {
+      const { isComposing } = e as InputEvent
+      if (compositionStart.value === null ? (props.changeOnComposing || !isComposing) : isComposing === false) {
+        compositionStart.value = undefined
+      }
+    }
+
     const resolveChangeValue = (currentValue: string) => {
       let cutValue = currentValue
       const config = countConfig.value
@@ -181,10 +190,7 @@ const Input = defineComponent<
         compositionEndValueRef.value = null
         return
       }
-      // A reset can end composition without dispatching compositionend.
-      if (compositionStart.value === null) {
-        compositionStart.value = undefined
-      }
+      clearSkippedComposition(e)
       if (hasDraft()) {
         return
       }
@@ -212,6 +218,7 @@ const Input = defineComponent<
 
     const onInternalInput = (e: Event) => {
       if (isLazy.value) {
+        clearSkippedComposition(e)
         updateDraftValue((e.target as HTMLInputElement).value)
         return
       }
