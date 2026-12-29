@@ -414,7 +414,10 @@ export const BaseSelect = defineComponent<
       let newSearchText = searchText
       props?.onActiveValueChange?.(null)
 
-      const cap = isValidCount(maxCount) ? maxCount! - displayValues.value.length : undefined
+      // In multiple mode Select must resolve labels and skip disabled and duplicate values first.
+      const cap = mode.value !== 'multiple' && isValidCount(maxCount)
+        ? maxCount! - displayValues.value.length
+        : undefined
       // Check if match the `tokenSeparators`
       const patchLabels: string[] | null = isCompositing ? null : splitByTokenSeparators(searchText, cap)
 

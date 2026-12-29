@@ -27,7 +27,7 @@ import OptionList from './OptionList'
 import { useSelectProvider } from './SelectContext'
 import { isComboNoValue, toArray } from './utils/commonUtil'
 import { convertChildrenToData } from './utils/legacyUtil.ts'
-import { fillFieldNames, flattenOptions, injectPropsWithOption } from './utils/valueUtil'
+import { fillFieldNames, flattenOptions, injectPropsWithOption, isValidCount } from './utils/valueUtil'
 
 const OMIT_DOM_PROPS = ['inputValue']
 
@@ -656,7 +656,7 @@ const Select = defineComponent<SelectProps>({
         patchValues = words
           .map((word) => {
             const opt = labelOptions.value.get(word)
-            return opt?.[mergedFieldNames.value.value] as RawValueType
+            return (opt?.disabled ? undefined : opt?.[mergedFieldNames.value.value]) as RawValueType
           })
           .filter(val => val !== undefined)
       }
@@ -666,7 +666,10 @@ const Select = defineComponent<SelectProps>({
         patchValues = patchValues.filter(val => !valueOptions.value.get(val)?.disabled)
       }
 
-      const newRawValues = Array.from(new Set<RawValueType>([...rawValues.value, ...patchValues]))
+      const distinctValues = Array.from(new Set<RawValueType>([...rawValues.value, ...patchValues]))
+      const newRawValues = props.mode === 'multiple' && isValidCount(props.maxCount)
+        ? distinctValues.slice(0, props.maxCount)
+        : distinctValues
       triggerChange(newRawValues)
       newRawValues.forEach((newRawValue) => {
         triggerSelect(newRawValue, true)
