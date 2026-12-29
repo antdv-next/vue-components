@@ -4,6 +4,89 @@ import { nextTick } from 'vue'
 import TextArea from '../src/TextArea'
 
 describe('textarea IME composition guard', () => {
+  function startComposition(value: string) {
+    const onChange = vi.fn()
+    const wrapper = mount(TextArea, { props: { value, onChange } })
+    const el = wrapper.find('textarea').element
+    el.dispatchEvent(new CompositionEvent('compositionstart'))
+    return { el, wrapper, onChange }
+  }
+
+  it('waits for compositionend when a delayed trim matches the current draft', async () => {
+    const { el, wrapper, onChange } = startComposition('班c ')
+    el.value = '班c'
+    el.dispatchEvent(new InputEvent('input', { isComposing: true }))
+    await wrapper.setProps({ value: '班c' })
+
+    el.value = '班ci'
+    await wrapper.setProps({ placeholder: 'updated' })
+    el.dispatchEvent(new InputEvent('input', { isComposing: true }))
+    expect(el.value).toBe('班ci')
+    expect(onChange).not.toHaveBeenCalled()
+
+    el.value = '班次'
+    el.dispatchEvent(new CompositionEvent('compositionend'))
+    expect(onChange).toHaveBeenCalledTimes(1)
+    expect(onChange.mock.calls[0][0].target.value).toBe('班次')
+  })
+
+  it('keeps the native draft when enabling changeOnComposing after a matching update', async () => {
+    const { el, wrapper, onChange } = startComposition('班')
+    el.value = '班c'
+    await wrapper.setProps({ value: '班c' })
+    el.value = '班ci'
+    el.dispatchEvent(new InputEvent('input', { isComposing: true }))
+    await wrapper.setProps({ changeOnComposing: true })
+    expect(el.value).toBe('班ci')
+    expect(onChange).not.toHaveBeenCalled()
+
+    el.value = '班次'
+    el.dispatchEvent(new InputEvent('input', { isComposing: true }))
+    expect(onChange).toHaveBeenCalledTimes(1)
+  })
+
+  it('accepts plain input when a form reset skips compositionend', async () => {
+    const { el, wrapper, onChange } = startComposition('班')
+    el.value = '班ci'
+    el.dispatchEvent(new InputEvent('input', { isComposing: true }))
+    // The native reset and the controlled value change in the same tick.
+    el.value = ''
+    await wrapper.setProps({ value: '' })
+
+    el.value = 'z'
+    el.dispatchEvent(new InputEvent('input'))
+    expect(onChange).toHaveBeenCalledTimes(1)
+    expect(onChange.mock.calls[0][0].target.value).toBe('z')
+  })
+
+  it('ignores a composing input that arrives after a parent replacement', async () => {
+    const { el, wrapper, onChange } = startComposition('班')
+    el.value = '班c'
+    await wrapper.setProps({ value: '新' })
+    el.dispatchEvent(new InputEvent('input', { isComposing: true }))
+    expect(onChange).not.toHaveBeenCalled()
+
+    el.value = '新z'
+    el.dispatchEvent(new InputEvent('input'))
+    expect(onChange).toHaveBeenCalledTimes(1)
+    expect(onChange.mock.calls[0][0].target.value).toBe('新z')
+  })
+
+  it('does not deduplicate a second edit that had no compositionstart', async () => {
+    const { el, onChange } = startComposition('')
+    el.value = '次'
+    el.dispatchEvent(new CompositionEvent('compositionend'))
+    await nextTick()
+    expect(el.value).toBe('')
+
+    el.value = 'ci'
+    el.dispatchEvent(new InputEvent('input', { isComposing: true }))
+    expect(onChange).toHaveBeenCalledTimes(1)
+    el.value = '次'
+    el.dispatchEvent(new CompositionEvent('compositionend'))
+    expect(onChange).toHaveBeenCalledTimes(2)
+  })
+
   it('preserves the draft across a render until the parent replaces the value', async () => {
     const onChange = vi.fn()
     const wrapper = mount(TextArea, { props: { value: '班', onChange } })

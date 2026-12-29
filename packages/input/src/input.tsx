@@ -44,18 +44,27 @@ const Input = defineComponent<
 
     // ====================== Value =======================
     const value = shallowRef(props?.value ?? props?.defaultValue)
-    // An empty string is a valid starting value for an IME composition.
-    const compositionStart = shallowRef<string>()
-    const hasDraft = () => compositionStart.value !== undefined && !props.changeOnComposing
+    // A string is the value at compositionstart (including ''). After a
+    // matching update, null keeps the native draft until the next input.
+    const compositionStart = shallowRef<string | null>()
+    const hasDraft = () => compositionStart.value === null
+      || (compositionStart.value !== undefined && !props.changeOnComposing)
     watch(
       [() => props.value, () => !!(props.disabled || props.readOnly)],
       ([next, locked], [previous]) => {
         if (next !== previous) {
           value.value = next
         }
-        // The parent may accept the previous edit after a new composition starts.
-        if (hasDraft() && (locked || String(next ?? '') !== compositionStart.value)) {
+        if (!hasDraft()) {
+          return
+        }
+        const nextValue = String(next ?? '')
+        if (locked) {
           compositionStart.value = undefined
+        }
+        else if (nextValue !== compositionStart.value) {
+          // Echoing the DOM value does not interrupt native composition.
+          compositionStart.value = nextValue === inputRef.value?.value ? null : undefined
         }
       },
     )
@@ -166,7 +175,16 @@ const Input = defineComponent<
       e: Event | CompositionEvent,
       currentValue: string,
     ) => {
-      // Skip during IME composition to avoid emitting intermediate values
+      // A parent update can clear the draft while the browser is still composing.
+      if (!props.changeOnComposing && (e as InputEvent).isComposing) {
+        compositionStart.value ??= null
+        compositionEndValueRef.value = null
+        return
+      }
+      // A reset can end composition without dispatching compositionend.
+      if (compositionStart.value === null) {
+        compositionStart.value = undefined
+      }
       if (hasDraft()) {
         return
       }
