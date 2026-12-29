@@ -118,11 +118,11 @@
           "description": "@rc-component/drawer -> @v-c/drawer"
         }
       ],
-      "last_synced_commit": "6e7f0694f71b3a5772690838c24a0342402a5f04",
-      "last_synced_commit_short": "6e7f0694f7",
-      "last_synced_at": "2026-12-23T12:49:48Z",
+      "last_synced_commit": "5b1a483861a8547e3627e100e4b080950b203cfd",
+      "last_synced_commit_short": "5b1a483861",
+      "last_synced_at": "2026-12-29T12:58:11Z",
       "last_synced_tag": "@rc-component/drawer@1.4.4",
-      "sync_count": 9
+      "sync_count": 10
     },
     {
       "name": "@rc-component/dropdown",
@@ -203,11 +203,11 @@
           "description": "@rc-component/input-number -> @v-c/input-number"
         }
       ],
-      "last_synced_commit": "98ad081df6699e34181c474fde240a5abe8d07ba",
-      "last_synced_commit_short": "98ad081df6",
-      "last_synced_at": "2026-12-23T12:49:48Z",
+      "last_synced_commit": "ef4d1328156429c823d79e802217d3cc8ed34831",
+      "last_synced_commit_short": "ef4d132815",
+      "last_synced_at": "2026-12-29T12:58:11Z",
       "last_synced_tag": "@rc-component/input-number@1.8.1",
-      "sync_count": 12
+      "sync_count": 13
     },
     {
       "name": "@rc-component/listy",
@@ -305,11 +305,11 @@
           "description": "@rc-component/notification -> @v-c/notification"
         }
       ],
-      "last_synced_commit": "c6f4ea91c2f017d23cfd15c5635335fe620899bf",
-      "last_synced_commit_short": "c6f4ea91c2",
-      "last_synced_at": "2026-12-17T13:01:53Z",
+      "last_synced_commit": "a4b2527f2f8e7b01b4e1233829042f9de70ea6b2",
+      "last_synced_commit_short": "a4b2527f2f",
+      "last_synced_at": "2026-12-29T12:58:11Z",
       "last_synced_tag": "@rc-component/notification@2.2.1",
-      "sync_count": 10
+      "sync_count": 11
     },
     {
       "name": "@rc-component/overflow",
@@ -475,11 +475,11 @@
           "description": "@rc-component/select -> @v-c/select"
         }
       ],
-      "last_synced_commit": "1d6f921bfb18a0877333b1bbf6820195cf4eb945",
-      "last_synced_commit_short": "1d6f921bfb",
-      "last_synced_at": "2026-12-23T12:49:48Z",
+      "last_synced_commit": "c977c8eb9a83538b87443aa129a67ccfb1e8b409",
+      "last_synced_commit_short": "c977c8eb9a",
+      "last_synced_at": "2026-12-29T12:58:11Z",
       "last_synced_tag": "@rc-component/select@1.13.0",
-      "sync_count": 15
+      "sync_count": 16
     },
     {
       "name": "@ant-design/react-slick",
