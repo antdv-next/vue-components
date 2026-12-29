@@ -143,6 +143,7 @@ const Drawer = defineComponent<DrawerProps>({
         onClick: mp.onClick,
         onKeyDown: mp.onKeyDown,
         onKeyUp: mp.onKeyUp,
+        onFocus: mp.onFocus,
       }
 
       const popupNode = (

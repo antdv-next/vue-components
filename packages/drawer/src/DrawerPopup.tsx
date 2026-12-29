@@ -225,6 +225,7 @@ const DrawerPopup = defineComponent<DrawerPopupProps>(
         onClick,
         onKeyDown,
         onKeyUp,
+        onFocus,
         maskMotion,
         maskStyle,
         styles,
@@ -281,6 +282,7 @@ const DrawerPopup = defineComponent<DrawerPopupProps>(
         onClick,
         onKeyDown,
         onKeyUp,
+        onFocus,
       }
 
       // =========================== Render ==========================
