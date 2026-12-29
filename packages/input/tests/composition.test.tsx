@@ -59,6 +59,47 @@ describe('input IME composition guard', () => {
     expect(onChange.mock.calls[0][0].target.value).toBe('z')
   })
 
+  it('emits plain input after a reset to the unchanged value skips compositionend', async () => {
+    const { el, onChange } = startComposition('a')
+    el.value = 'aci'
+    el.dispatchEvent(new InputEvent('input', { isComposing: true }))
+    // The controlled value is still 'a', so no prop update clears the draft.
+    el.value = 'a'
+
+    el.value = 'ab'
+    el.dispatchEvent(new InputEvent('input', { isComposing: false }))
+    expect(onChange).toHaveBeenCalledTimes(1)
+    expect(onChange.mock.calls[0][0].target.value).toBe('ab')
+
+    await nextTick()
+    el.value = 'ac'
+    el.dispatchEvent(new InputEvent('input', { isComposing: false }))
+    expect(onChange).toHaveBeenCalledTimes(2)
+  })
+
+  it.each(['', 'a'])('applies exceedFormatter in lazy mode after a reset to "%s" skips compositionend', async (resetValue) => {
+    const onChange = vi.fn()
+    const wrapper = mount(Input, {
+      props: {
+        value: 'a',
+        valueModifiers: { lazy: true },
+        count: { max: 3, exceedFormatter: (val: string, { max }: { max: number }) => val.slice(0, max) },
+        onChange,
+      },
+    })
+    const el = wrapper.find('input').element
+    el.dispatchEvent(new CompositionEvent('compositionstart'))
+    el.value = 'aci'
+    el.dispatchEvent(new InputEvent('input', { isComposing: true }))
+    el.value = resetValue
+    await wrapper.setProps({ value: resetValue })
+
+    el.value = 'abcdef'
+    el.dispatchEvent(new InputEvent('input', { isComposing: false }))
+    expect(el.value).toBe('abc')
+    expect(onChange).not.toHaveBeenCalled()
+  })
+
   it('ignores a composing input that arrives after a parent replacement', async () => {
     const { el, wrapper, onChange } = startComposition('班')
     el.value = '班c'

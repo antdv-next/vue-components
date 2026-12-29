@@ -102,6 +102,15 @@ const TextArea = defineComponent<TextAreaProps>(
     const isOutOfRange = computed(() => !!mergedMax.value && valueLength.value > mergedMax.value)
 
     // ============================== Change ==============================
+    // Chrome skips compositionend when a reset interrupts composition. The next
+    // input then reports isComposing: false, so drop the leftover draft.
+    const clearSkippedComposition = (e: Event) => {
+      const { isComposing } = e as InputEvent
+      if (compositionStart.value === null ? (props.changeOnComposing || !isComposing) : isComposing === false) {
+        compositionStart.value = undefined
+      }
+    }
+
     const resolveChangeValue = (currentValue: string) => {
       let cutValue = currentValue
       if (
@@ -163,10 +172,7 @@ const TextArea = defineComponent<TextAreaProps>(
         compositionEndValueRef.value = null
         return
       }
-      // A reset can end composition without dispatching compositionend.
-      if (compositionStart.value === null) {
-        compositionStart.value = undefined
-      }
+      clearSkippedComposition(e)
       if (hasDraft()) {
         return
       }
@@ -224,6 +230,7 @@ const TextArea = defineComponent<TextAreaProps>(
 
     const onInternalInput = (e: any) => {
       if (isLazy.value) {
+        clearSkippedComposition(e)
         updateDraftValue(e.target.value)
       }
       props.onInput?.(e)
