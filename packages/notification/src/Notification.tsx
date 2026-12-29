@@ -150,8 +150,7 @@ const Notification = defineComponent<NotificationProps>(
       if ((props.pauseOnHover ?? true)) {
         onPause()
       }
-      props.onMouseEnter?.(e)
-      ;(props.props?.onMouseenter as any)?.(e)
+      ;(props.onMouseEnter ?? props.props?.onMouseenter)?.(e)
     }
 
     const onInternalMouseLeave = (e?: MouseEvent) => {
@@ -160,8 +159,12 @@ const Notification = defineComponent<NotificationProps>(
       if (pauseOnHover && !props.hovering) {
         onResume()
       }
-      props.onMouseLeave?.(e)
-      ;(props.props?.onMouseleave as any)?.(e)
+      if (props.onMouseLeave) {
+        props.onMouseLeave(e)
+      }
+      else if (e) {
+        props.props?.onMouseleave?.(e)
+      }
     }
 
     // A hovered notice that unmounts never fires mouseleave, so release the hover here.
@@ -264,11 +267,19 @@ const Notification = defineComponent<NotificationProps>(
         mergedStyle['--notification-y'] = `${mergedOffset}px`
       }
 
+      // JSX merges listeners of the same name, so leave these to the handlers below
+      const {
+        onClick: onRootClick,
+        onMouseenter: _onMouseenter,
+        onMouseleave: _onMouseleave,
+        ...restRootProps
+      } = rootProps ?? {}
+
       const mergedRole = role ?? (rootProps as any)?.role ?? 'alert'
 
       return (
         <div
-          {...rootProps}
+          {...restRootProps}
           ref={nodeRef}
           role={mergedRole}
           data-notification-index={mergedIndex}
@@ -286,7 +297,7 @@ const Notification = defineComponent<NotificationProps>(
             ...mergedStyle,
             ...((attrs as any).style as CSSProperties | undefined),
           }}
-          onClick={props.onClick}
+          onClick={props.onClick ?? onRootClick}
           onMouseenter={onInternalMouseEnter}
           onMouseleave={onInternalMouseLeave}
         >

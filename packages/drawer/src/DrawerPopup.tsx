@@ -6,7 +6,7 @@ import { clsx } from '@v-c/util'
 import pickAttrs from '@v-c/util/dist/pickAttrs'
 import { getAttrStyleAndClass, toPropsRefs } from '@v-c/util/dist/props-util'
 import { getTransitionProps } from '@v-c/util/dist/utils/transition'
-import { computed, defineComponent, onBeforeUnmount, shallowRef, toRaw, Transition, watch } from 'vue'
+import { computed, defineComponent, shallowRef, toRaw, Transition, watch } from 'vue'
 import { useDrawerContext, useDrawerProvide } from './context'
 import DrawerPanel from './DrawerPanel'
 import useDrag from './hooks/useDrag.ts'
@@ -111,6 +111,9 @@ const DrawerPopup = defineComponent<DrawerPopupProps>(
     useFocusable(() => panelRef.value as any, open, autoFocus, focusTrap, mask)
     // ============================ Push ============================
     const pushed = shallowRef(false)
+    // Not reactive: a child may pull while its parent's render effect unmounts it,
+    // and reading a ref there would subscribe that effect.
+    let openChildren = 0
 
     const parentContext = useDrawerContext()
 
@@ -129,30 +132,26 @@ const DrawerPopup = defineComponent<DrawerPopupProps>(
       return {
         pushDistance: pushDistance.value,
         push: () => {
+          openChildren += 1
           pushed.value = true
         },
         pull: () => {
-          pushed.value = false
+          openChildren -= 1
+          pushed.value = openChildren > 0
         },
       }
     })
     useDrawerProvide(mergedContext)
 
-    // ========================= ScrollLock =========================
-    // Tell parent to push
-    watch(open, () => {
-      if (open.value) {
-        parentContext?.value?.push?.()
-      }
-      else {
-        parentContext.value?.pull?.()
+    // Each open child contributes one push until it closes or unmounts.
+    watch(open, (isOpen, _, onCleanup) => {
+      const parent = parentContext.value
+      if (isOpen && parent) {
+        parent.push()
+        onCleanup(() => parent.pull())
       }
     }, {
       immediate: true,
-    })
-
-    onBeforeUnmount(() => {
-      parentContext.value?.pull?.()
     })
 
     // ============================ Size ============================
@@ -226,6 +225,7 @@ const DrawerPopup = defineComponent<DrawerPopupProps>(
         onClick,
         onKeyDown,
         onKeyUp,
+        onFocus,
         maskMotion,
         maskStyle,
         styles,
@@ -282,6 +282,7 @@ const DrawerPopup = defineComponent<DrawerPopupProps>(
         onClick,
         onKeyDown,
         onKeyUp,
+        onFocus,
       }
 
       // =========================== Render ==========================

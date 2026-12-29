@@ -106,11 +106,12 @@ export default function useDrag(options: UseDragOptions) {
     [isDragging],
     (_n, _o, onCleanup) => {
       if (isDragging.value) {
-        document.addEventListener('mousemove', handleMouseMove)
-        document.addEventListener('mouseup', handleMouseUp)
+        const doc = containerRef.value?.ownerDocument ?? document
+        doc.addEventListener('mousemove', handleMouseMove)
+        doc.addEventListener('mouseup', handleMouseUp)
         onCleanup(() => {
-          document.removeEventListener('mousemove', handleMouseMove)
-          document.removeEventListener('mouseup', handleMouseUp)
+          doc.removeEventListener('mousemove', handleMouseMove)
+          doc.removeEventListener('mouseup', handleMouseUp)
         })
       }
     },

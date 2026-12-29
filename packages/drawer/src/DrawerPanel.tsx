@@ -1,4 +1,4 @@
-import type { KeyboardEventHandler, MouseEventHandler } from '@v-c/util/dist/EventInterface'
+import type { FocusEventHandler, KeyboardEventHandler, MouseEventHandler } from '@v-c/util/dist/EventInterface'
 import { clsx } from '@v-c/util'
 import pickAttrs from '@v-c/util/dist/pickAttrs'
 import { getAttrStyleAndClass } from '@v-c/util/dist/props-util'
@@ -12,6 +12,7 @@ export interface DrawerPanelEvents {
   onClick?: MouseEventHandler
   onKeyDown?: KeyboardEventHandler
   onKeyUp?: KeyboardEventHandler
+  onFocus?: FocusEventHandler
 }
 
 export interface DrawerPanelProps extends DrawerPanelEvents {
@@ -37,6 +38,8 @@ export default defineComponent<DrawerPanelProps>({
         onClick: props.onClick,
         onKeydown: props.onKeyDown,
         onKeyup: props.onKeyUp,
+        // React's onFocus bubbles, the native focus event does not
+        onFocusin: props.onFocus,
       }
 
       return (
