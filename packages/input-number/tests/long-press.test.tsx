@@ -23,6 +23,8 @@ describe('input-number long press', () => {
       if (onStep.mock.calls.length === stopAt)
         wrapper.unmount()
     })
+    // Vue ignores events reaching handlers attached at the same (frozen) timestamp
+    vi.advanceTimersByTime(1)
 
     wrapper.find('.vc-input-number-action-up').element.dispatchEvent(
       new MouseEvent('mousedown', { bubbles: true, cancelable: true }),

@@ -24,8 +24,9 @@ interface useColorDragProps {
   disabledDrag?: () => boolean
 }
 
-function getPosition(e: EventType, doc: Document) {
-  const obj = 'touches' in e ? e.touches[0] : e
+type Point = Pick<MouseEvent, 'pageX' | 'pageY'>
+
+function getPosition(obj: Point, doc: Document) {
   const scrollXOffset = doc.documentElement.scrollLeft
     || doc.body.scrollLeft
     || doc.defaultView?.pageXOffset
@@ -56,6 +57,8 @@ function useColorDrag(
   // scope disposal, which on unmount executes inside the parent's render
   // effect, where reading and writing a ref would re-trigger that parent.
   let cleanup: (() => void) | null = null
+  // Identifier of the touch that owns the active drag
+  let touchId: number | undefined
 
   const removeEventListener = () => {
     cleanup?.()
@@ -78,11 +81,11 @@ function useColorDrag(
     }
   })
 
-  const updateOffset: EventHandle = (e) => {
+  const updateOffset = (point: Point) => {
     if (!containerRef.value || !targetRef.value) {
       return false
     }
-    const { pageX, pageY } = getPosition(e, containerRef.value.ownerDocument)
+    const { pageX, pageY } = getPosition(point, containerRef.value.ownerDocument)
     const {
       x: rectX,
       y: rectY,
@@ -121,12 +124,27 @@ function useColorDrag(
     onDragChange?.(calcOffset)
   }
 
+  const getDragPoint = (e: EventType): Point | undefined => {
+    if (!('touches' in e)) {
+      return e
+    }
+    const list = e.changedTouches?.length ? e.changedTouches : e.touches
+    return Array.from(list).find(touch => touch.identifier === touchId)
+  }
+
   const onDragMove: EventHandle = (e) => {
-    e.preventDefault()
-    updateOffset(e)
+    const point = getDragPoint(e)
+    if (point) {
+      e.preventDefault()
+      updateOffset(point)
+    }
   }
 
   const onDragStop: EventHandle = (e) => {
+    // Another finger was lifted, the one that owns the drag is still down
+    if ('touches' in e && e.changedTouches?.length && !getDragPoint(e)) {
+      return
+    }
     const canceled = e.type === 'touchcancel'
     if (!canceled) {
       e.preventDefault()
@@ -150,17 +168,28 @@ function useColorDrag(
     if (disabledDrag?.()) {
       return
     }
+    // The new drag replaces any previous one, even if its finger is still down
+    const start = 'touches' in e ? (e.changedTouches?.[0] ?? e.touches[0]) : e
+    if (!start) {
+      return
+    }
+    touchId = 'identifier' in start ? start.identifier : undefined
     // The picker may be rendered into another document, e.g. an iframe
     const doc = containerRef.value?.ownerDocument ?? document
-    doc.addEventListener('mousemove', onDragMove)
-    doc.addEventListener('mouseup', onDragStop)
-    // Browsers treat document-level touch listeners as passive by default,
-    // which makes preventDefault() a no-op and lets the page scroll during a
-    // drag. The listener only exists while a drag is in progress, so opting
-    // out of passive costs nothing for normal scrolling.
-    doc.addEventListener('touchmove', onDragMove, { passive: false })
-    doc.addEventListener('touchend', onDragStop)
-    doc.addEventListener('touchcancel', onDragStop)
+    // Only listen for the input that started the drag
+    if ('touches' in e) {
+      // Browsers treat document-level touch listeners as passive by default,
+      // which makes preventDefault() a no-op and lets the page scroll during a
+      // drag. The listener only exists while a drag is in progress, so opting
+      // out of passive costs nothing for normal scrolling.
+      doc.addEventListener('touchmove', onDragMove, { passive: false })
+      doc.addEventListener('touchend', onDragStop)
+      doc.addEventListener('touchcancel', onDragStop)
+    }
+    else {
+      doc.addEventListener('mousemove', onDragMove)
+      doc.addEventListener('mouseup', onDragStop)
+    }
     // Keep the document which started this drag, even after unmount
     cleanup = () => {
       doc.removeEventListener('mousemove', onDragMove)
@@ -170,7 +199,7 @@ function useColorDrag(
       doc.removeEventListener('touchcancel', onDragStop)
     }
     try {
-      updateOffset(e)
+      updateOffset(start)
     }
     catch (error) {
       removeEventListener()
