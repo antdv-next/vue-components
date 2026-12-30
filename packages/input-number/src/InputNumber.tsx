@@ -460,7 +460,7 @@ const InputNumber = defineComponent<InputNumberProps>(
 
     const onKeyUp = (event: KeyboardEvent) => {
       userTypingRef.value = false
-      shiftKeyRef.value = false
+      shiftKeyRef.value = event.shiftKey
       props.onKeyUp?.(event)
     }
 
@@ -544,6 +544,16 @@ const InputNumber = defineComponent<InputNumberProps>(
     }
 
     // >>> Mouse events
+    // Spread onto the root: Vue's JSX types do not declare capture listeners.
+    const rootCaptureProps = {
+      onMousedownCapture: (event: MouseEvent) => {
+        // The first step runs before the control focuses the input.
+        if (!props.disabled && event.button === 0) {
+          shiftKeyRef.value = event.shiftKey
+        }
+      },
+    }
+
     const onInternalMouseDown = (event: MouseEvent) => {
       if (event.button === 0 && inputRef.value && event.target !== inputRef.value) {
         inputRef.value.focus()
@@ -760,6 +770,7 @@ const InputNumber = defineComponent<InputNumberProps>(
             },
           )}
           style={mergedStyle}
+          {...rootCaptureProps}
           onMousedown={onInternalMouseDown}
           onMouseup={(e: MouseEvent) => {
             props.onMouseUp?.(e)
