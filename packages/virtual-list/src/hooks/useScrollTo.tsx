@@ -219,7 +219,7 @@ export default function useScrollTo(
     else if (arg && typeof arg === 'object') {
       let index: number
       let key: Key | undefined
-      const { align } = arg
+      const { align = 'auto' } = arg
 
       if ('index' in arg) {
         ({ index } = arg)
@@ -236,7 +236,7 @@ export default function useScrollTo(
         index,
         key,
         offset: rawOffset,
-        originAlign: align!,
+        originAlign: align,
       }
     }
   }
