@@ -324,6 +324,11 @@ const Pagination = defineComponent<PaginationProps>(
     }
 
     function changePageSize(size: number) {
+      // Custom size changers may still report changes while disabled
+      if (props.disabled) {
+        return
+      }
+
       // The page that keeps the first currently-visible record in view after the
       // resize — reported as `recommendPage` so callers can opt into following it.
       const preservedPage = Math.floor(((current.value - 1) * pageSize.value) / size) + 1
