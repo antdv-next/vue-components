@@ -133,6 +133,12 @@ export interface ColumnType<RecordType = Record<string, any>> extends ColumnShar
   width?: number | string
   minWidth?: number
   /**
+   * Upper bound for dragging a `resizable` column. Defaults to no upper bound
+   * (`Infinity`). It does not cap the rendered width: a column stretched to
+   * fill the table can still be wider.
+   */
+  maxWidth?: number
+  /**
    * Render a drag handle on the header cell so the user can resize the column.
    * Only leaf headers spanning a single column get a handle; group headers
    * resize through their leaves.
@@ -140,7 +146,9 @@ export interface ColumnType<RecordType = Record<string, any>> extends ColumnShar
    * - Widths are tracked by `key`, falling back to the column's position
    *   (`key-0`, `key-1-0`, ...), so give the column a stable `key` if columns
    *   can be reordered, added or removed.
-   * - `minWidth` is the drag lower bound (default 40).
+   * - `minWidth` is the drag lower bound (default 40) and `maxWidth` the upper
+   *   bound (default `Infinity`). If `maxWidth < minWidth`, `minWidth` wins
+   *   (it is also the rendering floor).
    * - Any `resizable` column switches the whole table to horizontal scrolling
    *   (as if `scroll.x` were set, so `fixed` columns become sticky) and to
    *   `tableLayout: 'fixed'` unless `tableLayout` is given. Resizing needs the

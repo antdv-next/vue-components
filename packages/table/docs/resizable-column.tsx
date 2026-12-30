@@ -30,7 +30,7 @@ const Basic = defineComponent(() => {
   const { log, onResizeColumn } = useResizeLog()
   const columns: ColumnsType<RecordType> = [
     { title: 'Name', dataIndex: 'name', width: 150, resizable: true },
-    { title: 'Age', dataIndex: 'age', width: 80, resizable: true, minWidth: 60 },
+    { title: 'Age', dataIndex: 'age', width: 80, resizable: true, minWidth: 60, maxWidth: 160 },
     { title: 'Address', dataIndex: 'address', width: 200, resizable: true },
     { title: 'Email', dataIndex: 'email' },
   ]
