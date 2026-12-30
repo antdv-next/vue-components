@@ -45,6 +45,7 @@ interface DragState {
   startWidth: number
   pendingWidth: number
   minWidth: number
+  maxWidth: number
   rtl: boolean
 }
 
@@ -207,10 +208,8 @@ export default function useResizableColumns(options: ResizableColumnsOptions) {
     }
 
     event.preventDefault()
-    state.pendingWidth = Math.max(
-      Math.round(state.startWidth + (state.rtl ? -delta : delta)),
-      state.minWidth,
-    )
+    const next = Math.round(state.startWidth + (state.rtl ? -delta : delta))
+    state.pendingWidth = Math.max(Math.min(next, state.maxWidth), state.minWidth)
     moveProxy(state)
   }
 
@@ -426,6 +425,7 @@ export default function useResizableColumns(options: ResizableColumnsOptions) {
       startWidth,
       pendingWidth: startWidth,
       minWidth: column.minWidth ?? RESIZE_DEFAULT_MIN_WIDTH,
+      maxWidth: column.maxWidth ?? Infinity,
       rtl: options.direction.value === 'rtl',
     }
 

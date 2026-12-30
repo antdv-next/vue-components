@@ -481,6 +481,142 @@ describe('table resizable columns', () => {
     wrapper.unmount()
   })
 
+  describe('maxWidth', () => {
+    it('clamps the drag, proxy and committed width at `maxWidth`', async () => {
+      const onResizeColumn = vi.fn()
+      const wrapper = mountTable([
+        { title: 'Name', dataIndex: 'name', width: 200, resizable: true, maxWidth: 300 },
+        { title: 'Age', dataIndex: 'age', width: 200 },
+      ], { onResizeColumn })
+      prepareRects(wrapper)
+      const handle = wrapper.find('.vc-table-resize-handle')
+
+      await handle.trigger('mousedown', { button: 0, clientX: 198 })
+      document.dispatchEvent(new MouseEvent('mousemove', { clientX: 500, bubbles: true }))
+      await nextTick()
+
+      const proxy = wrapper.find('.vc-table-resize-proxy').element as HTMLElement
+      expect(proxy.style.transform).toBe('translateX(100px)')
+
+      document.dispatchEvent(new MouseEvent('mouseup', { clientX: 500, bubbles: true }))
+      await nextTick()
+
+      expect(colWidths(wrapper)[0]).toBe('width: 300px;')
+      expect(onResizeColumn).toHaveBeenCalledTimes(1)
+      expect(onResizeColumn).toHaveBeenCalledWith(300, expect.objectContaining({ dataIndex: 'name' }), 'key-0')
+      wrapper.unmount()
+    })
+
+    it('clamps in RTL', async () => {
+      const onResizeColumn = vi.fn()
+      const wrapper = mountTable([
+        { title: 'Name', dataIndex: 'name', width: 200, resizable: true, maxWidth: 260 },
+      ], { direction: 'rtl', onResizeColumn })
+      prepareRects(wrapper)
+      const handle = wrapper.find('.vc-table-resize-handle')
+
+      await handle.trigger('mousedown', { button: 0, clientX: 2 })
+      document.dispatchEvent(new MouseEvent('mousemove', { clientX: -300, bubbles: true }))
+      await nextTick()
+
+      const proxy = wrapper.find('.vc-table-resize-proxy').element as HTMLElement
+      expect(proxy.style.transform).toBe('translateX(-60px)')
+
+      document.dispatchEvent(new MouseEvent('mouseup', { clientX: -300, bubbles: true }))
+      await nextTick()
+
+      expect(colWidths(wrapper)).toEqual(['width: 260px;'])
+      expect(onResizeColumn).toHaveBeenCalledTimes(1)
+      expect(onResizeColumn).toHaveBeenCalledWith(260, expect.objectContaining({ dataIndex: 'name' }), 'key-0')
+      wrapper.unmount()
+    })
+
+    it('lets `minWidth` win when it is above `maxWidth`', async () => {
+      const wrapper = mountTable([
+        { title: 'Name', dataIndex: 'name', width: 200, resizable: true, minWidth: 150, maxWidth: 100 },
+      ])
+      prepareRects(wrapper)
+
+      await drag(wrapper, wrapper.find('.vc-table-resize-handle'), 198, 300)
+
+      expect(colWidths(wrapper)).toEqual(['width: 150px;'])
+      wrapper.unmount()
+    })
+
+    it('snaps a column down to `maxWidth` when its start width exceeds it', async () => {
+      const onResizeColumn = vi.fn()
+      const wrapper = mountTable([
+        { title: 'Name', dataIndex: 'name', width: 300, resizable: true, maxWidth: 200 },
+      ], { onResizeColumn })
+      prepareRects(wrapper, 0, 300)
+      const handle = wrapper.find('.vc-table-resize-handle')
+
+      await handle.trigger('mousedown', { button: 0, clientX: 298 })
+      document.dispatchEvent(new MouseEvent('mousemove', { clientX: 400, bubbles: true }))
+      await nextTick()
+
+      // `maxWidth` is an absolute cap, so a column already past it snaps down.
+      const proxy = wrapper.find('.vc-table-resize-proxy').element as HTMLElement
+      expect(proxy.style.transform).toBe('translateX(-100px)')
+
+      document.dispatchEvent(new MouseEvent('mouseup', { clientX: 400, bubbles: true }))
+      await nextTick()
+
+      expect(colWidths(wrapper)).toEqual(['width: 200px;'])
+      expect(onResizeColumn).toHaveBeenCalledTimes(1)
+      expect(onResizeColumn).toHaveBeenCalledWith(200, expect.objectContaining({ dataIndex: 'name' }), 'key-0')
+      wrapper.unmount()
+    })
+
+    it('leaves the width unlimited without `maxWidth`', async () => {
+      const wrapper = mountTable([
+        { title: 'Name', dataIndex: 'name', width: 200, resizable: true },
+      ])
+      prepareRects(wrapper)
+
+      await drag(wrapper, wrapper.find('.vc-table-resize-handle'), 198, 1000)
+
+      expect(colWidths(wrapper)).toEqual(['width: 1002px;'])
+      wrapper.unmount()
+    })
+
+    it('applies to a column without a configured width using its rendered width', async () => {
+      const onResizeColumn = vi.fn()
+      const wrapper = mountTable([
+        { title: 'Name', dataIndex: 'name', resizable: true, maxWidth: 400 },
+      ], { onResizeColumn })
+      prepareRects(wrapper, 0, 300)
+
+      await drag(wrapper, wrapper.find('.vc-table-resize-handle'), 298, 1000)
+
+      expect(colWidths(wrapper)).toEqual(['width: 400px;'])
+      expect(onResizeColumn).toHaveBeenCalledWith(400, expect.objectContaining({ dataIndex: 'name' }), 'key-0')
+      wrapper.unmount()
+    })
+
+    it('pins siblings correctly when the drag is clamped in a stretched table', async () => {
+      mockMeasuredWidth(300)
+      const onResizeColumn = vi.fn()
+      const wrapper = mountTable([
+        { title: 'Name', dataIndex: 'name', width: 150, resizable: true, maxWidth: 200 },
+        { title: 'Age', dataIndex: 'age', width: 80 },
+      ], { onResizeColumn })
+      mockFillWidth(wrapper, 600)
+      prepareRects(wrapper, 0, 300)
+
+      expect(colWidths(wrapper)).toEqual(['width: 150px;', 'width: 80px;'])
+
+      await drag(wrapper, wrapper.find('.vc-table-resize-handle'), 298, 500)
+
+      // The dragged column stops at maxWidth and the sibling absorbs the room
+      // left below the fill width instead of stretching the dragged column.
+      expect(colWidths(wrapper)).toEqual(['width: 200px;', 'width: 400px;'])
+      expect(onResizeColumn).toHaveBeenCalledTimes(1)
+      expect(onResizeColumn).toHaveBeenCalledWith(200, expect.objectContaining({ dataIndex: 'name' }), 'key-0')
+      wrapper.unmount()
+    })
+  })
+
   it('uses the rendered width when the column has no configured width', async () => {
     const onResizeColumn = vi.fn()
     const wrapper = mountTable([{ title: 'Name', dataIndex: 'name', resizable: true }], { onResizeColumn })
