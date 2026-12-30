@@ -134,7 +134,8 @@ export interface ColumnType<RecordType = Record<string, any>> extends ColumnShar
   minWidth?: number
   /**
    * Upper bound for dragging a `resizable` column. Defaults to no upper bound
-   * (`Infinity`).
+   * (`Infinity`). It does not cap the rendered width: a column stretched to
+   * fill the table can still be wider.
    */
   maxWidth?: number
   /**
