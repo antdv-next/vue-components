@@ -33,7 +33,7 @@ const DialogWrap = defineComponent<IDialogPropTypes>(
     useRefProvide(props)
     const onEsc: PortalProps['onEsc'] = ({ top, event }) => {
       const { keyboard = true } = props
-      if (top && keyboard) {
+      if (top && keyboard && !event.defaultPrevented) {
         event.stopPropagation()
         props?.onClose?.(event)
       }
