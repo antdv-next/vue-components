@@ -40,12 +40,16 @@ export default defineComponent({
   setup(props, { slots, emit }) {
     // ======================== Step ========================
     const stepTimeoutRef = ref<any>(null)
-    const frameIds = ref<number[]>([])
 
     // Plain variable: only read by the timer loop, never rendered
     let stepping = false
+    let stopFrame: number | null = null
 
     const onStopStep = () => {
+      if (stopFrame !== null) {
+        raf.cancel(stopFrame)
+        stopFrame = null
+      }
       stepping = false
       clearTimeout(stepTimeoutRef.value)
     }
@@ -56,9 +60,12 @@ export default defineComponent({
         return
       }
       e.preventDefault()
+      // Consume a reordered mouseup on this press. It still steps once, but
+      // must not repeat or keep a release queued for the next click.
+      const alreadyReleased = stopFrame !== null
       onStopStep()
 
-      stepping = true
+      stepping = !alreadyReleased
       // Loop step for interval
       function loopStep(delay = STEP_INTERVAL) {
         emit('step', up, 'handler')
@@ -73,10 +80,26 @@ export default defineComponent({
       loopStep(STEP_DELAY)
     }
 
-    onUnmounted(() => {
-      onStopStep()
-      frameIds.value.forEach(id => raf.cancel(id))
-    })
+    // fix: https://github.com/ant-design/ant-design/issues/43088
+    // In Safari, rapid clicks may cause mouseup to fire before mousedown.
+    // Only defer a release that arrives before its press. Stopping an active
+    // press immediately leaves a second release in this frame for the next press.
+    const onStepMouseUp = (e: MouseEvent) => {
+      if (e.button !== 0) {
+        return
+      }
+      if (stepping) {
+        onStopStep()
+      }
+      else if (stopFrame === null) {
+        stopFrame = raf(() => {
+          stopFrame = null
+          onStopStep()
+        })
+      }
+    }
+
+    onUnmounted(onStopStep)
 
     return () => {
       const { prefixCls, action, disabled, className, style } = toRaw(props)
@@ -92,19 +115,13 @@ export default defineComponent({
         className,
       )
 
-      // fix: https://github.com/ant-design/ant-design/issues/43088
-      // In Safari, When we fire onmousedown and onmouseup events in quick succession,
-      // there may be a problem that the onmouseup events are executed first,
-      // resulting in a disordered program execution.
-      // So, we need to use requestAnimationFrame to ensure that the onmouseup event is executed after the onmousedown event.
-      const safeOnStopStep = () => frameIds.value.push(raf(onStopStep))
       const children = filterEmpty(slots?.default?.())
       return (
         <span
           unselectable="on"
           role="button"
-          onMouseup={safeOnStopStep}
-          onMouseleave={safeOnStopStep}
+          onMouseup={onStepMouseUp}
+          onMouseleave={onStopStep}
           onMousedown={(e: MouseEvent) => onStepMouseDown(e, isUpAction)}
           aria-label={isUpAction ? 'Increase Value' : 'Decrease Value'}
           aria-disabled={disabled}
