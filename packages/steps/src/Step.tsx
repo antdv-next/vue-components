@@ -223,6 +223,7 @@ const Step = defineComponent<StepProps>(
 
       let stepNode: any = (
         <ItemComponent
+          {...(ItemComponent === 'button' ? { type: 'button', disabled } : {})}
           {...restItemProps}
           {...accessibilityProps}
           class={classString}
