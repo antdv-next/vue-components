@@ -258,16 +258,14 @@ function useDrag(
     touchEventTargetRef.value = currentTarget
   }
 
-  // Only return cache value when it mapping with rawValues
+  // Only return cache value when it mapping with rawValues.
+  // Compare frequencies so handle order does not affect the check.
   const returnValues = computed(() => {
-    const sourceValues = [...rawValues.value].sort((a, b) => a - b)
-    const targetValues = [...cacheValues.value].sort((a, b) => a - b)
-
     const counts: Record<number, number> = {}
-    targetValues.forEach((val) => {
+    cacheValues.value.forEach((val) => {
       counts[val] = (counts[val] || 0) + 1
     })
-    sourceValues.forEach((val) => {
+    rawValues.value.forEach((val) => {
       counts[val] = (counts[val] || 0) - 1
     })
 
