@@ -44,12 +44,14 @@ export default defineComponent({
     // Plain variable: only read by the timer loop, never rendered
     let stepping = false
     let stopFrame: number | null = null
+    let contextMenuEvent: MouseEvent | null = null
 
     const onStopStep = () => {
       if (stopFrame !== null) {
         raf.cancel(stopFrame)
         stopFrame = null
       }
+      contextMenuEvent = null
       stepping = false
       clearTimeout(stepTimeoutRef.value)
     }
@@ -68,6 +70,13 @@ export default defineComponent({
       stepping = !alreadyReleased
       // Loop step for interval
       function loopStep(delay = STEP_INTERVAL) {
+        // Check after propagation so ancestors can prevent the native menu.
+        // An open menu can swallow mouseup and leave the step timer running.
+        if (contextMenuEvent && !contextMenuEvent.defaultPrevented) {
+          onStopStep()
+          return
+        }
+        contextMenuEvent = null
         emit('step', up, 'handler')
 
         // The step callback can synchronously unmount the handler and run its cleanup.
@@ -99,6 +108,12 @@ export default defineComponent({
       }
     }
 
+    const onContextMenu = (e: MouseEvent) => {
+      if (stepping) {
+        contextMenuEvent = e
+      }
+    }
+
     onUnmounted(onStopStep)
 
     return () => {
@@ -122,6 +137,7 @@ export default defineComponent({
           role="button"
           onMouseup={onStepMouseUp}
           onMouseleave={onStopStep}
+          onContextmenu={onContextMenu}
           onMousedown={(e: MouseEvent) => onStepMouseDown(e, isUpAction)}
           aria-label={isUpAction ? 'Increase Value' : 'Decrease Value'}
           aria-disabled={disabled}
