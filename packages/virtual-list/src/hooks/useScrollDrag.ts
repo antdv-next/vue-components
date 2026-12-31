@@ -74,6 +74,12 @@ export default function useScrollDrag(
   }
 
   const onMouseMove = (e: MouseEvent) => {
+    // The mouse may have been released outside the document
+    if (mouseDownLock && (e.buttons & 1) === 0) {
+      clearDragState()
+      return
+    }
+
     if (mouseDownLock && cachedElement) {
       const mouseY = getPageXY(e, false)
       const { top, bottom } = cachedElement.getBoundingClientRect()
@@ -101,6 +107,7 @@ export default function useScrollDrag(
     }
 
     if (cachedDocument) {
+      cachedDocument.defaultView?.removeEventListener('blur', clearDragState)
       cachedDocument.removeEventListener('mouseup', clearDragState)
       cachedDocument.removeEventListener('mousemove', onMouseMove)
       cachedDocument.removeEventListener('dragend', clearDragState)
@@ -120,6 +127,7 @@ export default function useScrollDrag(
         cachedDocument = ele.ownerDocument
 
         cachedElement.addEventListener('mousedown', onMouseDown)
+        cachedDocument.defaultView?.addEventListener('blur', clearDragState)
         cachedDocument.addEventListener('mouseup', clearDragState)
         cachedDocument.addEventListener('mousemove', onMouseMove)
         cachedDocument.addEventListener('dragend', clearDragState)
