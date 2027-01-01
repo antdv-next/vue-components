@@ -1,5 +1,5 @@
-import type { CSSProperties, MaybeRef, TransitionGroupProps } from 'vue'
 import type { VueNode } from '@v-c/util/dist/type'
+import type { CSSProperties, MaybeRef, TransitionGroupProps } from 'vue'
 import type { ClosableType, Key, NotificationListConfig, Placement, StackConfig } from '../interface'
 import type {
   ComponentsType,
@@ -22,6 +22,8 @@ export interface NotificationConfig {
   maxCount?: number
   duration?: number | false | null
   showProgress?: boolean
+  /** Pause auto-close while focus is inside the notice. Default `false`. */
+  pauseOnFocus?: boolean
   pauseOnHover?: boolean
   placement?: Placement
   classNames?: NotificationClassNames
