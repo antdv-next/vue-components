@@ -208,6 +208,7 @@ export default defineComponent({
         mergedData,
         heightUpdatedMark,
         () => props.height,
+        () => props.itemHeight,
       ],
       () => {
         if (!useVirtual.value) {
