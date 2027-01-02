@@ -92,6 +92,11 @@ function useColorDrag(
       width,
       height,
     } = containerRef.value.getBoundingClientRect()
+    // A collapsed panel cannot map pointer coordinates to color channels.
+    if (!width || (direction !== 'x' && !height)) {
+      return false
+    }
+
     const { width: targetWidth, height: targetHeight }
       = targetRef.value.transformDomRef.getBoundingClientRect()
 
@@ -112,11 +117,8 @@ function useColorDrag(
       y: direction === 'x' ? offsetValue.value.y : offsetY,
     }
 
-    // Exclusion of boundary cases
-    if (
-      (targetWidth === 0 && targetHeight === 0)
-      || targetWidth !== targetHeight
-    ) {
+    // Independent X/Y scaling can turn a square handle into a rectangle.
+    if (!targetWidth || !targetHeight) {
       return false
     }
 

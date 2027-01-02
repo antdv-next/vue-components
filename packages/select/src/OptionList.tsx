@@ -337,11 +337,16 @@ const OptionList = defineComponent({
       } = context.value || {}
 
       // ========================== Render ==========================
+      const a11yProps = {
+        'role': 'listbox',
+        'aria-multiselectable': baseProps.value?.multiple || undefined,
+        'id': `${id}_list`,
+      }
+
       if (memoFlattenOptions.value.length === 0) {
         return (
           <div
-            role="listbox"
-            id={`${id}_list`}
+            {...a11yProps}
             class={`${itemPrefixCls.value}-empty`}
             onMousedown={onListMouseDown}
           >
@@ -435,10 +440,6 @@ const OptionList = defineComponent({
         })
       }
 
-      const a11yProps = {
-        role: 'listbox',
-        id: `${id}_list`,
-      }
       return (
         <>
           {virtual && (

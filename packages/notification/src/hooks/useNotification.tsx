@@ -1,5 +1,5 @@
-import type { CSSProperties, MaybeRef, TransitionGroupProps } from 'vue'
 import type { VueNode } from '@v-c/util/dist/type'
+import type { CSSProperties, MaybeRef, TransitionGroupProps } from 'vue'
 import type { ClosableType, Key, NotificationListConfig, Placement, StackConfig } from '../interface'
 import type {
   ComponentsType,
@@ -22,6 +22,8 @@ export interface NotificationConfig {
   maxCount?: number
   duration?: number | false | null
   showProgress?: boolean
+  /** Pause auto-close while focus is inside the notice. Default `false`. */
+  pauseOnFocus?: boolean
   pauseOnHover?: boolean
   placement?: Placement
   classNames?: NotificationClassNames
@@ -156,26 +158,35 @@ export default function useNotification(
       container.value = resolveContainer()
     },
   )
-  watch(taskQueue, () => {
-    if (notificationRef.value && taskQueue.value.length) {
-      taskQueue.value.forEach((task) => {
-        switch (task.type) {
-          case 'open':
-            notificationRef.value?.open(task.config)
-            break
-          case 'close':
-            notificationRef.value?.close(task.key)
-            break
-          case 'destroy':
-            notificationRef.value?.destroy()
-            break
-          default:
-            break
-        }
-      })
-      taskQueue.value = []
-    }
-  })
+  // Flush queued tasks when the holder attaches, even if it mounts later.
+  // Run after render so a holder that is replaced, removed or given a new
+  // `maxCount` in the same tick is already up to date.
+  watch(
+    [taskQueue, notificationRef],
+    () => {
+      const notifications = notificationRef.value
+      const tasks = taskQueue.value
+      if (notifications && tasks.length) {
+        taskQueue.value = []
+        tasks.forEach((task) => {
+          switch (task.type) {
+            case 'open':
+              notifications.open(task.config)
+              break
+            case 'close':
+              notifications.close(task.key)
+              break
+            case 'destroy':
+              notifications.destroy()
+              break
+            default:
+              break
+          }
+        })
+      }
+    },
+    { flush: 'post' },
+  )
 
   return [api, contextHolder]
 }

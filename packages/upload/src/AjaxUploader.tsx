@@ -65,6 +65,12 @@ const AjaxUploader = defineComponent<UploadProps>(
     }
 
     // ================== internal api ===========================
+    const openFileDialog = () => {
+      if (!props.disabled) {
+        fileInputRef.value?.click()
+      }
+    }
+
     const onClick = (event: MouseEvent | KeyboardEvent) => {
       if (!fileInputRef.value) {
         return
@@ -78,7 +84,7 @@ const AjaxUploader = defineComponent<UploadProps>(
         target.blur()
       }
 
-      fileInputRef.value.click()
+      openFileDialog()
 
       if (props.onClick) {
         props.onClick(event)
@@ -327,7 +333,8 @@ const AjaxUploader = defineComponent<UploadProps>(
         ? {}
         : {
             onClick: props.openFileDialogOnClick ? onClick : noop,
-            onKeyDown: props.openFileDialogOnClick ? onKeyDown : noop,
+            // Vue maps `onKeyDown` to a `key-down` event on native elements
+            onKeydown: props.openFileDialogOnClick ? onKeyDown : noop,
             onMouseEnter: props.onMouseEnter,
             onMouseLeave: props.onMouseLeave,
             onDrop: onFileDrop,
@@ -380,6 +387,7 @@ const AjaxUploader = defineComponent<UploadProps>(
       document.removeEventListener('paste', onFilePaste)
     })
     const instance: AjaxUploaderExpose = {
+      openFileDialog,
       abort,
       retry,
     }

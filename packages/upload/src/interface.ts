@@ -30,6 +30,8 @@ export interface UploadProgressEvent extends Partial<ProgressEvent> {
 }
 
 export interface AjaxUploaderExpose {
+  /** Open the native file picker. Does nothing when the uploader is disabled. */
+  openFileDialog: () => void
   abort: (file?: any) => void
   retry: (file: VcFile) => void
 }

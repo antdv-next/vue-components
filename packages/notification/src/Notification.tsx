@@ -63,6 +63,8 @@ export interface NotificationProps {
   times?: number
   hovering?: boolean
   pauseOnHover?: boolean
+  /** Pause auto-close while focus is inside the notice. Default `false`. */
+  pauseOnFocus?: boolean
 
   // Function
   onClick?: (e: MouseEvent) => void
@@ -112,13 +114,52 @@ const Notification = defineComponent<NotificationProps>(
       () => props.times,
     )
 
-    // Sync pause/resume to forced and local hover. Also re-sync after a duration
-    // change, which restarts the timer even while the notice is hovered.
-    const paused = computed(() => (props.pauseOnHover ?? true) && (!!props.hovering || hovering.value))
+    // ========================= Focus ==========================
+    const focused = shallowRef(false)
+
+    // Replacing a focused action can remove it without a blur event.
     watch(
-      [paused, mergedDuration],
-      ([isPaused]) => {
-        if (isPaused) {
+      [nodeRef, () => props.pauseOnFocus, focused],
+      ([node, pauseOnFocus, isFocused], _prev, onCleanup) => {
+        if (!pauseOnFocus || !node) {
+          return
+        }
+
+        const root = node.getRootNode() as Document | ShadowRoot
+        const syncFocus = () => {
+          focused.value = node.contains(root.activeElement)
+        }
+        syncFocus()
+
+        if (isFocused) {
+          const observer = new MutationObserver(syncFocus)
+          observer.observe(node, { childList: true, subtree: true })
+          onCleanup(() => observer.disconnect())
+        }
+      },
+      { flush: 'post' },
+    )
+
+    // Vue's JSX types have no `onXxxCapture`, so these are spread onto the root
+    const focusHandlers = {
+      onFocusCapture: () => {
+        focused.value = true
+      },
+      onBlurCapture: () => {
+        focused.value = false
+      },
+    }
+
+    // Sync pause/resume to hover and focus. Also re-sync after a duration
+    // change, which restarts the timer even while the notice is paused.
+    // A mouse leave can hand off to focus in the same event, so watch each
+    // reason separately even if the combined pause stays true.
+    const hoverPaused = computed(() => (props.pauseOnHover ?? true) && (!!props.hovering || hovering.value))
+    const focusPaused = computed(() => !!props.pauseOnFocus && focused.value)
+    watch(
+      [hoverPaused, focusPaused, mergedDuration],
+      ([isHoverPaused, isFocusPaused]) => {
+        if (isHoverPaused || isFocusPaused) {
           onPause()
         }
         else {
@@ -156,7 +197,7 @@ const Notification = defineComponent<NotificationProps>(
     const onInternalMouseLeave = (e?: MouseEvent) => {
       hovering.value = false
       const pauseOnHover = props.pauseOnHover ?? true
-      if (pauseOnHover && !props.hovering) {
+      if (pauseOnHover && !props.hovering && !focusPaused.value) {
         onResume()
       }
       if (props.onMouseLeave) {
@@ -280,6 +321,7 @@ const Notification = defineComponent<NotificationProps>(
       return (
         <div
           {...restRootProps}
+          {...focusHandlers}
           ref={nodeRef}
           role={mergedRole}
           data-notification-index={mergedIndex}

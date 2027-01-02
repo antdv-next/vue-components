@@ -79,19 +79,19 @@ export function getClosestEnabledHandleIndex(
 ): number {
   let closestIndex = -1
   let closestDist = max - min
+  let bounds: [number, number] | undefined
 
   values.forEach((value, index) => {
-    if (isHandleDisabled(index))
+    if (isHandleDisabled(index)) {
+      bounds = undefined
       return
+    }
 
-    const [minBound, maxBound] = getDisabledBoundaryValues(
-      values,
-      index,
-      min,
-      max,
-      pushable,
-      isHandleDisabled,
-    )
+    // Consecutive enabled handles share the same pair of disabled anchors.
+    if (!bounds) {
+      bounds = getDisabledBoundaryValues(values, index, min, max, pushable, isHandleDisabled)
+    }
+    const [minBound, maxBound] = bounds
 
     if (minBound <= targetValue && targetValue <= maxBound) {
       const dist = Math.abs(targetValue - value)
