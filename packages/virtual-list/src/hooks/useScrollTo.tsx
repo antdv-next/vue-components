@@ -89,9 +89,9 @@ export default function useScrollTo(
     syncState,
     () => {
       if (syncState.value && syncState.value.times < MAX_TIMES) {
-        // Never reach
+        // Retrying here would trigger this watcher again forever
         if (!containerRef.value) {
-          syncState.value = { ...syncState.value }
+          syncState.value = null
           return
         }
 
