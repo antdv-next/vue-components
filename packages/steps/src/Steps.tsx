@@ -1,6 +1,6 @@
-import type { VueNode } from '@v-c/util/dist/type'
+import type { Key, VueNode } from '@v-c/util/dist/type'
 import type { CSSProperties } from 'vue'
-import { clsx } from '@v-c/util'
+import { clsx, isNonNullable } from '@v-c/util'
 import { toPropsRefs } from '@v-c/util/dist/props-util'
 import { computed, defineComponent, toRaw } from 'vue'
 import { useStepsProvider } from './Context.ts'
@@ -36,6 +36,8 @@ export type ItemSemanticName
 export type ComponentType = string | any
 
 export interface StepItem {
+  /** Stable identity when inserting or reordering steps. */
+  key?: Key
   /** @deprecated Please use `content` instead. */
   description?: VueNode
   content?: VueNode
@@ -184,7 +186,7 @@ const Steps = defineComponent<StepsProps>(
 
       return (
         <Step
-          key={stepIndex}
+          key={isNonNullable(item.key) ? `item-${item.key}` : stepIndex}
           // Style
           prefixCls={prefixCls.value}
           classNames={classNames ?? {}}

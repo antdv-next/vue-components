@@ -62,6 +62,7 @@ const Step = defineComponent<StepProps>(
 
       // ========================== Data ==========================
       const {
+        key: _key,
         onClick: onItemClick,
         title,
         subTitle,
