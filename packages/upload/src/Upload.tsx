@@ -24,13 +24,16 @@ const defaults = {
 const Upload = defineComponent<UploadProps>(
   (props = defaults, { attrs, expose, slots }) => {
     const uploaderRef = ref<AjaxUploaderExpose>()
+    const openFileDialog = () => {
+      uploaderRef.value?.openFileDialog()
+    }
     const abort = (file?: VcFile) => {
       uploaderRef.value?.abort(file)
     }
     const retry = (file: VcFile) => {
       uploaderRef.value?.retry(file)
     }
-    expose({ abort, retry })
+    expose({ openFileDialog, abort, retry })
 
     const mergedProps = computed(() => ({
       ...defaults,
